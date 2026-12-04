@@ -244,8 +244,10 @@ export function buildDossier(profile: Profile): Dossier {
     `CURRENTLY: ${currentRole}.`,
     `TOTAL PROFESSIONAL EXPERIENCE: ${totalExperience} across ${roles.length} roles. Use this figure exactly as written.`,
     `BASED IN: ${clean(info.address) || 'not recorded'}.`,
-    `SUMMARY: ${clip(info.about_text, 420)}`,
-    `CONTACT: email ${emails.join(' or ')}; phone ${phones.join(' / ')}; LinkedIn ${info.linkedin_url}; GitHub ${info.github_url}; website ${info.website_domain_name}.`,
+    // Kept short: this block rides along with every question. The full statement
+    // and the contact details are retrievable chunks of their own, and contact
+    // questions are answered by facts.ts without the model.
+    `SUMMARY: ${clip(info.about_text, 240)}`,
   ].join('\n');
 
   // The console's worst answers were all arithmetic: totals invented by adding
@@ -498,6 +500,26 @@ function tokenize(query: string): string[] {
 }
 
 /**
+ * Visitors ask in headline terms ("AI", "machine learning"); the profile
+ * describes that work in its own vocabulary ("NLP", "torch", "fine-tuning").
+ * Keyword overlap cannot bridge the two, which is how "which projects used AI?"
+ * once missed the one project that did — and the model filled the gap by
+ * inventing what "CSA" stands for. Each headline term also searches for the
+ * words the profile actually uses, at a discount.
+ */
+const AI_WORDS = ['nlp', 'neural', 'torch', 'tensorflow', 'transformers', 'dialogpt', 'gpt', 'dataset', 'tuning', 'vision'];
+const EXPANSIONS: Record<string, string[]> = {
+  ai: AI_WORDS,
+  ml: AI_WORDS,
+  machine: AI_WORDS,
+  artificial: AI_WORDS,
+  intelligence: AI_WORDS,
+  llm: AI_WORDS,
+  deep: AI_WORDS,
+};
+const EXPANSION_WEIGHT = 0.6;
+
+/**
  * Ranks every chunk against `query`.
  *
  * Scoring is IDF-weighted term overlap: a term that appears in only one chunk
@@ -510,15 +532,22 @@ function rank(
   const terms = [...new Set(tokenize(query))];
   if (!terms.length) return { terms, ranked: [] };
 
+  const weighted = new Map<string, number>(terms.map((term) => [term, 1]));
+  for (const term of terms) {
+    for (const extra of EXPANSIONS[term] ?? []) {
+      if (!weighted.has(extra)) weighted.set(extra, EXPANSION_WEIGHT);
+    }
+  }
+
   // Document frequency and the matcher for each term are computed once, not once
   // per chunk — otherwise scoring is quadratic in the number of chunks.
-  const scoring = terms.map((term) => {
+  const scoring = [...weighted].map(([term, weight]) => {
     const pattern = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
     const documentFrequency = chunks.filter((item) => item.haystack.includes(term)).length;
     return {
       pattern,
       term,
-      idf: Math.log(1 + chunks.length / Math.max(documentFrequency, 1)),
+      idf: weight * Math.log(1 + chunks.length / Math.max(documentFrequency, 1)),
     };
   });
 
@@ -572,7 +601,7 @@ export function isOnTopic(chunks: KnowledgeChunk[], query: string): boolean {
 }
 
 /** Picks the chunks most relevant to `query`, up to `budget` characters. */
-export function retrieve(chunks: KnowledgeChunk[], query: string, budget = 2400): KnowledgeChunk[] {
+export function retrieve(chunks: KnowledgeChunk[], query: string, budget = 1600): KnowledgeChunk[] {
   const { ranked } = rank(chunks, query);
 
   // A question that matches nothing ("hey", "tell me more") still deserves an
@@ -585,7 +614,8 @@ export function retrieve(chunks: KnowledgeChunk[], query: string, budget = 2400)
   let used = 0;
   for (const item of ordered) {
     const cost = item.topic.length + item.text.length + 4;
-    if (picked.length >= 2 && used + cost > budget) continue;
+    // The best match always goes in; everything after it has to fit the budget.
+    if (picked.length >= 1 && used + cost > budget) continue;
     picked.push(item);
     used += cost;
     if (used > budget) break;

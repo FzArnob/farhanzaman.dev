@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "syncbot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+
+  // Workers AI. On the Workers Free plan this is 10,000 neurons a day; requests
+  // fail with error 4006 once it is spent and the page falls back to the
+  // on-device model until 00:00 UTC.
+  "ai": { "binding": "AI" },
+
+  "vars": {
+    // Chosen for cost per answer, not size: ~1,542 neurons per M input tokens,
+    // a third of the 3B-class models, and built for answering from supplied
+    // documents. See the neuron budget at the top of src/index.ts before
+    // changing it.
+    "MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
+    "MODEL_LABEL": "IBM Granite 4.0 Micro",
+    "ALLOWED_ORIGINS": "https://fz.is-best.net,https://www.fz.is-best.net,http://localhost:3050"
+  },
+
+  "observability": { "enabled": true }
+}
