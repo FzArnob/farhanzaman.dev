@@ -182,6 +182,46 @@ if the password ever leaks. To change the password, replace
 php -r "echo password_hash('your new password', PASSWORD_BCRYPT);"
 ```
 
+## syncbot-worker/
+
+SyncBot's cloud core: a Cloudflare Worker that answers `/syncbot` questions with
+Workers AI, on the free plan. It is deployed to Cloudflare, not to the web host.
+
+```
+browser ── POST /chat {question, last exchange} ──▶ Worker ──▶ Workers AI
+        ◀──────────── streamed answer ─────────────┘
+```
+
+The browser sends only the question and the previous exchange. The Worker picks
+the few profile records that match (`frontend/src/lib/syncbot/knowledge.ts`),
+builds a ~3,000-character prompt (`prompt.ts`) and streams the answer back.
+Contact details, experience totals and off-topic questions are answered by
+`facts.ts` without calling the model. The Worker imports those same files, so
+the page and the Worker cannot drift apart.
+
+```
+cd syncbot-worker
+npm install
+npx wrangler login     # once, opens the browser
+npm run deploy         # prints https://syncbot.<subdomain>.workers.dev
+```
+
+Then put that URL in `frontend/.env.production` as `VITE_SYNCBOT_URL` and
+rebuild the frontend.
+
+- **profile.json is bundled into the Worker.** The web host answers non-browser
+  requests with a JavaScript bot check, so the Worker cannot fetch it.
+  **Run `npm run deploy` again after editing the profile in the admin panel.**
+- **Model:** `MODEL` in `wrangler.jsonc` (IBM Granite 4.0 Micro). The free plan
+  gives 10,000 neurons a day; prompts and answers are capped in `src/index.ts` so
+  even the largest request stays under 5 neurons, which is over 2,000 answers a day.
+  Check the budget comment there before switching to a pricier model.
+- **Fallback:** if the Worker is unreachable or the day's allowance is spent,
+  the page loads the in-browser WebLLM model instead.
+- **Abuse limits:** only origins in `ALLOWED_ORIGINS` may call `/chat`, 12
+  questions a minute per IP, and the prompt is always built server-side.
+- `npm run tail` streams the Worker's live logs.
+
 ## build/
 
 `build\build.bat` produces one deployable folder containing the whole site.

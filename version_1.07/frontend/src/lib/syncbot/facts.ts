@@ -120,11 +120,18 @@ function contactAnswer(profile: Profile): string {
     .trim();
 }
 
-function selfAnswer(firstName: string, modelLabel: string): string {
-  return `I am SyncBot — ${modelLabel} running inside this browser tab, on your own GPU. My whole world is ${firstName}'s profile: his roles, projects, technologies, education, certifications and contact details. Nothing you type is sent to a server, and nothing is kept once you close the tab.`;
+function selfAnswer(firstName: string, modelLabel: string, where: ModelLocation): string {
+  const scope = `My whole world is ${firstName}'s profile: his roles, projects, technologies, education, certifications and contact details.`;
+  if (where === 'cloud') {
+    return `I am SyncBot — ${modelLabel} running on Cloudflare's network. ${scope} Your question is sent there to be answered, but SyncBot keeps no history: there is no account, and the conversation is gone once you close the tab.`;
+  }
+  return `I am SyncBot — ${modelLabel} running inside this browser tab, on your own GPU. ${scope} Nothing you type is sent to a server, and nothing is kept once you close the tab.`;
 }
 
 /* ----------------------------------------------------------------- entry */
+
+/** Where the answering model runs — changes what SyncBot may claim about privacy. */
+export type ModelLocation = 'cloud' | 'device';
 
 export interface FastAnswerInput {
   profile: Profile;
@@ -132,6 +139,7 @@ export interface FastAnswerInput {
   question: string;
   /** Short human name for the loaded model, e.g. "a 0.5B language model". */
   modelLabel: string;
+  where: ModelLocation;
 }
 
 /**
@@ -143,11 +151,12 @@ export function fastAnswer({
   dossier,
   question,
   modelLabel,
+  where,
 }: FastAnswerInput): string | null {
   const asked = question.trim();
   if (!asked) return null;
 
-  if (SELF.test(asked)) return selfAnswer(profile.info.first_name, modelLabel);
+  if (SELF.test(asked)) return selfAnswer(profile.info.first_name, modelLabel, where);
 
   if (CONTACT.test(asked) && !namesSomethingSpecific(asked, profile)) {
     return contactAnswer(profile);

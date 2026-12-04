@@ -14,8 +14,15 @@ import {
   type ChatEngine,
   type DeviceProfile,
 } from '../../lib/syncbot/engine';
+import {
+  askCloud,
+  cloudConfigured,
+  CloudUnavailableError,
+  probeCloud,
+  QuotaError,
+} from '../../lib/syncbot/cloud';
 import { buildDossier } from '../../lib/syncbot/knowledge';
-import { fastAnswer } from '../../lib/syncbot/facts';
+import { fastAnswer, type ModelLocation } from '../../lib/syncbot/facts';
 import {
   buildMessages,
   greeting,
@@ -78,6 +85,9 @@ const TICKER_TEXT: Record<Phase, string> = {
   unsupported: 'no neural link here · the whole story is still on the site · ',
 };
 
+/** The ready-state crawl when answers come from the cloud core, not this tab. */
+const CLOUD_TICKER = 'answers drawn from his profile alone · no account, no history kept · ';
+
 const RING_RADIUS = 52;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
@@ -95,6 +105,9 @@ export function SyncBotPage() {
   const [bootLines, setBootLines] = useState<BootLine[]>([]);
   const [errorText, setErrorText] = useState('');
   const [device, setDevice] = useState<DeviceProfile | null>(null);
+  /** Which model is answering: the cloud core first, this tab's GPU as the fallback. */
+  const [backend, setBackend] = useState<ModelLocation | null>(null);
+  const [cloudLabel, setCloudLabel] = useState('');
 
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState('');
@@ -163,84 +176,137 @@ export function SyncBotPage() {
     });
   }, []);
 
-  /** Downloads and compiles the model. Runs at most once per page load. */
-  const startEngine = useCallback(async () => {
+  /**
+   * Downloads and compiles the on-device model. The fallback path: used when the
+   * cloud core is unreachable or out of allowance. `keepThread` is set when the
+   * switch happens mid-conversation, so the visitor's thread survives it.
+   */
+  const bootLocal = useCallback(
+    async (keepThread: boolean) => {
+      setProgress(0);
+      stageRef.current = 0;
+      setStatusText('probing hardware');
+
+      const detected = await detectDevice();
+      if (!aliveRef.current) return;
+      setDevice(detected);
+
+      if (!detected.supported) {
+        setPhase('unsupported');
+        setErrorText(
+          `SyncBot's cloud link is unavailable right now, and this browser cannot run the on-device model either. ${detected.reason ?? 'WebGPU is not available in this browser.'}`
+        );
+        startedRef.current = false;
+        track(
+          'syncbot',
+          sync.features.syncbot_console,
+          sync.activities.page_view,
+          sync.actions.syncbot_unavailable
+        );
+        return;
+      }
+
+      pushBootLine(BOOT_STAGES[0].text);
+      stageRef.current = 1;
+
+      try {
+        const loaded = await createEngine(detected, (report) => {
+          if (!aliveRef.current) return;
+          setProgress(report.progress || 0);
+          setStatusText(report.text || '');
+          while (
+            stageRef.current < BOOT_STAGES.length &&
+            (report.progress || 0) >= BOOT_STAGES[stageRef.current].at
+          ) {
+            pushBootLine(BOOT_STAGES[stageRef.current].text);
+            stageRef.current += 1;
+          }
+        });
+        if (!aliveRef.current) return;
+
+        engineRef.current = loaded.engine;
+        setProgress(1);
+        pushBootLine(`dossier indexed — ${dossier.recordCount} records`);
+
+        // Compile the decode kernels here, behind the boot animation, rather than
+        // letting the visitor's first question pay for them.
+        await warmUp(loaded.engine);
+        if (!aliveRef.current) return;
+
+        pushBootLine(BOOT_STAGES[BOOT_STAGES.length - 1].text);
+        setBackend('device');
+        setPhase('ready');
+        track(
+          'syncbot',
+          sync.features.syncbot_console,
+          sync.activities.page_view,
+          sync.actions.syncbot_ready
+        );
+        if (!keepThread) openThread();
+      } catch (error) {
+        if (!aliveRef.current) return;
+        setPhase('error');
+        setErrorText(
+          error instanceof Error ? error.message : 'The model could not be loaded on this device.'
+        );
+        startedRef.current = false;
+      }
+    },
+    [dossier.recordCount, openThread, pushBootLine]
+  );
+
+  /**
+   * Opens the link: the cloud core when it answers its health check, otherwise
+   * the on-device model. Runs at most once per page load (and again on Retry).
+   */
+  const connect = useCallback(async () => {
     if (startedRef.current) return;
     startedRef.current = true;
 
     setPhase('linking');
     setProgress(0);
     setBootLines([]);
-    stageRef.current = 0;
-    setStatusText('probing hardware');
+    setStatusText('contacting syncbot core');
 
-    const detected = await detectDevice();
-    if (!aliveRef.current) return;
-    setDevice(detected);
-
-    if (!detected.supported) {
-      setPhase('unsupported');
-      setErrorText(detected.reason ?? 'WebGPU is not available in this browser.');
-      startedRef.current = false;
-      track(
-        'syncbot',
-        sync.features.syncbot_console,
-        sync.activities.page_view,
-        sync.actions.syncbot_unavailable
-      );
-      return;
+    if (cloudConfigured()) {
+      pushBootLine('handshake // edge core');
+      const cloud = await probeCloud();
+      if (!aliveRef.current) return;
+      if (cloud) {
+        setCloudLabel(cloud.label);
+        setBackend('cloud');
+        setProgress(1);
+        pushBootLine(`dossier indexed — ${dossier.recordCount} records`);
+        pushBootLine(BOOT_STAGES[BOOT_STAGES.length - 1].text);
+        setPhase('ready');
+        track(
+          'syncbot',
+          sync.features.syncbot_console,
+          sync.activities.page_view,
+          sync.actions.syncbot_ready
+        );
+        openThread();
+        return;
+      }
+      pushBootLine('edge core unavailable — loading the on-device model');
     }
 
-    pushBootLine(BOOT_STAGES[0].text);
-    stageRef.current = 1;
+    await bootLocal(false);
+  }, [bootLocal, dossier.recordCount, openThread, pushBootLine]);
 
-    try {
-      const loaded = await createEngine(detected, (report) => {
-        if (!aliveRef.current) return;
-        setProgress(report.progress || 0);
-        setStatusText(report.text || '');
-        while (
-          stageRef.current < BOOT_STAGES.length &&
-          (report.progress || 0) >= BOOT_STAGES[stageRef.current].at
-        ) {
-          pushBootLine(BOOT_STAGES[stageRef.current].text);
-          stageRef.current += 1;
-        }
-      });
-      if (!aliveRef.current) return;
+  /** Mid-conversation fallback: the cloud failed, so load the model into this tab. */
+  const switchToDevice = useCallback(() => {
+    setBackend(null);
+    setPhase('linking');
+    setBootLines([]);
+    pushBootLine('edge core unavailable — loading the on-device model');
+    void bootLocal(true);
+  }, [bootLocal, pushBootLine]);
 
-      engineRef.current = loaded.engine;
-      setProgress(1);
-      pushBootLine(`dossier indexed — ${dossier.recordCount} records`);
-
-      // Compile the decode kernels here, behind the boot animation, rather than
-      // letting the visitor's first question pay for them.
-      await warmUp(loaded.engine);
-      if (!aliveRef.current) return;
-
-      pushBootLine(BOOT_STAGES[BOOT_STAGES.length - 1].text);
-      setPhase('ready');
-      track(
-        'syncbot',
-        sync.features.syncbot_console,
-        sync.activities.page_view,
-        sync.actions.syncbot_ready
-      );
-      openThread();
-    } catch (error) {
-      if (!aliveRef.current) return;
-      setPhase('error');
-      setErrorText(
-        error instanceof Error ? error.message : 'The model could not be loaded on this device.'
-      );
-      startedRef.current = false;
-    }
-  }, [dossier.recordCount, openThread, pushBootLine]);
-
-  // Landing on /syncbot is intent enough — no second click before the download starts.
+  // Landing on /syncbot is intent enough — no second click before the link opens.
   useEffect(() => {
-    void startEngine();
-  }, [startEngine]);
+    void connect();
+  }, [connect]);
 
   useEffect(() => {
     if (ready && phase === 'ready' && !streaming) inputRef.current?.focus();
@@ -255,7 +321,8 @@ export function SyncBotPage() {
     async (question: string, viaVoice = false) => {
       const engine = engineRef.current;
       const trimmed = question.trim();
-      if (!engine || !trimmed || streaming) return;
+      const usable = backend === 'cloud' || (backend === 'device' && engine !== null);
+      if (!usable || !trimmed || streaming) return;
 
       // A new question always silences the previous answer, and resets the
       // speaker's cursor whether or not this one will be read aloud.
@@ -285,7 +352,13 @@ export function SyncBotPage() {
           profile,
           dossier,
           question: trimmed,
-          modelLabel: device?.tier === 'light' ? 'a 360M language model' : 'a 0.5B language model',
+          modelLabel:
+            backend === 'cloud'
+              ? cloudLabel
+              : device?.tier === 'light'
+                ? 'a 360M language model'
+                : 'a 0.5B language model',
+          where: backend,
         });
         if (looked) {
           if (voiced) speaker?.speak(looked);
@@ -299,14 +372,7 @@ export function SyncBotPage() {
 
         // The greeting is UI copy, not a real turn — it would only confuse the model.
         const priorTurns = history.slice(1);
-        const messages = buildMessages(
-          dossier,
-          priorTurns,
-          trimmed,
-          info.full_name,
-          info.first_name
-        );
-        const final = await streamReply(engine, messages, (text) => {
+        const onText = (text: string) => {
           if (!aliveRef.current) return;
           // Speaking sentence-by-sentence as they land, rather than waiting for
           // the full answer, is what keeps a spoken reply from starting seconds
@@ -317,7 +383,17 @@ export function SyncBotPage() {
             next[next.length - 1] = { role: 'assistant', content: text };
             return next;
           });
-        });
+        };
+
+        // The cloud core builds the prompt itself; only the device path does it here.
+        const final =
+          backend === 'cloud'
+            ? await askCloud(trimmed, priorTurns, onText)
+            : await streamReply(
+                engine as ChatEngine,
+                buildMessages(dossier, priorTurns, trimmed, info.full_name, info.first_name),
+                onText
+              );
         if (!aliveRef.current) return;
         if (voiced) speaker?.finish(final.trim());
         setTurns((current) => {
@@ -328,6 +404,21 @@ export function SyncBotPage() {
       } catch (error) {
         if (!aliveRef.current) return;
         speaker?.cancel();
+        if (error instanceof QuotaError || error instanceof CloudUnavailableError) {
+          setTurns((current) => {
+            const next = [...current];
+            next[next.length - 1] = {
+              role: 'assistant',
+              content:
+                error instanceof QuotaError
+                  ? 'The cloud core has used up its free allowance for today, so I am moving into your browser instead. Ask that again once I am loaded.'
+                  : 'I lost contact with the cloud core, so I am moving into your browser instead. Ask that again once I am loaded.',
+            };
+            return next;
+          });
+          switchToDevice();
+          return;
+        }
         setTurns((current) => {
           const next = [...current];
           next[next.length - 1] = {
@@ -340,7 +431,18 @@ export function SyncBotPage() {
         if (aliveRef.current) setStreaming(false);
       }
     },
-    [device?.tier, dossier, info.first_name, info.full_name, profile, streaming, turns]
+    [
+      backend,
+      cloudLabel,
+      device?.tier,
+      dossier,
+      info.first_name,
+      info.full_name,
+      profile,
+      streaming,
+      switchToDevice,
+      turns,
+    ]
   );
 
   // The listening session captures `ask` for as long as the mic is open, so it
@@ -420,7 +522,7 @@ export function SyncBotPage() {
 
   /** Start over — including a freshly worded opening line. */
   const resetThread = useCallback(() => {
-    if (streaming || !engineRef.current) return;
+    if (streaming || phase !== 'ready') return;
     stopListening();
     speakerRef.current?.cancel();
     track(
@@ -430,7 +532,7 @@ export function SyncBotPage() {
       sync.actions.syncbot_reset
     );
     openThread();
-  }, [openThread, stopListening, streaming]);
+  }, [openThread, phase, stopListening, streaming]);
 
   const percent = Math.round(progress * 100);
 
@@ -463,7 +565,9 @@ export function SyncBotPage() {
           <div className="syncbot-ticker">
             <div className="syncbot-ticker-run">
               {[0, 1].map((copy) => (
-                <span key={copy}>{TICKER_TEXT[phase]}</span>
+                <span key={copy}>
+                  {phase === 'ready' && backend === 'cloud' ? CLOUD_TICKER : TICKER_TEXT[phase]}
+                </span>
               ))}
             </div>
           </div>
@@ -538,12 +642,14 @@ export function SyncBotPage() {
               <p className="syncbot-status" role="status">
                 {statusText || 'initialising…'}
               </p>
-              <p className="syncbot-note">
-                <Icon name="lock" size={15} />
-                {device ? `A ${device.downloadMB} MB model` : 'The model'} downloads once, then your
-                browser caches it — every later visit opens straight away. It runs on your GPU,
-                nothing is sent to a server.
-              </p>
+              {/* Only true of the on-device fallback; the cloud handshake has no download. */}
+              {device && (
+                <p className="syncbot-note">
+                  <Icon name="lock" size={15} />A {device.downloadMB} MB model downloads once, then
+                  your browser caches it — every later visit opens straight away. It runs on your
+                  GPU, nothing is sent to a server.
+                </p>
+              )}
             </div>
           )}
 
@@ -583,7 +689,7 @@ export function SyncBotPage() {
                   <button
                     type="button"
                     className="syncbot-chip syncbot-chip-action"
-                    onClick={() => void startEngine()}
+                    onClick={() => void connect()}
                   >
                     <Icon name="refresh" size={16} />
                     Retry link
@@ -647,11 +753,13 @@ export function SyncBotPage() {
                   />
                   <span>
                     {voiceError ||
-                      // The model and the answers never leave the tab, but
                       // SpeechRecognition hands the audio to the browser vendor.
-                      // Claiming otherwise on this page would be a lie.
+                      // On the device path that is the one thing leaving the tab,
+                      // and claiming otherwise would be a lie.
                       (listening
-                        ? 'Your browser handles speech-to-text — this part is not on-device.'
+                        ? backend === 'device'
+                          ? 'Your browser handles speech-to-text — this part is not on-device.'
+                          : 'Your browser handles speech-to-text.'
                         : 'Speaking the answer…')}
                   </span>
                   {speaking && !listening && !voiceError && (
@@ -736,7 +844,9 @@ export function SyncBotPage() {
 
         <p className="syncbot-foot">
           <Icon name="memory" size={14} />
-          Runs on your device. No key, no server, no history kept.
+          {backend === 'device'
+            ? 'Runs on your device. No key, no server, no history kept.'
+            : `Answered by ${cloudLabel || 'a small language model'} on Cloudflare, from his profile alone. No history kept.`}
         </p>
       </main>
     </PageShell>

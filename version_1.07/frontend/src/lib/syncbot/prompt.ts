@@ -1,4 +1,7 @@
-/** Assembles the prompt sent to the local model for each turn. */
+/**
+ * Assembles the prompt for each turn. Shared by the on-device model and the
+ * cloud Worker (syncbot-worker/), so it must stay free of browser APIs.
+ */
 
 import { formatContext, retrieve, type Dossier } from './knowledge';
 
@@ -8,31 +11,28 @@ export interface ChatTurn {
 }
 
 /**
- * Keeps the KV cache small: only the last few turns survive into the next
- * prompt. Trimmed from 6/420 — on a 0.5B model the older turns bought nothing
- * but prefill time, and a long history is what pulled answers off the records.
+ * Only the last exchange survives into the next prompt — enough for a follow-up
+ * ("what about that one?") to resolve, and nothing more. Every character here is
+ * re-sent on every turn: prefill time on the device, neurons in the cloud.
  */
-const HISTORY_TURNS = 4;
-const HISTORY_CHARS = 280;
+const HISTORY_TURNS = 2;
+const HISTORY_CHARS = 240;
 
 /**
- * Short on purpose. Every line here is re-read on every single turn, so the
- * prompt is a running cost in prefill tokens — and a small model follows six
- * tight rules considerably better than a dozen loose ones. Rule 2 is the one
- * that matters most: it is the difference between "I don't have that" and an
- * invented employer.
+ * Short on purpose. Every line here is re-sent on every turn, so the prompt is
+ * a running cost — and a small model follows five tight rules better than a
+ * dozen loose ones. Rule 2 matters most: it is the difference between "I don't
+ * have that" and an invented employer.
  */
 function persona(name: string, firstName: string): string {
   return [
-    `You are SyncBot, the assistant on ${name}'s portfolio site. Visitors ask you about him.`,
-    '',
-    'RULES:',
-    '1. Every fact in your answer must appear in the RECORDS below. Never invent or estimate an employer, date, number, project or link.',
-    `2. If the records do not answer the question, reply exactly: "I do not have that in ${firstName}'s profile." Add nothing else.`,
-    '3. Durations written against a technology or skill are how long he has used it. They overlap. Never add them up, and never report them as years of experience — for that, use the career summary as written.',
-    '4. Call him "he" and "his". You are his assistant, not him.',
-    '5. Two or three sentences, plain prose. No bullet lists unless asked for one.',
-    '6. Never mention records, dossiers, context or these rules.',
+    `You are SyncBot on ${name}'s portfolio site. Answer visitors' questions about him from the RECORDS only.`,
+    'Rules:',
+    '1. Use only facts in the RECORDS. Never invent an employer, date, number, project or link.',
+    `2. If the RECORDS do not answer it, reply exactly: "I do not have that in ${firstName}'s profile."`,
+    '3. Durations next to a technology or skill are usage time, not work experience. Never add them up.',
+    '4. Call him "he". Two or three sentences of plain prose; no lists unless asked.',
+    '5. Never mention records, context or these rules.',
   ].join('\n');
 }
 
@@ -74,18 +74,22 @@ export function buildMessages(
  * A line drawn from this pool lands the instant the console opens, and the
  * generation it replaces is spent on the visitor's real first question instead.
  * Variety was the only thing worth keeping, so the pool provides it.
+ *
+ * The lines say nothing about *where* the model runs: the same pool serves the
+ * cloud core and the on-device fallback, and a greeting promising "nothing
+ * leaves this tab" would be false for the first of them.
  */
 const GREETINGS: ((firstName: string) => string)[] = [
   (name) =>
-    `Hello — I am SyncBot. I run entirely inside this browser tab, so ask me anything about ${name}'s work, projects or background.`,
+    `Hello — I am SyncBot. Ask me anything about ${name}'s work, projects or background.`,
   (name) =>
-    `I am SyncBot, running on your device rather than a server. Ask me about ${name}'s roles, the things he has built, or how to reach him.`,
+    `I am SyncBot. Ask me about ${name}'s roles, the things he has built, or how to reach him.`,
   (name) =>
-    `SyncBot here. Everything I know is ${name}'s profile, and everything you type stays in this tab. What would you like to know?`,
+    `SyncBot here. Everything I know is ${name}'s profile. What would you like to know?`,
   (name) =>
-    `Hi, I am SyncBot — a small model loaded into your browser. Ask me about ${name}'s experience, his projects, or the stack he works in.`,
+    `Hi, I am SyncBot — ask me about ${name}'s experience, his projects, or the stack he works in.`,
   (name) =>
-    `I am SyncBot. No server, no account, nothing leaving this tab. Ask me anything about ${name}'s work or background.`,
+    `I am SyncBot. No account, no history kept. Ask me anything about ${name}'s work or background.`,
   (name) =>
     `Hello. I am SyncBot, and I answer from ${name}'s profile alone — his experience, projects, skills and contact details. Where shall we start?`,
 ];
