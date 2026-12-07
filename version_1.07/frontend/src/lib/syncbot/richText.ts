@@ -27,13 +27,19 @@ export type Span =
   | { kind: 'strong'; text: string }
   | { kind: 'em'; text: string }
   | { kind: 'code'; text: string }
+  | { kind: 'math'; tex: string }
   | EntitySpan;
 
 export type Block =
   | { kind: 'paragraph'; spans: Span[] }
   | { kind: 'heading'; spans: Span[] }
   | { kind: 'list'; ordered: boolean; items: Span[][] }
-  | { kind: 'pre'; text: string };
+  /** `open` while the closing fence has not streamed in yet. */
+  | { kind: 'pre'; text: string; lang: string; open: boolean }
+  | { kind: 'math'; tex: string }
+  | { kind: 'table'; head: Span[][]; rows: Span[][][] }
+  | { kind: 'quote'; spans: Span[] }
+  | { kind: 'rule' };
 
 /** Hosts worth naming, with their glyph in icons-font (see SocialContact). */
 const PLATFORMS: { host: RegExp; name: string; glyph: string }[] = [
@@ -60,6 +66,10 @@ const INLINE = new RegExp(
     '([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})', // 8 email
     `((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+(?:${BARE_TLDS})(?:/[^\\s<>()\\[\\]]*)?)`, // 9 bare host
     '(\\(?\\+?\\d[\\d ()\\-.]{7,}\\d)', // 10 phone
+    // 11 $tex$ — the opening $ hugs its first character and the closing one is
+    // not followed by a digit, so "$5 and $10" stays money.
+    '\\$(?=\\S)([^$\\n]+?)(?<=\\S)\\$(?!\\d)',
+    '\\\\\\((.+?)\\\\\\)', // 12 \(tex\)
   ].join('|'),
   'g'
 );
@@ -162,9 +172,12 @@ export function parseSpans(line: string): Span[] {
     pushText(line.slice(cursor, match.index));
     cursor = INLINE.lastIndex;
 
-    const [, code, linkLabel, linkHref, strong, em, url, www, email, host, phone] = match;
+    const [, code, linkLabel, linkHref, strong, em, url, www, email, host, phone, dollarTex, parenTex] =
+      match;
 
-    if (code !== undefined) {
+    if (dollarTex !== undefined || parenTex !== undefined) {
+      spans.push({ kind: 'math', tex: (dollarTex ?? parenTex)!.trim() });
+    } else if (code !== undefined) {
       spans.push({ kind: 'code', text: code });
     } else if (linkHref !== undefined) {
       if (/^mailto:/i.test(linkHref)) spans.push(mailEntity(linkHref));
@@ -201,6 +214,19 @@ export function parseSpans(line: string): Span[] {
 const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/;
 const ORDERED_ITEM = /^\s*\d+[.)]\s+/;
 const HEADING = /^\s*#{1,6}\s+(.*)$/;
+const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const QUOTE = /^\s*>\s?(.*)$/;
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_DIVIDER = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+function cells(row: string): Span[][] {
+  return row
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => parseSpans(cell.trim()));
+}
 
 export function parseBlocks(content: string): Block[] {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
@@ -208,7 +234,7 @@ export function parseBlocks(content: string): Block[] {
 
   let paragraph: string[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
-  let fence: string[] | null = null;
+  let quote: string[] = [];
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
@@ -224,29 +250,94 @@ export function parseBlocks(content: string): Block[] {
     });
     list = null;
   };
+  const flushQuote = () => {
+    if (!quote.length) return;
+    blocks.push({ kind: 'quote', spans: parseSpans(quote.join('\n')) });
+    quote = [];
+  };
   const flushAll = () => {
     flushParagraph();
     flushList();
+    flushQuote();
   };
 
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      if (fence) {
-        blocks.push({ kind: 'pre', text: fence.join('\n') });
-        fence = null;
-      } else {
-        flushAll();
-        fence = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+
+    // Fenced code: ```lang … ```. An unterminated fence is still streaming.
+    const fence = /^\s*```\s*([\w+#.-]*)/.exec(line);
+    if (fence) {
+      flushAll();
+      const body: string[] = [];
+      let closed = false;
+      for (index += 1; index < lines.length; index += 1) {
+        if (/^\s*```\s*$/.test(lines[index])) {
+          closed = true;
+          break;
+        }
+        body.push(lines[index]);
       }
+      blocks.push({ kind: 'pre', text: body.join('\n'), lang: fence[1].toLowerCase(), open: !closed });
       continue;
     }
-    if (fence) {
-      fence.push(line);
+
+    // Display maths: $$…$$ or \[…\], on one line or several.
+    const mathOpen = /^\s*(\$\$|\\\[)(.*)$/.exec(line);
+    if (mathOpen) {
+      const close = mathOpen[1] === '$$' ? '$$' : '\\]';
+      const rest = mathOpen[2];
+      const sameLine = rest.lastIndexOf(close);
+      if (sameLine >= 0) {
+        flushAll();
+        blocks.push({ kind: 'math', tex: rest.slice(0, sameLine).trim() });
+        continue;
+      }
+      const body: string[] = [rest];
+      let closed = false;
+      let probe = index + 1;
+      for (; probe < lines.length; probe += 1) {
+        const at = lines[probe].indexOf(close);
+        if (at >= 0) {
+          body.push(lines[probe].slice(0, at));
+          closed = true;
+          break;
+        }
+        body.push(lines[probe]);
+      }
+      flushAll();
+      // Half-streamed maths renders as source until it is complete.
+      blocks.push(
+        closed
+          ? { kind: 'math', tex: body.join('\n').trim() }
+          : { kind: 'pre', text: `${mathOpen[1]}${body.join('\n')}`, lang: 'tex', open: true }
+      );
+      index = probe;
       continue;
     }
 
     if (!line.trim()) {
       flushAll();
+      continue;
+    }
+
+    // Tables: a header row, a |---| divider, then body rows.
+    if (TABLE_ROW.test(line) && index + 1 < lines.length && TABLE_DIVIDER.test(lines[index + 1])) {
+      flushAll();
+      const head = cells(line);
+      const rows: Span[][][] = [];
+      index += 2;
+      while (index < lines.length && TABLE_ROW.test(lines[index])) {
+        rows.push(cells(lines[index]));
+        index += 1;
+      }
+      index -= 1;
+      blocks.push({ kind: 'table', head, rows });
+      continue;
+    }
+
+    if (RULE.test(line)) {
+      flushAll();
+      blocks.push({ kind: 'rule' });
       continue;
     }
 
@@ -256,6 +347,15 @@ export function parseBlocks(content: string): Block[] {
       blocks.push({ kind: 'heading', spans: parseSpans(heading[1]) });
       continue;
     }
+
+    const quoted = QUOTE.exec(line);
+    if (quoted) {
+      flushParagraph();
+      flushList();
+      quote.push(quoted[1]);
+      continue;
+    }
+    flushQuote();
 
     const item = LIST_ITEM.exec(line);
     if (item) {
@@ -275,8 +375,6 @@ export function parseBlocks(content: string): Block[] {
     paragraph.push(line);
   }
 
-  // An unterminated fence means the model is still streaming it.
-  if (fence?.length) blocks.push({ kind: 'pre', text: fence.join('\n') });
   flushAll();
   return blocks;
 }

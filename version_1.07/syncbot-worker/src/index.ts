@@ -1,67 +1,55 @@
 /**
- * SyncBot's cloud core — a Cloudflare Worker in front of Workers AI.
+ * SyncBot's cloud core — a Cloudflare Worker in front of several free model
+ * tiers, with live web search.
  *
- * The browser sends only the question and a few recent turns. Everything that
- * decides what the model sees happens here, with the same modules the frontend
- * uses (knowledge.ts, facts.ts, prompt.ts), so:
+ * One question goes through:
  *
- *  - the prompt cannot be replaced by a caller: this is not an open LLM proxy
- *    anyone could point at the free neuron allowance;
- *  - profile.json is not shipped per request. It is bundled into the Worker at
- *    deploy time and indexed once per isolate; each question pulls only the
- *    handful of chunks it needs (~1–2k tokens), never the 90 KB file;
- *  - looked-up and off-topic answers never reach the model at all, and cost
- *    zero neurons.
+ *   1. fastAnswer      contact card, experience totals, "who are you": looked up,
+ *                      zero model calls.
+ *   2. classify        regexes decide whether it needs the web, his profile, and
+ *                      how hard to think (router.ts).
+ *   3. web             Gemini with Google Search grounding while the free daily
+ *                      searches last; then Tavily / Brave / Wikipedia+DuckDuckGo
+ *                      results pasted into the prompt (search.ts).
+ *   4. answer          the first core that is not cooling down:
+ *                      Gemini models → Groq → OpenRouter → Workers AI. When all
+ *                      of them are spent the page moves to the visitor's GPU.
  *
- * Why bundled rather than fetched: the site's host answers non-browser requests
- * with a JavaScript bot challenge (aes.js), so the Worker cannot read
- * /data/profile.json from it. Redeploy (`npm run deploy`) after editing the
- * profile in the admin panel.
+ * Every outcome is written to one Durable Object (ledger.ts), which is what the
+ * page's live limits panel shows: used and left per model and search source,
+ * cooldowns, and when each quota resets.
+ *
+ * The browser sends only the question, the recent conversation and the web
+ * toggle. The prompt is built here, so this is not an open proxy for anyone's
+ * prompts; and profile.json is bundled at deploy time (the site's host answers
+ * non-browser requests with a bot challenge). Redeploy after editing the profile.
  */
 
 import profileData from '../../data/profile.json';
 import { resolveSiteTokens } from '../../frontend/src/data/siteTokens';
 import { fastAnswer } from '../../frontend/src/lib/syncbot/facts';
-import { buildDossier, type Dossier } from '../../frontend/src/lib/syncbot/knowledge';
-import { buildMessages, type ChatTurn } from '../../frontend/src/lib/syncbot/prompt';
+import { buildDossier, retrieve, type Dossier } from '../../frontend/src/lib/syncbot/knowledge';
+import type { ChatTurn } from '../../frontend/src/lib/syncbot/prompt';
 import type { Profile, ProfileData } from '../../frontend/src/types/profile';
+import { int, list, prettyModel, type Env } from './env';
+import { nextReset, type Period, type Settle, type Snapshot } from './ledger';
+import { cloudSystemPrompt, type WebMode } from './persona';
+import { call, type Attempt, type Candidate, type CallInput, type ProviderId } from './providers';
+import { classify } from './router';
+import { webSearch, type SearchProvider, type Source } from './search';
 
-export interface Env {
-  AI: Ai;
-  /** Workers AI model id, e.g. "@cf/ibm-granite/granite-4.0-h-micro". */
-  MODEL: string;
-  /** Human name shown to visitors, e.g. "IBM Granite 4.0 Micro". */
-  MODEL_LABEL: string;
-  /** Comma-separated origins allowed to call /chat. */
-  ALLOWED_ORIGINS: string;
-}
+export { Ledger } from './ledger';
 
 /* ------------------------------------------------------------------ limits */
 
-/**
- * The neuron budget is the whole design constraint. Workers Free allows 10,000
- * neurons a day, and the target is at least 1,000 model answers within it — so
- * the *worst* request, not the average one, must stay under 10 neurons.
- *
- * Every input the visitor controls is capped below, and the assembled prompt is
- * cut to PROMPT_MAX_CHARS no matter what retrieval picked. At roughly 3 chars
- * per token (pessimistic for English) that bounds a request at ~1,700 input
- * tokens plus MAX_OUTPUT_TOKENS of output. On Granite 4.0 Micro (1,542 neurons
- * per M input, ~10,158 per M output) that is at most ~4.6 neurons: ~2,100
- * answers a day in the worst case, and more for typical questions (~3,000
- * characters of prompt). A pricier model changes these numbers — re-check them
- * before switching MODEL.
- */
-const QUESTION_MAX_CHARS = 400;
-const HISTORY_MAX_TURNS = 2;
-const HISTORY_TURN_MAX_CHARS = 400;
-const PROMPT_MAX_CHARS = 5_000;
-/** Two or three sentences is ~60–100 tokens; this leaves room for a short list. */
-const MAX_OUTPUT_TOKENS = 200;
-
-/** Per-IP burst limit. Best effort: each isolate keeps its own window. */
-const RATE_LIMIT = 12;
-const RATE_WINDOW_MS = 60_000;
+/** Long enough to paste a maths problem or a code snippet. */
+const QUESTION_MAX_CHARS = 4_000;
+/** The conversation window: the last turns, newest kept whole. */
+const HISTORY_MAX_TURNS = 16;
+const HISTORY_TURN_MAX_CHARS = 6_000;
+const HISTORY_MAX_CHARS = 24_000;
+/** Profile records pulled for a question about him. */
+const PROFILE_BUDGET_CHARS = 7_000;
 
 /** Durations in the dossier are computed from "now"; refresh them hourly. */
 const DOSSIER_TTL_MS = 60 * 60_000;
@@ -80,41 +68,208 @@ function dossier(): Dossier {
   return dossierCache.dossier;
 }
 
-/* ------------------------------------------------------------- rate limit */
+/* -------------------------------------------------------------- candidates */
 
-const hits = new Map<string, number[]>();
+const PERIOD: Record<ProviderId, Period> = {
+  gemini: 'pt-day',
+  groq: 'utc-day',
+  openrouter: 'utc-day',
+  'workers-ai': 'utc-day',
+};
 
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((at) => now - at < RATE_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT) {
-    hits.set(ip, recent);
-    return true;
-  }
-  recent.push(now);
-  hits.set(ip, recent);
-  // Keep the map from growing without bound on a long-lived isolate.
-  if (hits.size > 5_000) {
-    for (const [key, stamps] of hits) {
-      if (stamps.every((at) => now - at >= RATE_WINDOW_MS)) hits.delete(key);
-    }
-  }
-  return false;
+const SEARCH_PERIOD: Record<SearchProvider | 'google', Period> = {
+  google: 'pt-day',
+  tavily: 'utc-month',
+  brave: 'utc-month',
+  open: 'utc-day',
+};
+
+function hasKey(env: Env, provider: ProviderId): boolean {
+  if (provider === 'gemini') return !!env.GEMINI_API_KEY;
+  if (provider === 'groq') return !!env.GROQ_API_KEY;
+  if (provider === 'openrouter') return !!env.OPENROUTER_API_KEY;
+  return true;
 }
 
-/**
- * Set when Workers AI reports the daily allocation is spent, so /health can tell
- * the next visitor to use the on-device model instead of failing on their first
- * question. Per isolate, so it is a hint rather than a guarantee.
- */
-let exhaustedUntil = 0;
+/** Groq and OpenRouter can serve the same open model, so their labels carry the provider. */
+const PROVIDER_SUFFIX: Partial<Record<ProviderId, string>> = { groq: ' · Groq', openrouter: ' · OpenRouter' };
 
-function nextUtcMidnight(): number {
-  const now = new Date();
-  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+function candidate(provider: ProviderId, model: string, grounded = false, label?: string): Candidate {
+  return {
+    key: `${grounded ? 'gemini-search' : provider}:${model}`,
+    provider,
+    model,
+    label: label ?? `${prettyModel(model)}${PROVIDER_SUFFIX[provider] ?? ''}`,
+    period: PERIOD[provider],
+    grounded,
+  };
+}
+
+/** Every answering core, in the order they are tried — including ones with no key, for the panel. */
+function chatCandidates(env: Env): Candidate[] {
+  return [
+    ...list(env.GEMINI_MODELS).map((model) => candidate('gemini', model)),
+    ...list(env.GROQ_MODELS).map((model) => candidate('groq', model)),
+    ...list(env.OPENROUTER_MODELS).map((model) => candidate('openrouter', model)),
+    candidate('workers-ai', env.WORKERS_AI_MODEL, false, env.WORKERS_AI_LABEL),
+  ];
+}
+
+function searchCandidates(env: Env): Candidate[] {
+  return list(env.GEMINI_SEARCH_MODELS).map((model) => candidate('gemini', model, true));
+}
+
+/* ------------------------------------------------------------- live limits */
+
+export type LimitState = 'ready' | 'cooling' | 'resting' | 'off';
+
+export interface LimitRow {
+  key: string;
+  group: 'core' | 'search';
+  provider: string;
+  label: string;
+  used: number;
+  limit?: number;
+  left?: number;
+  /** True when `left` came from the provider itself rather than our own count. */
+  live: boolean;
+  state: LimitState;
+  until?: number;
+  reason?: string;
+  resetsAt: number;
+  period: Period;
+}
+
+export interface Limits {
+  at: number;
+  you: { used: number; limit: number; resetsAt: number };
+  rows: LimitRow[];
+}
+
+function configuredLimit(env: Env, key: string, model: string, provider: string): number | undefined {
+  const table = env.LIMITS ?? {};
+  const value = table[key] ?? table[model] ?? table[provider];
+  return typeof value === 'number' && value > 0 ? value : undefined;
+}
+
+function limitRow(
+  env: Env,
+  snapshot: Snapshot,
+  row: { key: string; group: LimitRow['group']; provider: string; model: string; label: string; period: Period; enabled: boolean; limit?: number }
+): LimitRow {
+  const entry = snapshot.entries[row.key];
+  const used = entry?.used ?? 0;
+  const limit = entry?.limit ?? row.limit ?? configuredLimit(env, row.key, row.model, row.provider);
+  const live = entry?.remaining !== undefined;
+  const left = live ? entry!.remaining : limit !== undefined ? Math.max(limit - used, 0) : undefined;
+  const cooling = !!entry?.until && entry.until > snapshot.at;
+  const resting = cooling && /daily|monthly|search not offered/.test(entry?.reason ?? '');
+  const state: LimitState = !row.enabled
+    ? 'off'
+    : resting || left === 0
+      ? 'resting'
+      : cooling
+        ? 'cooling'
+        : 'ready';
+  return {
+    key: row.key,
+    group: row.group,
+    provider: row.provider,
+    label: row.label,
+    used,
+    limit,
+    left,
+    live,
+    state,
+    until: cooling ? entry!.until : undefined,
+    reason: cooling ? entry!.reason : !row.enabled ? 'no API key' : undefined,
+    resetsAt: entry?.resetsAt ?? nextReset(row.period, snapshot.at),
+    period: row.period,
+  };
+}
+
+function limitsView(env: Env, snapshot: Snapshot, ipUsed: number): Limits {
+  const cores = chatCandidates(env).map((item) =>
+    limitRow(env, snapshot, {
+      key: item.key,
+      group: 'core',
+      provider: item.provider,
+      model: item.model,
+      label: item.label,
+      period: item.period,
+      enabled: hasKey(env, item.provider),
+    })
+  );
+
+  const searches: LimitRow[] = [
+    limitRow(env, snapshot, {
+      key: 'search:google',
+      group: 'search',
+      provider: 'google',
+      model: 'google',
+      label: 'Google Search (Gemini)',
+      period: SEARCH_PERIOD.google,
+      enabled: !!env.GEMINI_API_KEY && searchCandidates(env).length > 0,
+      limit: int(env.SEARCH_DAILY_LIMIT, 450),
+    }),
+    limitRow(env, snapshot, {
+      key: 'search:tavily',
+      group: 'search',
+      provider: 'tavily',
+      model: 'tavily',
+      label: 'Tavily',
+      period: SEARCH_PERIOD.tavily,
+      enabled: !!env.TAVILY_API_KEY,
+    }),
+    limitRow(env, snapshot, {
+      key: 'search:brave',
+      group: 'search',
+      provider: 'brave',
+      model: 'brave',
+      label: 'Brave Search',
+      period: SEARCH_PERIOD.brave,
+      enabled: !!env.BRAVE_API_KEY,
+    }),
+    limitRow(env, snapshot, {
+      key: 'search:open',
+      group: 'search',
+      provider: 'open',
+      model: 'open',
+      label: 'Wikipedia + DuckDuckGo',
+      period: SEARCH_PERIOD.open,
+      enabled: true,
+    }),
+  ];
+
+  // Google Search runs through the grounded Gemini models: when every one of them
+  // is cooling down, the Google row shows that cooldown and its reason.
+  const google = searches[0];
+  const grounded = searchCandidates(env).map((item) => snapshot.entries[item.key]);
+  const blocked = grounded.length > 0 && grounded.every((entry) => (entry?.until ?? 0) > snapshot.at);
+  if (google.state !== 'off' && blocked) {
+    const first = grounded.reduce((a, b) => ((a!.until ?? 0) <= (b!.until ?? 0) ? a : b))!;
+    google.until = first.until;
+    google.reason = first.reason;
+    google.state = /daily|monthly|search not offered|unavailable|rejected/.test(first.reason ?? '') ? 'resting' : 'cooling';
+  }
+
+  return {
+    at: snapshot.at,
+    you: { used: ipUsed, limit: int(env.IP_DAILY_LIMIT, 200), resetsAt: nextReset('utc-day', snapshot.at) },
+    // No grounding model configured: Google Search is not part of this setup at all.
+    rows: [...cores, ...(searchCandidates(env).length ? searches : searches.slice(1))],
+  };
+}
+
+function ledger(env: Env) {
+  return env.LEDGER.get(env.LEDGER.idFromName('global'));
 }
 
 /* -------------------------------------------------------------------- http */
+
+function allowedOrigin(origin: string, env: Env): boolean {
+  return list(env.ALLOWED_ORIGINS).includes(origin);
+}
 
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
@@ -128,13 +283,6 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   return headers;
 }
 
-function allowedOrigin(origin: string, env: Env): boolean {
-  return env.ALLOWED_ORIGINS.split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .includes(origin);
-}
-
 function json(body: unknown, status: number, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -142,10 +290,16 @@ function json(body: unknown, status: number, cors: Record<string, string>): Resp
   });
 }
 
-/** Validates the request body down to what buildMessages expects. */
-function parseBody(raw: unknown): { question: string; history: ChatTurn[] } | null {
+interface ChatBody {
+  question: string;
+  history: ChatTurn[];
+  web: boolean;
+}
+
+/** Validates the request body; only roles and text survive, so no system turn can be slipped in. */
+function parseBody(raw: unknown): ChatBody | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { question, history } = raw as { question?: unknown; history?: unknown };
+  const { question, history, web } = raw as { question?: unknown; history?: unknown; web?: unknown };
   if (typeof question !== 'string') return null;
   const trimmed = question.trim().slice(0, QUESTION_MAX_CHARS);
   if (!trimmed) return null;
@@ -161,45 +315,69 @@ function parseBody(raw: unknown): { question: string; history: ChatTurn[] } | nu
             turn.content.trim().length > 0
         )
         .slice(-HISTORY_MAX_TURNS)
-        // Only the role and the text survive — a caller cannot slip in a system turn.
         .map((turn) => ({ role: turn.role, content: turn.content.slice(0, HISTORY_TURN_MAX_CHARS) }))
     : [];
 
-  return { question: trimmed, history: turns };
+  // Newest turns are kept whole; older ones drop off once the budget is spent.
+  const kept: ChatTurn[] = [];
+  let used = 0;
+  for (const turn of [...turns].reverse()) {
+    used += turn.content.length;
+    if (used > HISTORY_MAX_CHARS) break;
+    kept.unshift(turn);
+  }
+
+  return { question: trimmed, history: kept, web: web === true };
+}
+
+/** A follow-up like "and yesterday?" means nothing to a search engine on its own. */
+function searchQuery(question: string, history: ChatTurn[]): string {
+  if (question.length > 60) return question.slice(0, 300);
+  const previous = [...history].reverse().find((turn) => turn.role === 'user')?.content ?? '';
+  return `${previous.slice(0, 200)} ${question}`.trim();
 }
 
 /**
- * Hard ceiling on the prompt, whatever retrieval returned: oldest history goes
- * first, then the records are cut. This is what makes the neuron bound above a
- * guarantee rather than an average.
+ * Prepends SyncBot's own event (route, model, sources, live limits) to the
+ * provider's stream and relays the rest byte for byte.
  */
-function capPrompt(messages: { role: string; content: string }[]): { role: string; content: string }[] {
-  const size = () => messages.reduce((sum, message) => sum + message.content.length, 0);
-  while (size() > PROMPT_MAX_CHARS && messages.length > 2) messages.splice(1, 1);
-  const overflow = size() - PROMPT_MAX_CHARS;
-  if (overflow > 0) {
-    const system = messages[0];
-    system.content = system.content.slice(0, Math.max(system.content.length - overflow, 0));
-  }
-  return messages;
+function relay(
+  meta: unknown,
+  upstream: ReadableStream<Uint8Array>,
+  cors: Record<string, string>,
+  ctx: ExecutionContext
+): Response {
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  ctx.waitUntil(
+    (async () => {
+      const writer = writable.getWriter();
+      await writer.write(new TextEncoder().encode(`event: syncbot\ndata: ${JSON.stringify(meta)}\n\n`));
+      writer.releaseLock();
+      await upstream.pipeTo(writable).catch(() => undefined);
+    })()
+  );
+  return new Response(readable, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', ...cors },
+  });
 }
 
-function quotaError(error: unknown): boolean {
-  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
-  // Only the daily-allocation error; a transient capacity error must not switch
-  // the core off until midnight.
-  return /4006|neurons?\b|daily free allocation/i.test(text);
-}
-
-async function chat(request: Request, env: Env, cors: Record<string, string>): Promise<Response> {
+async function chat(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  cors: Record<string, string>
+): Promise<Response> {
   if (!allowedOrigin(request.headers.get('Origin') ?? '', env)) {
     return json({ error: 'forbidden' }, 403, cors);
   }
 
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  if (rateLimited(ip)) return json({ error: 'rate' }, 429, cors);
+  if (env.RATE) {
+    const { success } = await env.RATE.limit({ key: ip });
+    if (!success) return json({ error: 'rate' }, 429, cors);
+  }
 
-  let body: { question: string; history: ChatTurn[] } | null = null;
+  let body: ChatBody | null = null;
   try {
     body = parseBody(await request.json());
   } catch {
@@ -210,80 +388,171 @@ async function chat(request: Request, env: Env, cors: Record<string, string>): P
   const { info } = profile;
   const knowledge = dossier();
 
-  // Same short-circuit as the page: contact details, experience totals,
-  // questions about SyncBot, and off-topic refusals. Zero neurons.
+  // Contact card, experience totals, "who are you": looked up, zero model calls.
   const looked = fastAnswer({
     profile,
     dossier: knowledge,
     question: body.question,
-    modelLabel: env.MODEL_LABEL,
+    history: body.history,
+    modelLabel: 'Google Gemini, with Groq, OpenRouter and Cloudflare as backups',
     where: 'cloud',
   });
-  if (looked) return json({ answer: looked }, 200, cors);
+  if (looked) return json({ answer: looked, route: 'instant' }, 200, cors);
 
-  if (Date.now() < exhaustedUntil) return json({ error: 'quota' }, 429, cors);
+  const intent = classify({ profile, dossier: knowledge, question: body.question, history: body.history, forceWeb: body.web });
 
-  const messages = capPrompt(
-    buildMessages(knowledge, body.history, body.question, info.full_name, info.first_name)
-  );
+  const book = ledger(env);
+  const { allowed, ipUsed, snapshot } = await book.begin(ip, int(env.IP_DAILY_LIMIT, 200));
+  if (!allowed) return json({ error: 'daily_ip', limits: limitsView(env, snapshot, ipUsed) }, 429, cors);
 
-  // Qwen3 models think out loud by default; that is output tokens nobody reads.
-  if (/qwen3/i.test(env.MODEL)) {
-    const last = messages[messages.length - 1];
-    last.content = `${last.content} /no_think`;
+  const now = Date.now();
+  const cooling = (key: string) => (snapshot.entries[key]?.until ?? 0) > now;
+  const settles: Settle[] = [];
+
+  // His records ride along only when the question is about him.
+  let records = '';
+  if (intent.profile) {
+    const lastAsked = body.history.filter((turn) => turn.role === 'user').slice(-2).map((turn) => turn.content);
+    const picked = retrieve(knowledge.chunks, [body.question, ...lastAsked].join(' '), PROFILE_BUDGET_CHARS);
+    records = `--- RELEVANT RECORDS ---\n\n${picked.map((item) => `[${item.topic}]\n${item.text}`).join('\n\n')}`;
   }
 
-  try {
-    const stream = (await env.AI.run(env.MODEL as keyof AiModels, {
-      messages,
-      stream: true,
-      max_tokens: MAX_OUTPUT_TOKENS,
-      // Low: every answer is a restatement of the records, not a piece of writing.
-      temperature: 0.3,
-      top_p: 0.9,
-    } as never)) as unknown as ReadableStream;
+  const inputFor = (web: WebMode, sources: Source[]): CallInput => ({
+    system: cloudSystemPrompt({
+      fullName: info.full_name,
+      firstName: info.first_name,
+      site: info.website_domain_name || info.website_base_url,
+      now: new Date(now),
+      core: knowledge.core,
+      records,
+      web,
+      sources,
+      // Grounded answers are shown as Google returned them, with nothing appended.
+      followups: web !== 'grounded',
+    }),
+    history: body!.history,
+    question: body!.question,
+    effort: intent.effort,
+    code: intent.math,
+  });
 
-    // Passed straight through: re-parsing the SSE here would spend the Free
-    // plan's 10 ms of CPU on work the browser can do.
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-store',
-        'X-SyncBot-Model': env.MODEL_LABEL,
-        ...cors,
-      },
-    });
-  } catch (error) {
-    if (quotaError(error)) {
-      exhaustedUntil = nextUtcMidnight();
-      return json({ error: 'quota' }, 429, cors);
+  const run = async (candidates: Candidate[], input: CallInput) => {
+    for (const item of candidates) {
+      if (!hasKey(env, item.provider) || cooling(item.key)) continue;
+      const attempt: Attempt = await call(env, item, input);
+      settles.push({
+        key: item.key,
+        period: item.period,
+        ok: attempt.ok,
+        limit: attempt.ok ? attempt.limit : undefined,
+        remaining: attempt.ok ? attempt.remaining : undefined,
+        cooldownUntil: attempt.ok ? undefined : attempt.cooldownUntil,
+        reason: attempt.ok ? undefined : attempt.reason,
+      });
+      if (attempt.ok) return { item, stream: attempt.stream };
+      console.warn(`skipped ${item.key}: ${attempt.reason}`);
     }
-    console.error('workers-ai', error);
-    return json({ error: 'upstream' }, 502, cors);
+    return null;
+  };
+
+  let web: WebMode = 'off';
+  let sources: Source[] = [];
+  let searchedWith: string | null = null;
+  let result: Awaited<ReturnType<typeof run>> = null;
+
+  if (intent.web) {
+    // 1. Google Search grounding, while the free daily searches last.
+    const googleUsed = snapshot.entries['search:google']?.used ?? 0;
+    if (googleUsed < int(env.SEARCH_DAILY_LIMIT, 450) && !cooling('search:google')) {
+      result = await run(searchCandidates(env), inputFor('grounded', []));
+      if (result) {
+        web = 'grounded';
+        searchedWith = 'google';
+        settles.push({ key: 'search:google', period: SEARCH_PERIOD.google, ok: true });
+      }
+    }
+
+    // 2. Otherwise fetch results here and hand them to whichever core answers.
+    if (!result) {
+      const outcome = await webSearch(env, searchQuery(body.question, body.history), {
+        news: intent.fresh,
+        skip: (provider) => cooling(`search:${provider}`),
+        onRefused: (error) =>
+          settles.push({
+            key: `search:${error.provider}`,
+            period: SEARCH_PERIOD[error.provider],
+            ok: false,
+            cooldownUntil: error.daily ? nextReset(SEARCH_PERIOD[error.provider], now) : now + 60_000,
+            reason: error.daily ? (error.provider === 'open' ? 'daily limit reached' : 'monthly limit reached') : 'outage',
+          }),
+      });
+      sources = outcome.sources;
+      web = sources.length ? 'results' : 'unavailable';
+      searchedWith = sources.length ? outcome.provider : null;
+      settles.push({ key: `search:${outcome.provider}`, period: SEARCH_PERIOD[outcome.provider], ok: sources.length > 0 });
+    }
   }
+
+  if (!result) result = await run(chatCandidates(env), inputFor(web, sources));
+
+  const settled = await book.settle(settles);
+  const limits = limitsView(env, settled, ipUsed);
+
+  if (!result) return json({ error: 'quota', limits }, 429, cors);
+
+  return relay(
+    {
+      route: web === 'grounded' || web === 'results' ? 'web' : intent.profile ? 'profile' : 'general',
+      provider: result.item.provider,
+      model: result.item.model,
+      label: result.item.label,
+      web,
+      searchedWith,
+      sources,
+      effort: intent.effort,
+      limits,
+    },
+    result.stream,
+    cors,
+    ctx
+  );
+}
+
+async function status(request: Request, env: Env): Promise<Limits> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const { ipUsed, snapshot } = await ledger(env).peek(ip);
+  return limitsView(env, snapshot, ipUsed);
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const cors = corsHeaders(request, env);
     const { pathname } = new URL(request.url);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     if (pathname === '/health' && request.method === 'GET') {
+      const limits = await status(request, env);
+      const ready = limits.rows.filter((row) => row.group === 'core' && row.state === 'ready');
       return json(
         {
           ok: true,
-          available: Date.now() >= exhaustedUntil,
-          label: env.MODEL_LABEL,
+          available: ready.length > 0,
+          label: ready[0]?.label ?? 'a cloud language model',
+          search: limits.rows.some((row) => row.group === 'search' && row.state === 'ready'),
           records: dossier().recordCount,
+          limits,
         },
         200,
         cors
       );
     }
 
-    if (pathname === '/chat' && request.method === 'POST') return chat(request, env, cors);
+    if (pathname === '/status' && request.method === 'GET') {
+      return json(await status(request, env), 200, cors);
+    }
+
+    if (pathname === '/chat' && request.method === 'POST') return chat(request, env, ctx, cors);
 
     return json({ error: 'not_found' }, 404, cors);
   },

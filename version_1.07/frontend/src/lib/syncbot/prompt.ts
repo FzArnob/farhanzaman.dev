@@ -94,9 +94,25 @@ const GREETINGS: ((firstName: string) => string)[] = [
     `Hello. I am SyncBot, and I answer from ${name}'s profile alone — his experience, projects, skills and contact details. Where shall we start?`,
 ];
 
+/**
+ * The cloud core is a general assistant, so its greetings say so. The device
+ * pool above stays profile-only: that is all a 0.5B model can honestly offer.
+ */
+const CLOUD_GREETINGS: ((firstName: string) => string)[] = [
+  (name) =>
+    `Hi, I am SyncBot. Ask me about ${name}'s work — or anything else: maths, code, ideas, today's news.`,
+  (name) =>
+    `SyncBot here — ${name}'s assistant, and a capable general one too. Tap 🌐 whenever you want a live web search.`,
+  (name) =>
+    `Hello! I can walk you through ${name}'s projects and experience, solve a problem step by step, explain a concept, or look something up on the web. What is on your mind?`,
+  (name) =>
+    `I am SyncBot. Ask me anything — about ${name}, about the world, or about that bug you are stuck on.`,
+];
+
 /** The opening message, varied per page load. */
-export function greeting(subjectFirstName: string): string {
-  return GREETINGS[Math.floor(Math.random() * GREETINGS.length)](subjectFirstName);
+export function greeting(subjectFirstName: string, where: 'cloud' | 'device' = 'device'): string {
+  const pool = where === 'cloud' ? CLOUD_GREETINGS : GREETINGS;
+  return pool[Math.floor(Math.random() * pool.length)](subjectFirstName);
 }
 
 /**
@@ -104,7 +120,21 @@ export function greeting(subjectFirstName: string): string {
  * Each one is aimed at a different part of the dossier, so whichever a visitor
  * picks, retrieval has a strong set of records to answer from.
  */
-export function starterQuestions(subjectFirstName: string): string[] {
+export function starterQuestions(subjectFirstName: string, where: 'cloud' | 'device' = 'device'): string[] {
+  if (where === 'cloud') {
+    // Half about him, half showing range — so visitors learn both exist.
+    return [
+      `What does ${subjectFirstName} do?`,
+      'Tell me about his biggest project',
+      'Why should I hire him?',
+      'How can I reach him?',
+      'What is new in AI this week?',
+      'Solve x² − 5x + 6 = 0 step by step',
+      'Explain JavaScript closures with an example',
+      'React or Vue for a new project?',
+      'Write a short cover letter opening for a developer role',
+    ];
+  }
   return [
     `What does ${subjectFirstName} do?`,
     'Where does he work right now?',

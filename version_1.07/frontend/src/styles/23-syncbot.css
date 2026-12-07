@@ -1353,6 +1353,532 @@
   opacity: 0.35;
 }
 
+/* ======================================================= general assistant */
+
+/* --- answer header: route badge and the model that wrote it --------------- */
+
+.syncbot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.syncbot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  color: var(--theme-color);
+  border: 1px solid var(--theme-color-shadow);
+  border-radius: 20px;
+}
+
+.syncbot-badge-web {
+  color: #6cb4ff;
+  border-color: rgba(108, 180, 255, 0.35);
+}
+
+.syncbot-badge-instant {
+  color: #f6c453;
+  border-color: rgba(246, 196, 83, 0.35);
+}
+
+.syncbot-model {
+  opacity: 0.5;
+}
+
+/* --- "searching the web…" while nothing has been written yet --------------- */
+
+.syncbot-activity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.syncbot-queries {
+  font-size: 12.5px;
+  opacity: 0.6;
+}
+
+.syncbot-stopped {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.5;
+}
+
+/* --- sources -------------------------------------------------------------- */
+
+.syncbot-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--syncbot-hairline);
+}
+
+.syncbot-sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 3px 9px 3px 4px;
+  font-size: 12px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--syncbot-code);
+  border: 1px solid var(--syncbot-hairline);
+  border-radius: 8px;
+  transition: border-color 0.3s, color 0.3s, transform 0.3s;
+}
+
+.syncbot-sources a:hover {
+  color: var(--theme-color);
+  border-color: var(--theme-color);
+  transform: translateY(-1px);
+}
+
+.syncbot-source-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #252525;
+  background: var(--theme-color);
+  border-radius: 5px;
+}
+
+.syncbot-source-t {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Google's own widget; it brings its own styles inside a shadow root. */
+.syncbot-gsearch {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+
+/* --- per-answer actions ---------------------------------------------------- */
+
+.syncbot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.syncbot-actions button,
+.syncbot-code-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  opacity: 0.55;
+  transition: opacity 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.syncbot-actions button:hover:not(:disabled),
+.syncbot-code-bar button:hover {
+  color: var(--theme-color);
+  border-color: var(--syncbot-hairline);
+  opacity: 1;
+}
+
+.syncbot-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.25;
+}
+
+.syncbot-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 40px;
+  animation: syncbot-turn-in 0.4s ease-out;
+}
+
+.syncbot-followups .syncbot-chip {
+  font-size: 12.5px;
+  padding: 6px 13px;
+  text-align: left;
+}
+
+/* --- code blocks with a language bar --------------------------------------- */
+
+.syncbot-code {
+  margin: 10px 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border-left: 2px solid var(--theme-color-shadow);
+  background: var(--syncbot-code);
+}
+
+.syncbot-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 12px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: lowercase;
+  border-bottom: 1px solid var(--syncbot-hairline);
+  opacity: 0.85;
+}
+
+.syncbot-md .syncbot-code pre {
+  margin: 0;
+  border-left: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.syncbot-code-output {
+  border-left-color: #f6c453;
+}
+
+/* --- tables, quotes, rules, maths ------------------------------------------ */
+
+.syncbot-table {
+  overflow-x: auto;
+  border: 1px solid var(--syncbot-hairline);
+  border-radius: 10px;
+}
+
+.syncbot-table table {
+  width: 100%;
+  font-size: 0.92em;
+  border-collapse: collapse;
+}
+
+.syncbot-table th,
+.syncbot-table td {
+  padding: 7px 11px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--syncbot-hairline);
+}
+
+.syncbot-table th {
+  font-weight: 700;
+  color: var(--theme-color);
+  background: var(--syncbot-code);
+}
+
+.syncbot-table tr:last-child td {
+  border-bottom: none;
+}
+
+.syncbot-md blockquote {
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--theme-color-shadow);
+  opacity: 0.85;
+  white-space: pre-wrap;
+}
+
+.syncbot-md hr {
+  height: 1px;
+  border: none;
+  background: var(--syncbot-hairline);
+}
+
+.syncbot-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.syncbot-md .syncbot-tex-src {
+  opacity: 0.7;
+}
+
+/* --- composer: web toggle, growing text area, stop ------------------------- */
+
+.syncbot-web {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-left: -6px;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  opacity: 0.5;
+  transition: all 0.3s;
+}
+
+.syncbot-web:hover {
+  color: var(--theme-color);
+  opacity: 1;
+}
+
+.syncbot-web.on {
+  color: #6cb4ff;
+  border-color: rgba(108, 180, 255, 0.45);
+  background: rgba(108, 180, 255, 0.12);
+  box-shadow: 0 0 14px rgba(108, 180, 255, 0.25);
+  opacity: 1;
+}
+
+textarea.syncbot-input {
+  display: block;
+  max-height: 168px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+.syncbot-send.syncbot-stop {
+  background: var(--theme-secondary-color);
+}
+
+.syncbot-send.syncbot-stop:hover {
+  box-shadow: 0 0 20px var(--theme-secondary-color-shadow);
+}
+
+.syncbot-reset.active {
+  color: var(--theme-color);
+}
+
+/* --- live limits panel ------------------------------------------------------ */
+
+.syncbot-limits {
+  position: absolute;
+  z-index: 5;
+  top: 58px;
+  right: 14px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100% - 28px));
+  overflow-y: auto;
+  padding: 16px 18px;
+  font-size: 13px;
+  border: 1px solid var(--syncbot-hairline);
+  border-radius: 14px;
+  background: var(--syncbot-panel);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: 0 18px 50px var(--syncbot-shadow);
+  animation: syncbot-turn-in 0.3s ease-out;
+}
+
+.syncbot-limits header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.syncbot-limits h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--theme-color);
+}
+
+.syncbot-limits header p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  opacity: 0.5;
+}
+
+.syncbot-limits header button {
+  display: flex;
+  padding: 4px;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  opacity: 0.6;
+}
+
+.syncbot-limits header button:hover {
+  opacity: 1;
+}
+
+.syncbot-limits h3 {
+  margin: 14px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.syncbot-limits ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syncbot-limits-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.syncbot-limits-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--syncbot-hairline);
+  border-radius: 10px;
+  background: var(--syncbot-inset);
+}
+
+.syncbot-limits-summary strong {
+  font-size: 22px;
+  color: var(--theme-color);
+}
+
+.syncbot-limits-summary small {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.syncbot-limits-summary span {
+  font-size: 11.5px;
+  opacity: 0.65;
+}
+
+.syncbot-limit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.syncbot-limit-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--theme-color);
+  box-shadow: 0 0 8px var(--theme-color-shadow);
+}
+
+.syncbot-limit-cooling .syncbot-limit-dot {
+  background: #f6c453;
+  box-shadow: 0 0 8px rgba(246, 196, 83, 0.5);
+}
+
+.syncbot-limit-resting .syncbot-limit-dot {
+  background: var(--theme-secondary-color);
+  box-shadow: 0 0 8px var(--theme-secondary-color-shadow);
+}
+
+.syncbot-limit-off {
+  opacity: 0.45;
+}
+
+.syncbot-limit-off .syncbot-limit-dot {
+  background: transparent;
+  border: 1px solid currentColor;
+  box-shadow: none;
+}
+
+.syncbot-limit-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.syncbot-limit-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.syncbot-limit-state em {
+  padding: 0 5px;
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--theme-color);
+  border: 1px solid var(--theme-color-shadow);
+  border-radius: 4px;
+}
+
+.syncbot-limit-bar {
+  height: 4px;
+  margin: 6px 0 4px 16px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--syncbot-inset);
+}
+
+.syncbot-limit-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--theme-color);
+  transition: width 0.6s ease;
+}
+
+.syncbot-limit-cooling .syncbot-limit-bar span {
+  background: #f6c453;
+}
+
+.syncbot-limit-resting .syncbot-limit-bar span {
+  background: var(--theme-secondary-color);
+}
+
+.syncbot-limit-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding-left: 16px;
+  font-size: 11.5px;
+  opacity: 0.65;
+}
+
+.syncbot-limits-note {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  opacity: 0.5;
+}
+
 /* -------------------------------------------------------------- responsive */
 
 @media screen and (max-width: 800px) {
@@ -1510,5 +2036,24 @@
   .syncbot-console::after,
   .syncbot-trigger-sheen {
     opacity: 0;
+  }
+}
+
+/* The limits panel and follow-ups on a phone. */
+@media screen and (max-width: 700px) {
+  .syncbot-limits {
+    top: 54px;
+    right: 8px;
+    bottom: 76px;
+    width: calc(100% - 16px);
+  }
+
+  .syncbot-followups {
+    padding-left: 0;
+  }
+
+  .syncbot-foot {
+    padding: 0 12px;
+    text-align: center;
   }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon } from '../../components/Icon/Icon';
+import { Icon, type IconName } from '../../components/Icon/Icon';
 import { Navbar } from '../../components/Navbar/Navbar';
 import { PageShell } from '../../components/PageShell/PageShell';
 import { useProfile } from '../../data/ProfileContext';
@@ -18,8 +18,13 @@ import {
   askCloud,
   cloudConfigured,
   CloudUnavailableError,
+  DailyLimitError,
+  fetchLimits,
   probeCloud,
   QuotaError,
+  type CloudReply,
+  type Limits,
+  type Route,
 } from '../../lib/syncbot/cloud';
 import { buildDossier } from '../../lib/syncbot/knowledge';
 import { fastAnswer, type ModelLocation } from '../../lib/syncbot/facts';
@@ -39,6 +44,8 @@ import {
   type Speaker,
 } from '../../lib/syncbot/voice';
 import { RichText } from '../../components/SyncBot/RichText';
+import { LimitsPanel } from '../../components/SyncBot/LimitsPanel';
+import { SearchSuggestions } from '../../components/SyncBot/SearchSuggestions';
 import { sync, track } from '../../lib/sync';
 
 type Phase = 'linking' | 'ready' | 'error' | 'unsupported';
@@ -48,6 +55,15 @@ interface BootLine {
   text: string;
   /** Rendered dim once the next stage starts. */
   done: boolean;
+}
+
+/** A turn in the thread, plus what the page shows around it. */
+interface Message extends ChatTurn {
+  reply?: Omit<CloudReply, 'text'>;
+  /** The visitor pressed Stop before it finished. */
+  stopped?: boolean;
+  /** A system notice (error, fallback) — never sent back as history. */
+  notice?: boolean;
 }
 
 /** Boot messages unlocked as the real download progress crosses each threshold. */
@@ -66,8 +82,8 @@ const BOOT_STAGES: { at: number; text: string }[] = [
  */
 const DRIFT_COLUMNS = [
   ['SYNC', 'TENSOR', 'LOCAL', 'SHARD', 'KERNEL', 'CACHE', 'TOKEN', 'GRAPH'],
-  ['NEURAL', 'STREAM', 'DEVICE', 'WEIGHTS', 'PRIVATE', 'VECTOR', 'INDEX', 'LAYER'],
-  ['DOSSIER', 'INFER', 'OFFLINE', 'MATRIX', 'CONTEXT', 'PROMPT', 'DECODE', 'STATE'],
+  ['NEURAL', 'STREAM', 'DEVICE', 'WEIGHTS', 'SEARCH', 'VECTOR', 'INDEX', 'LAYER'],
+  ['DOSSIER', 'INFER', 'GROUND', 'MATRIX', 'CONTEXT', 'PROMPT', 'DECODE', 'STATE'],
   ['RUNTIME', 'BUFFER', 'ATTEND', 'SIGNAL', 'MEMORY', 'EMBED', 'SAMPLE', 'LOGIT'],
 ];
 
@@ -86,13 +102,40 @@ const TICKER_TEXT: Record<Phase, string> = {
 };
 
 /** The ready-state crawl when answers come from the cloud core, not this tab. */
-const CLOUD_TICKER = 'answers drawn from his profile alone · no account, no history kept · ';
+const CLOUD_TICKER =
+  'ask about his work · or anything else · live web search · maths and code · no account, no history kept · ';
 
 const RING_RADIUS = 52;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /** One bar per loudness sample the meter keeps; heights come from the mic. */
 const WAVE_BARS = Array.from({ length: METER_BARS }, (_, bar) => bar);
+
+/** How the answer was produced, shown above it. */
+const ROUTE_BADGE: Record<Route, { icon: IconName; text: string }> = {
+  instant: { icon: 'bolt', text: 'Instant' },
+  profile: { icon: 'person', text: 'Profile' },
+  general: { icon: 'sparkle', text: 'General' },
+  web: { icon: 'globe', text: 'Web' },
+};
+
+const ACTIVITY_TEXT: Record<CloudReply['activity'], string> = {
+  connecting: 'Connecting…',
+  searching: 'Searching the web…',
+  thinking: 'Thinking…',
+  'running code': 'Running code…',
+  writing: 'Writing…',
+};
+
+const SEARCHED_WITH: Record<string, string> = {
+  google: 'Google Search',
+  tavily: 'Tavily',
+  brave: 'Brave Search',
+  open: 'Wikipedia + DuckDuckGo',
+};
+
+/** Limits refresh this often while the panel is open. */
+const LIMITS_POLL_MS = 20_000;
 
 export function SyncBotPage() {
   const profile = useProfile();
@@ -109,24 +152,33 @@ export function SyncBotPage() {
   const [backend, setBackend] = useState<ModelLocation | null>(null);
   const [cloudLabel, setCloudLabel] = useState('');
 
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [turns, setTurns] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [streaming, setStreaming] = useState(false);
+  /** Force a live web search on the next questions. */
+  const [webMode, setWebMode] = useState(false);
+
+  const [limits, setLimits] = useState<Limits | null>(null);
+  const [limitsOpen, setLimitsOpen] = useState(false);
 
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState('');
+  const [copied, setCopied] = useState<number | null>(null);
 
   const engineRef = useRef<ChatEngine | null>(null);
   const startedRef = useRef(false);
   const stageRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const aliveRef = useRef(true);
   const sessionRef = useRef<ListenSession | null>(null);
   const speakerRef = useRef<Speaker | null>(null);
   const waveRef = useRef<HTMLSpanElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  /** Pinned to the bottom unless the visitor has scrolled up to read. */
+  const stickRef = useRef(true);
 
   const voice = useMemo(detectVoiceSupport, []);
 
@@ -134,15 +186,17 @@ export function SyncBotPage() {
 
   // Indexing 90 KB of profile JSON is cheap, but there is no reason to redo it per render.
   const dossier = useMemo(() => buildDossier(profile), [profile]);
-  const starters = useMemo(() => starterQuestions(info.first_name), [info.first_name]);
+  const where: 'cloud' | 'device' = backend === 'cloud' ? 'cloud' : 'device';
+  const starters = useMemo(() => starterQuestions(info.first_name, where), [info.first_name, where]);
 
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      // Leaving the page must not leave the microphone open or the tab talking.
+      // Leaving the page must not leave the microphone open, the tab talking or a request running.
       sessionRef.current?.abort();
       speakerRef.current?.cancel();
+      abortRef.current?.abort();
     };
   }, []);
 
@@ -161,10 +215,13 @@ export function SyncBotPage() {
   }, [voice.synthesis]);
 
   /** Opens (or reopens) the thread. Instant — the greeting is not generated. */
-  const openThread = useCallback(() => {
-    setTurns([{ role: 'assistant', content: greeting(info.first_name) }]);
-    setStreaming(false);
-  }, [info.first_name]);
+  const openThread = useCallback(
+    (location: 'cloud' | 'device') => {
+      setTurns([{ role: 'assistant', content: greeting(info.first_name, location), notice: true }]);
+      setStreaming(false);
+    },
+    [info.first_name]
+  );
 
   const pushBootLine = useCallback((text: string) => {
     setBootLines((lines) => {
@@ -235,6 +292,8 @@ export function SyncBotPage() {
 
         pushBootLine(BOOT_STAGES[BOOT_STAGES.length - 1].text);
         setBackend('device');
+        setWebMode(false);
+        setLimitsOpen(false);
         setPhase('ready');
         track(
           'syncbot',
@@ -242,7 +301,7 @@ export function SyncBotPage() {
           sync.activities.page_view,
           sync.actions.syncbot_ready
         );
-        if (!keepThread) openThread();
+        if (!keepThread) openThread('device');
       } catch (error) {
         if (!aliveRef.current) return;
         setPhase('error');
@@ -274,9 +333,11 @@ export function SyncBotPage() {
       if (!aliveRef.current) return;
       if (cloud) {
         setCloudLabel(cloud.label);
+        if (cloud.limits) setLimits(cloud.limits);
         setBackend('cloud');
         setProgress(1);
         pushBootLine(`dossier indexed — ${dossier.recordCount} records`);
+        pushBootLine(cloud.search ? 'live web search online' : 'web search resting — answering from memory');
         pushBootLine(BOOT_STAGES[BOOT_STAGES.length - 1].text);
         setPhase('ready');
         track(
@@ -285,7 +346,7 @@ export function SyncBotPage() {
           sync.activities.page_view,
           sync.actions.syncbot_ready
         );
-        openThread();
+        openThread('cloud');
         return;
       }
       pushBootLine('edge core unavailable — loading the on-device model');
@@ -309,16 +370,48 @@ export function SyncBotPage() {
   }, [connect]);
 
   useEffect(() => {
-    if (ready && phase === 'ready' && !streaming) inputRef.current?.focus();
-  }, [ready, phase, streaming]);
+    if (ready && phase === 'ready' && !streaming && !limitsOpen) inputRef.current?.focus();
+  }, [ready, phase, streaming, limitsOpen]);
 
   useEffect(() => {
     const box = scrollRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
+    if (box && stickRef.current) box.scrollTop = box.scrollHeight;
   }, [turns, streaming]);
 
+  // The composer grows with what is typed, up to a cap.
+  useEffect(() => {
+    const field = inputRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 168)}px`;
+  }, [draft, listening]);
+
+  // Live limits: refreshed by every answer, and polled while the panel is open.
+  useEffect(() => {
+    if (!limitsOpen || backend !== 'cloud') return;
+    let alive = true;
+    const refresh = async () => {
+      const latest = await fetchLimits();
+      if (alive && latest) setLimits(latest);
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, LIMITS_POLL_MS);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [limitsOpen, backend]);
+
+  const updateLast = useCallback((patch: Partial<Message>) => {
+    setTurns((current) => {
+      const next = [...current];
+      next[next.length - 1] = { ...next[next.length - 1], ...patch };
+      return next;
+    });
+  }, []);
+
   const ask = useCallback(
-    async (question: string, viaVoice = false) => {
+    async (question: string, viaVoice = false, base?: Message[]) => {
       const engine = engineRef.current;
       const trimmed = question.trim();
       const usable = backend === 'cloud' || (backend === 'device' && engine !== null);
@@ -330,13 +423,25 @@ export function SyncBotPage() {
       speaker?.cancel();
       const voiced = viaVoice && speaker !== null;
 
+      const thread = base ?? turns;
       setDraft('');
       setStreaming(true);
-      const history = turns.filter((turn) => turn.content.length > 0);
-      setTurns((current) => [
-        ...current,
+      stickRef.current = true;
+      // Greeting and notices are UI copy, not real turns — they would only confuse the model.
+      const history: ChatTurn[] = thread
+        .filter((turn) => !turn.notice && turn.content.length > 0)
+        .map(({ role, content }) => ({ role, content }));
+      setTurns([
+        ...thread,
         { role: 'user', content: trimmed },
-        { role: 'assistant', content: '' },
+        {
+          role: 'assistant',
+          content: '',
+          reply:
+            backend === 'cloud'
+              ? { sources: [], queries: [], followups: [], activity: webMode ? 'searching' : 'connecting' }
+              : undefined,
+        },
       ]);
       track(
         'syncbot',
@@ -345,95 +450,97 @@ export function SyncBotPage() {
         viaVoice ? sync.actions.syncbot_voice_question : sync.actions.syncbot_question
       );
 
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       try {
-        // Looked-up answers short-circuit the model entirely: no prefill, no
-        // decode, no chance of a hallucinated date. See lib/syncbot/facts.ts.
-        const looked = fastAnswer({
-          profile,
-          dossier,
-          question: trimmed,
-          modelLabel:
-            backend === 'cloud'
-              ? cloudLabel
-              : device?.tier === 'light'
-                ? 'a 360M language model'
-                : 'a 0.5B language model',
-          where: backend,
-        });
-        if (looked) {
-          if (voiced) speaker?.speak(looked);
-          setTurns((current) => {
-            const next = [...current];
-            next[next.length - 1] = { role: 'assistant', content: looked };
-            return next;
+        if (backend === 'device') {
+          // Looked-up answers short-circuit the model entirely: no prefill, no
+          // decode, no chance of a hallucinated date. See lib/syncbot/facts.ts.
+          const looked = fastAnswer({
+            profile,
+            dossier,
+            question: trimmed,
+            history,
+            modelLabel: device?.tier === 'light' ? 'a 360M language model' : 'a 0.5B language model',
+            where: 'device',
           });
+          if (looked) {
+            if (voiced) speaker?.speak(looked);
+            updateLast({ content: looked });
+            return;
+          }
+
+          const final = await streamReply(
+            engine as ChatEngine,
+            buildMessages(dossier, history, trimmed, info.full_name, info.first_name),
+            (text) => {
+              if (!aliveRef.current || controller.signal.aborted) return;
+              if (voiced) speaker?.push(text);
+              updateLast({ content: text });
+            }
+          );
+          if (!aliveRef.current) return;
+          if (voiced) speaker?.finish(final.trim());
+          updateLast({ content: final.trim(), stopped: controller.signal.aborted || undefined });
           return;
         }
 
-        // The greeting is UI copy, not a real turn — it would only confuse the model.
-        const priorTurns = history.slice(1);
-        const onText = (text: string) => {
+        // The cloud core builds the prompt and picks the route itself.
+        const final = await askCloud(trimmed, history, { web: webMode, signal: controller.signal }, (reply) => {
           if (!aliveRef.current) return;
           // Speaking sentence-by-sentence as they land, rather than waiting for
-          // the full answer, is what keeps a spoken reply from starting seconds
-          // after the visitor stopped talking.
-          if (voiced) speaker?.push(text);
-          setTurns((current) => {
-            const next = [...current];
-            next[next.length - 1] = { role: 'assistant', content: text };
-            return next;
-          });
-        };
-
-        // The cloud core builds the prompt itself; only the device path does it here.
-        const final =
-          backend === 'cloud'
-            ? await askCloud(trimmed, priorTurns, onText)
-            : await streamReply(
-                engine as ChatEngine,
-                buildMessages(dossier, priorTurns, trimmed, info.full_name, info.first_name),
-                onText
-              );
+          // the full answer, keeps a spoken reply from starting seconds late.
+          if (voiced) speaker?.push(reply.text);
+          const { text, ...rest } = reply;
+          updateLast({ content: text, reply: rest });
+          if (reply.limits) setLimits(reply.limits);
+        });
         if (!aliveRef.current) return;
-        if (voiced) speaker?.finish(final.trim());
-        setTurns((current) => {
-          const next = [...current];
-          next[next.length - 1] = { role: 'assistant', content: final.trim() };
-          return next;
+        if (voiced) speaker?.finish(final.text);
+        const { text, ...rest } = final;
+        updateLast({
+          content: text || (controller.signal.aborted ? '' : 'No answer came back — try asking again.'),
+          reply: rest,
+          stopped: controller.signal.aborted || undefined,
         });
       } catch (error) {
         if (!aliveRef.current) return;
         speaker?.cancel();
+        if (controller.signal.aborted) {
+          updateLast({ stopped: true });
+          return;
+        }
+        if (error instanceof DailyLimitError) {
+          if (error.limits) setLimits(error.limits);
+          updateLast({ content: error.message, notice: true, reply: undefined });
+          return;
+        }
         if (error instanceof QuotaError || error instanceof CloudUnavailableError) {
-          setTurns((current) => {
-            const next = [...current];
-            next[next.length - 1] = {
-              role: 'assistant',
-              content:
-                error instanceof QuotaError
-                  ? 'The cloud core has used up its free allowance for today, so I am moving into your browser instead. Ask that again once I am loaded.'
-                  : 'I lost contact with the cloud core, so I am moving into your browser instead. Ask that again once I am loaded.',
-            };
-            return next;
+          if (error instanceof QuotaError && error.limits) setLimits(error.limits);
+          updateLast({
+            content:
+              error instanceof QuotaError
+                ? 'Every free cloud core has used its allowance for now, so I am moving into your browser instead. Ask that again once I am loaded — it will be about his profile only.'
+                : 'I lost contact with the cloud core, so I am moving into your browser instead. Ask that again once I am loaded.',
+            notice: true,
+            reply: undefined,
           });
           switchToDevice();
           return;
         }
-        setTurns((current) => {
-          const next = [...current];
-          next[next.length - 1] = {
-            role: 'assistant',
-            content: `Signal lost — ${error instanceof Error ? error.message : 'generation failed'}. Try asking again.`,
-          };
-          return next;
+        updateLast({
+          content: `Signal lost — ${error instanceof Error ? error.message : 'generation failed'}. Try asking again.`,
+          notice: true,
+          reply: undefined,
         });
       } finally {
+        if (abortRef.current === controller) abortRef.current = null;
         if (aliveRef.current) setStreaming(false);
       }
     },
     [
       backend,
-      cloudLabel,
       device?.tier,
       dossier,
       info.first_name,
@@ -442,8 +549,32 @@ export function SyncBotPage() {
       streaming,
       switchToDevice,
       turns,
+      updateLast,
+      webMode,
     ]
   );
+
+  /** Stops the answer being written; what has arrived stays. */
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+    if (backend === 'device') engineRef.current?.interruptGenerate();
+    speakerRef.current?.cancel();
+  }, [backend]);
+
+  /** Asks the last question again, replacing its answer. */
+  const regenerate = useCallback(() => {
+    if (streaming) return;
+    const lastUser = turns.map((turn) => turn.role).lastIndexOf('user');
+    if (lastUser < 0) return;
+    void ask(turns[lastUser].content, false, turns.slice(0, lastUser));
+  }, [ask, streaming, turns]);
+
+  const copyAnswer = useCallback((index: number, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(index);
+      window.setTimeout(() => aliveRef.current && setCopied((value) => (value === index ? null : value)), 1400);
+    });
+  }, []);
 
   // The listening session captures `ask` for as long as the mic is open, so it
   // reads the current one from a ref rather than closing over a stale copy.
@@ -531,10 +662,12 @@ export function SyncBotPage() {
       sync.activities.click,
       sync.actions.syncbot_reset
     );
-    openThread();
-  }, [openThread, phase, stopListening, streaming]);
+    openThread(where);
+  }, [openThread, phase, stopListening, streaming, where]);
 
   const percent = Math.round(progress * 100);
+  const lastIndex = turns.length - 1;
+  const cloud = backend === 'cloud';
 
   return (
     <PageShell ready={ready}>
@@ -566,7 +699,7 @@ export function SyncBotPage() {
             <div className="syncbot-ticker-run">
               {[0, 1].map((copy) => (
                 <span key={copy}>
-                  {phase === 'ready' && backend === 'cloud' ? CLOUD_TICKER : TICKER_TEXT[phase]}
+                  {phase === 'ready' && cloud ? CLOUD_TICKER : TICKER_TEXT[phase]}
                 </span>
               ))}
             </div>
@@ -580,6 +713,18 @@ export function SyncBotPage() {
 
           {phase === 'ready' && (
             <div className="syncbot-toolbar">
+              {cloud && (
+                <button
+                  type="button"
+                  className={`syncbot-reset ${limitsOpen ? 'active' : ''}`}
+                  onClick={() => setLimitsOpen((open) => !open)}
+                  title="Live usage limits"
+                  aria-label="Live usage limits"
+                  aria-pressed={limitsOpen}
+                >
+                  <Icon name="gauge" size={22} />
+                </button>
+              )}
               <button
                 type="button"
                 className="syncbot-reset"
@@ -591,6 +736,10 @@ export function SyncBotPage() {
                 <Icon name="refresh" size={23} />
               </button>
             </div>
+          )}
+
+          {phase === 'ready' && cloud && limitsOpen && (
+            <LimitsPanel limits={limits} onClose={() => setLimitsOpen(false)} />
           )}
 
           {phase === 'linking' && (
@@ -701,32 +850,118 @@ export function SyncBotPage() {
 
           {phase === 'ready' && (
             <>
-              <div className="syncbot-thread" ref={scrollRef}>
-                {turns.map((turn, index) => (
-                  <div key={index} className={`syncbot-turn syncbot-turn-${turn.role}`}>
-                    <span className="syncbot-avatar">
-                      <Icon name={turn.role === 'user' ? 'person' : 'bot'} size={17} />
-                    </span>
-                    <div className="syncbot-bubble">
-                      <RichText
-                        content={turn.content}
-                        trailing={
-                          streaming && index === turns.length - 1 ? (
-                            turn.content.length === 0 ? (
-                              <span className="syncbot-thinking" aria-label="Thinking">
-                                <i></i>
-                                <i></i>
-                                <i></i>
+              <div
+                className="syncbot-thread"
+                ref={scrollRef}
+                onScroll={(event) => {
+                  const box = event.currentTarget;
+                  stickRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+                }}
+              >
+                {turns.map((turn, index) => {
+                  const live = streaming && index === lastIndex;
+                  const reply = turn.reply;
+                  const badge = reply?.route ? ROUTE_BADGE[reply.route] : null;
+                  const isAnswer = turn.role === 'assistant' && !turn.notice;
+                  return (
+                    <div key={index} className={`syncbot-turn syncbot-turn-${turn.role}`}>
+                      <span className="syncbot-avatar">
+                        <Icon name={turn.role === 'user' ? 'person' : 'bot'} size={17} />
+                      </span>
+                      <div className="syncbot-bubble">
+                        {badge && (
+                          <div className="syncbot-meta">
+                            <span className={`syncbot-badge syncbot-badge-${reply!.route}`}>
+                              <Icon name={badge.icon} size={12} />
+                              {badge.text}
+                            </span>
+                            {reply!.label && <span className="syncbot-model">{reply!.label}</span>}
+                            {reply!.searchedWith && (
+                              <span className="syncbot-model">
+                                via {SEARCHED_WITH[reply!.searchedWith] ?? reply!.searchedWith}
                               </span>
-                            ) : (
-                              <span className="syncbot-caret" aria-hidden="true"></span>
-                            )
-                          ) : null
-                        }
-                      />
+                            )}
+                          </div>
+                        )}
+
+                        {live && turn.content.length === 0 ? (
+                          <span className="syncbot-activity" role="status">
+                            <span className="syncbot-thinking" aria-hidden="true">
+                              <i></i>
+                              <i></i>
+                              <i></i>
+                            </span>
+                            {reply ? ACTIVITY_TEXT[reply.activity] : 'Thinking…'}
+                            {reply?.queries.length ? (
+                              <em className="syncbot-queries">“{reply.queries.join('”, “')}”</em>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <RichText
+                            content={turn.content}
+                            trailing={live ? <span className="syncbot-caret" aria-hidden="true"></span> : null}
+                          />
+                        )}
+
+                        {turn.stopped && <p className="syncbot-stopped">Stopped.</p>}
+
+                        {reply && reply.sources.length > 0 && (
+                          <ol className="syncbot-sources" aria-label="Sources">
+                            {reply.sources.map((source, number) => (
+                              <li key={source.url}>
+                                <a href={source.url} target="_blank" rel="noreferrer" title={source.url}>
+                                  <span className="syncbot-source-n">{number + 1}</span>
+                                  <span className="syncbot-source-t">{source.title}</span>
+                                  <Icon name="open_in_new" size={11} />
+                                </a>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+
+                        {/* Google requires its Search Suggestions next to grounded answers. */}
+                        {reply?.searchHtml && <SearchSuggestions html={reply.searchHtml} />}
+
+                        {isAnswer && !live && turn.content && index > 0 && (
+                          <div className="syncbot-actions">
+                            <button type="button" onClick={() => copyAnswer(index, turn.content)}>
+                              <Icon name={copied === index ? 'check' : 'copy'} size={13} />
+                              {copied === index ? 'Copied' : 'Copy'}
+                            </button>
+                            {index === lastIndex && (
+                              <button type="button" onClick={regenerate} disabled={streaming}>
+                                <Icon name="refresh" size={13} />
+                                Regenerate
+                              </button>
+                            )}
+                            {voice.synthesis && (
+                              <button type="button" onClick={() => speakerRef.current?.speak(turn.content)}>
+                                <Icon name="volume_up" size={13} />
+                                Read aloud
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                  );
+                })}
+
+                {!streaming && turns[lastIndex]?.reply?.followups.length ? (
+                  <div className="syncbot-followups">
+                    {turns[lastIndex].reply!.followups.map((question) => (
+                      <button
+                        key={question}
+                        type="button"
+                        className="syncbot-chip"
+                        onClick={() => void ask(question)}
+                      >
+                        <Icon name="chevron" size={14} />
+                        {question}
+                      </button>
+                    ))}
                   </div>
-                ))}
+                ) : null}
               </div>
 
               {turns.length <= 1 && !streaming && (
@@ -774,7 +1009,8 @@ export function SyncBotPage() {
                 className="syncbot-composer"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  void ask(draft);
+                  if (streaming) stop();
+                  else void ask(draft);
                 }}
               >
                 {listening ? (
@@ -801,15 +1037,42 @@ export function SyncBotPage() {
                   </div>
                 ) : (
                   <div className="syncbot-field">
-                    <Icon name="bolt" size={18} className="syncbot-field-ico" />
-                    <input
+                    {cloud ? (
+                      <button
+                        type="button"
+                        className={`syncbot-web ${webMode ? 'on' : ''}`}
+                        onClick={() => setWebMode((on) => !on)}
+                        aria-pressed={webMode}
+                        title={webMode ? 'Live web search: on' : 'Search the web for the next answers'}
+                        aria-label="Live web search"
+                      >
+                        <Icon name="globe" size={18} />
+                      </button>
+                    ) : (
+                      <Icon name="bolt" size={18} className="syncbot-field-ico" />
+                    )}
+                    <textarea
                       ref={inputRef}
-                      type="text"
+                      rows={1}
                       className="syncbot-input"
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
-                      placeholder={streaming ? 'Generating…' : `Ask about ${info.first_name}…`}
-                      disabled={streaming}
+                      onKeyDown={(event) => {
+                        // Enter sends; Shift+Enter is a new line (maths and code need them).
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                          event.preventDefault();
+                          if (!streaming) void ask(draft);
+                        }
+                      }}
+                      placeholder={
+                        streaming
+                          ? 'Generating…'
+                          : cloud
+                            ? webMode
+                              ? 'Search the web and ask…'
+                              : `Ask anything — or about ${info.first_name}…`
+                            : `Ask about ${info.first_name}…`
+                      }
                       aria-label="Your question"
                     />
                   </div>
@@ -829,14 +1092,17 @@ export function SyncBotPage() {
                   </button>
                 )}
 
-                <button
-                  type="submit"
-                  className="syncbot-send"
-                  disabled={streaming || listening || !draft.trim()}
-                >
-                  <Icon name="send" size={18} />
-                  <span className="syncbot-send-text">Send</span>
-                </button>
+                {streaming ? (
+                  <button type="submit" className="syncbot-send syncbot-stop" aria-label="Stop answering">
+                    <Icon name="stop" size={18} />
+                    <span className="syncbot-send-text">Stop</span>
+                  </button>
+                ) : (
+                  <button type="submit" className="syncbot-send" disabled={listening || !draft.trim()}>
+                    <Icon name="send" size={18} />
+                    <span className="syncbot-send-text">Send</span>
+                  </button>
+                )}
               </form>
             </>
           )}
@@ -846,7 +1112,7 @@ export function SyncBotPage() {
           <Icon name="memory" size={14} />
           {backend === 'device'
             ? 'Runs on your device. No key, no server, no history kept.'
-            : `Answered by ${cloudLabel || 'a small language model'} on Cloudflare, from his profile alone. No history kept.`}
+            : `${cloudLabel || 'Free cloud models'} + backups · free tiers may learn from messages, keep it non-private · no history kept`}
         </p>
       </main>
     </PageShell>

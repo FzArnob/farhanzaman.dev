@@ -396,6 +396,8 @@ export function createSpeaker(handlers: { onStart: () => void; onEnd: () => void
 function spansToSpeech(spans: Span[]): string {
   return spans
     .map((span) => {
+      // Formulas are read as their source minus the backslashes; better than silence.
+      if (span.kind === 'math') return span.tex.replace(/\\/g, ' ');
       if (span.kind !== 'entity') return span.text;
       if (span.type === 'email') {
         return span.label.replace(/@/g, ' at ').replace(/\./g, ' dot ');
@@ -419,7 +421,8 @@ export function toSpeech(content: string): string {
   const parts: string[] = [];
 
   for (const block of parseBlocks(content)) {
-    if (block.kind === 'pre') continue;
+    // Code, formulas, tables and rules are for reading, not listening.
+    if (block.kind === 'pre' || block.kind === 'math' || block.kind === 'table' || block.kind === 'rule') continue;
     if (block.kind === 'list') {
       for (const item of block.items) parts.push(spansToSpeech(item));
     } else {

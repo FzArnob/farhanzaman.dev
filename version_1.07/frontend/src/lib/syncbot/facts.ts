@@ -15,6 +15,11 @@
  *
  * Everything else falls through to the model. These replies cost zero tokens
  * and land instantly, which is also why the most-asked questions now feel fast.
+ *
+ * In the cloud SyncBot is a general assistant, so the contact and experience
+ * shortcuts fire only when the question is about *him*: "how do I write a
+ * resume" or "what's Google's support email" must reach the model, not come
+ * back as his contact card. That is what `aboutSubject` decides.
  */
 
 import type { Profile } from '../../types/profile';
@@ -26,6 +31,7 @@ import {
   totalExperienceMonths,
   type Dossier,
 } from './knowledge';
+import type { ChatTurn } from './prompt';
 
 /** Said when the question has nothing to do with the profile. */
 export function offTopicReply(firstName: string): string {
@@ -63,6 +69,85 @@ function namesSomethingSpecific(question: string, profile: Profile): boolean {
   return named.some((name) => {
     const term = name.toLowerCase();
     return term.length > 2 && new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(asked);
+  });
+}
+
+/* ------------------------------------------------------- who is "he"? */
+
+const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Name words that point at the site's owner: first, last, nick and full-name parts. */
+function nameTerms(profile: Profile): string[] {
+  const { info } = profile;
+  return [
+    ...new Set(
+      [info.first_name, info.last_name, info.nick_name, ...info.full_name.split(/\s+/)]
+        .map((value) => (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
+        .filter((value) => value.length > 2 && !['md', 'mohammad', 'muhammad', 'mohammed'].includes(value))
+    ),
+  ];
+}
+
+const SITE_OWNER =
+  /\b((owner|author|creator|maker|developer|builder) of (this|the) (site|website|portfolio|page)|who (made|built|created|owns|designed) (this|the|you)|this (guy|person|developer|engineer|portfolio))\b/i;
+const PRONOUN = /\b(he|him|his|himself)\b/i;
+
+function mentionsSubject(profile: Profile, text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    SITE_OWNER.test(text) ||
+    nameTerms(profile).some((term) => new RegExp(`\\b${escape(term)}\\b`).test(lower))
+  );
+}
+
+/**
+ * A capitalised word, past the first, that appears nowhere in his profile —
+ * "Elon Musk", "Messi". Profile names (his employers, projects) do not count.
+ */
+function mentionsOutsider(dossier: Dossier, text: string): boolean {
+  const words = text.replace(/^\s*\S+/, '').match(/\b[A-Z][a-z]{2,}\b/g) ?? [];
+  return words.some(
+    (word) => !['The', 'What', 'Who', 'How', 'Why', 'When', 'Where', 'Which', 'And', 'But', 'Can', 'Tell'].includes(word) &&
+      !dossier.chunks.some((chunk) => chunk.haystack.includes(word.toLowerCase()))
+  );
+}
+
+/**
+ * Is this question about the site's owner? True when it names him, or says
+ * "he/his" and the most recent named person in the conversation is him — or no
+ * one has been named at all, since on his site an unattached "he" means him.
+ */
+export function aboutSubject(input: {
+  profile: Profile;
+  dossier: Dossier;
+  question: string;
+  history?: ChatTurn[];
+}): boolean {
+  const { profile, dossier, question, history = [] } = input;
+  if (mentionsSubject(profile, question)) return true;
+  if (!PRONOUN.test(question)) return false;
+  const recent = history
+    .filter((turn) => turn.role === 'user')
+    .map((turn) => turn.content)
+    .reverse()
+    .slice(0, 3);
+  for (const text of recent) {
+    if (mentionsSubject(profile, text)) return true;
+    if (mentionsOutsider(dossier, text)) return false;
+  }
+  return true;
+}
+
+/** Names one of his projects or employers — "tell me about Pocketalk". */
+export function namesProfileEntity(profile: Profile, question: string): boolean {
+  const asked = question.toLowerCase();
+  const names = [
+    ...profile.projects.map((item) => item.name),
+    ...profile.experiences.map((item) => item.institute_name),
+  ];
+  return names.some((name) => {
+    const term = (name ?? '').toLowerCase().trim();
+    return term.length > 3 && new RegExp(`\\b${escape(term)}`).test(asked);
   });
 }
 
@@ -121,10 +206,16 @@ function contactAnswer(profile: Profile): string {
 }
 
 function selfAnswer(firstName: string, modelLabel: string, where: ModelLocation): string {
-  const scope = `My whole world is ${firstName}'s profile: his roles, projects, technologies, education, certifications and contact details.`;
   if (where === 'cloud') {
-    return `I am SyncBot — ${modelLabel} running on Cloudflare's network. ${scope} Your question is sent there to be answered, but SyncBot keeps no history: there is no account, and the conversation is gone once you close the tab.`;
+    return [
+      `I am **SyncBot**, the AI assistant on ${firstName}'s site — answered by ${modelLabel}.`,
+      '',
+      `Ask me anything: ${firstName}'s work and projects, general knowledge, maths, code, writing — and press 🌐 for a live web search when you need today's facts.`,
+      '',
+      `SyncBot keeps no history and needs no account. Your messages are sent to those AI providers to be answered, and free tiers may use them to improve their products, so please do not share anything private.`,
+    ].join('\n');
   }
+  const scope = `My whole world is ${firstName}'s profile: his roles, projects, technologies, education, certifications and contact details.`;
   return `I am SyncBot — ${modelLabel} running inside this browser tab, on your own GPU. ${scope} Nothing you type is sent to a server, and nothing is kept once you close the tab.`;
 }
 
@@ -137,6 +228,8 @@ export interface FastAnswerInput {
   profile: Profile;
   dossier: Dossier;
   question: string;
+  /** Recent turns, to tell whether "he" still means him. */
+  history?: ChatTurn[];
   /** Short human name for the loaded model, e.g. "a 0.5B language model". */
   modelLabel: string;
   where: ModelLocation;
@@ -150,6 +243,7 @@ export function fastAnswer({
   profile,
   dossier,
   question,
+  history = [],
   modelLabel,
   where,
 }: FastAnswerInput): string | null {
@@ -158,15 +252,21 @@ export function fastAnswer({
 
   if (SELF.test(asked)) return selfAnswer(profile.info.first_name, modelLabel, where);
 
-  if (CONTACT.test(asked) && !namesSomethingSpecific(asked, profile)) {
+  // On the device the whole conversation is about him; in the cloud it has to be established.
+  const aboutHim = where === 'device' || aboutSubject({ profile, dossier, question: asked, history });
+
+  if (aboutHim && CONTACT.test(asked) && !namesSomethingSpecific(asked, profile)) {
     return contactAnswer(profile);
   }
 
-  if (QUANTITY.test(asked) && CAREER.test(asked) && !namesSomethingSpecific(asked, profile)) {
+  if (aboutHim && QUANTITY.test(asked) && CAREER.test(asked) && !namesSomethingSpecific(asked, profile)) {
     return experienceAnswer(profile);
   }
 
-  if (!isOnTopic(dossier.chunks, asked)) return offTopicReply(profile.info.first_name);
+  // Only the on-device model is limited to his profile; the cloud answers anything.
+  if (where === 'device' && !isOnTopic(dossier.chunks, asked)) {
+    return offTopicReply(profile.info.first_name);
+  }
 
   return null;
 }

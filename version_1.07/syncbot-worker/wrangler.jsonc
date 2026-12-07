@@ -5,18 +5,60 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
 
-  // Workers AI. On the Workers Free plan this is 10,000 neurons a day; requests
-  // fail with error 4006 once it is spent and the page falls back to the
-  // on-device model until 00:00 UTC.
+  // Workers AI: the last cloud resort (10,000 neurons a day on Workers Free).
   "ai": { "binding": "AI" },
 
+  // The ledger: usage, cooldowns and per-IP counts shared by every isolate.
+  // SQLite-backed Durable Objects are included in the Workers Free plan.
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+
+  // Per-IP burst limit. Each Cloudflare location counts on its own, so this is
+  // a flood guard; the daily per-IP cap lives in the ledger.
+  "ratelimits": [
+    { "name": "RATE", "namespace_id": "1701", "simple": { "limit": 15, "period": 60 } }
+  ],
+
   "vars": {
-    // Chosen for cost per answer, not size: ~1,542 neurons per M input tokens,
-    // a third of the 3B-class models, and built for answering from supplied
-    // documents. See the neuron budget at the top of src/index.ts before
-    // changing it.
-    "MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
-    "MODEL_LABEL": "IBM Granite 4.0 Micro",
+    // Tried in this order; anything with no key or on cooldown is skipped.
+    // Each model has its own free quota, so a longer list means more answers a day.
+    // Ordered by measured speed: 3.8 Flash took ~27 s to answer on the free tier.
+    "GEMINI_MODELS": "gemini-3.6-flash,gemini-4-hydrogen,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash",
+    // Google Search grounding. Empty: this project's free tier has no grounding
+    // quota (2.5 is closed to new users; 3.x returns RESOURCE_EXHAUSTED), so web
+    // questions use Tavily -> Brave -> Wikipedia+DuckDuckGo. Add a model here
+    // (e.g. "gemini-3.5-flash-lite") if billing is ever enabled.
+    "GEMINI_SEARCH_MODELS": "",
+    "GROQ_MODELS": "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
+    // Check https://openrouter.ai/models?max_price=0 for the current ":free" IDs.
+    "OPENROUTER_MODELS": "nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-super-vl:free",
+    "WORKERS_AI_MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
+    "WORKERS_AI_LABEL": "IBM Granite 4.0 Micro",
+
+    // Known limits for the live panel ("used / left"). Google does not report
+    // remaining quota through the API: copy each model's RPD from
+    // https://aistudio.google.com/rate-limit into the gemini:* entries.
+    // Groq's limits arrive live in its response headers.
+    "LIMITS": {
+      "gemini:gemini-3.8-flash": 20,
+      "gemini:gemini-3.6-flash": 20,
+      "gemini:gemini-4-hydrogen": 20,
+      "gemini:gemini-3.5-flash-lite": 20,
+      "gemini:gemini-3.1-flash-lite": 20,
+      "groq": 1000,
+      // 50 a day; 1,000 once the account has ever bought $10 of credit.
+      "openrouter": 50,
+      // ~1,000 answers in 10,000 neurons at this model's size.
+      "workers-ai": 1000,
+      // Monthly free credits.
+      "search:tavily": 1000,
+      "search:brave": 1000
+    },
+    "SEARCH_DAILY_LIMIT": "450",
+    "IP_DAILY_LIMIT": "200",
+
     "ALLOWED_ORIGINS": "https://fz.is-best.net,https://www.fz.is-best.net,http://localhost:3050"
   },
 

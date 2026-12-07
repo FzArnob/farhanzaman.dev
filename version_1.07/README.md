@@ -184,42 +184,78 @@ php -r "echo password_hash('your new password', PASSWORD_BCRYPT);"
 
 ## syncbot-worker/
 
-SyncBot's cloud core: a Cloudflare Worker that answers `/syncbot` questions with
-Workers AI, on the free plan. It is deployed to Cloudflare, not to the web host.
+SyncBot's cloud core: a Cloudflare Worker that makes `/syncbot` a general
+assistant — any topic, maths and code, live web search — that also knows
+Farhan's profile. Everything runs on free tiers. It is deployed to Cloudflare,
+not to the web host.
 
 ```
-browser ── POST /chat {question, last exchange} ──▶ Worker ──▶ Workers AI
-        ◀──────────── streamed answer ─────────────┘
+browser ── POST /chat {question, recent turns, web?} ──▶ Worker
+                                                          │ facts.ts   instant answers (contact, experience, "who are you")
+                                                          │ router.ts  needs the web? about him? how hard to think?
+                                                          │ search     Gemini + Google Search → Tavily → Brave → Wikipedia + DuckDuckGo
+                                                          │ answer     Gemini models → Groq → OpenRouter → Workers AI
+        ◀──────── streamed answer + sources + live limits ┘
 ```
 
-The browser sends only the question and the previous exchange. The Worker picks
-the few profile records that match (`frontend/src/lib/syncbot/knowledge.ts`),
-builds a ~3,000-character prompt (`prompt.ts`) and streams the answer back.
-Contact details, experience totals and off-topic questions are answered by
-`facts.ts` without calling the model. The Worker imports those same files, so
-the page and the Worker cannot drift apart.
+When every cloud model is used up for the day, the page moves into the browser
+and runs the WebLLM model on the visitor's GPU (profile questions only).
+
+| File | Job |
+| --- | --- |
+| `src/router.ts` | Regexes, no model call: web needed (news, prices, scores, "latest", recent years, or the 🌐 toggle), about him, maths/code effort. |
+| `src/persona.ts` | Cloud system prompt: general assistant; facts about him only from his records; LaTeX maths; follow-up suggestions. |
+| `src/providers.ts` | One call per provider; classifies every failure into a cooldown (per-minute vs. daily). |
+| `src/search.ts` | Tavily / Brave / Wikipedia + DuckDuckGo fallback search. |
+| `src/ledger.ts` | Durable Object: used/left per model and search source, cooldowns, per-IP daily cap. Feeds the live limits panel. |
+
+### Setup
 
 ```
 cd syncbot-worker
 npm install
-npx wrangler login     # once, opens the browser
-npm run deploy         # prints https://syncbot.<subdomain>.workers.dev
+npx wrangler login                       # once, opens the browser
+npx wrangler secret put GEMINI_API_KEY   # aistudio.google.com/apikey — required
+# Optional, each adds free capacity or a search source:
+npx wrangler secret put GROQ_API_KEY        # console.groq.com/keys
+npx wrangler secret put OPENROUTER_API_KEY  # openrouter.ai/keys
+npx wrangler secret put TAVILY_API_KEY      # app.tavily.com
+npx wrangler secret put BRAVE_API_KEY       # api-dashboard.search.brave.com
+npm run deploy                           # prints https://syncbot.<subdomain>.workers.dev
 ```
 
 Then put that URL in `frontend/.env.production` as `VITE_SYNCBOT_URL` and
-rebuild the frontend.
+rebuild the frontend. For `wrangler dev`, put the same keys in `.dev.vars`
+(git-ignored).
 
 - **profile.json is bundled into the Worker.** The web host answers non-browser
   requests with a JavaScript bot check, so the Worker cannot fetch it.
   **Run `npm run deploy` again after editing the profile in the admin panel.**
-- **Model:** `MODEL` in `wrangler.jsonc` (IBM Granite 4.0 Micro). The free plan
-  gives 10,000 neurons a day; prompts and answers are capped in `src/index.ts` so
-  even the largest request stays under 5 neurons, which is over 2,000 answers a day.
-  Check the budget comment there before switching to a pricier model.
-- **Fallback:** if the Worker is unreachable or the day's allowance is spent,
-  the page loads the in-browser WebLLM model instead.
-- **Abuse limits:** only origins in `ALLOWED_ORIGINS` may call `/chat`, 12
-  questions a minute per IP, and the prompt is always built server-side.
+- **Models** are comma-separated lists in `wrangler.jsonc` (`GEMINI_MODELS`,
+  `GROQ_MODELS`, `OPENROUTER_MODELS`), tried in order. Each model has its own
+  free quota, so more models means more answers a day. A retired model ID is
+  skipped automatically (12-hour cooldown) until you remove it.
+- **Live limits:** the gauge button on `/syncbot` shows used / left / resets-in
+  for every model and search source. Groq's numbers come live from its response
+  headers. Google does not expose remaining quota through the API, so copy each
+  model's RPD from <https://aistudio.google.com/rate-limit> into `LIMITS`.
+- **Web search:** results come from Tavily (1,000 a month), Brave, then
+  Wikipedia + DuckDuckGo (no key, never runs out), and are handed to whichever
+  model answers. Google Search grounding is off (`GEMINI_SEARCH_MODELS` empty):
+  2.5 models are closed to new API users and the free tier has no grounding
+  quota for 3.x. With billing enabled, put a model there (e.g.
+  `gemini-3.5-flash-lite`); Google's terms then require its Search Suggestions
+  next to grounded answers, which the page already shows.
+- **Model order** is by measured speed. Gemini 3.8 Flash took ~30 s per answer
+  on the free tier, so it is last among the Gemini models. OpenRouter's free
+  lineup changes often: if `npm run tail` shows "unavailable for free", pick new
+  IDs from <https://openrouter.ai/models?max_price=0>.
+- **Logs:** `npm run tail` shows every refused provider call with its reason.
+- **Privacy:** free tiers (Gemini, Groq, OpenRouter) may use prompts to improve
+  their products. The page footer and "who are you" answer say so.
+- **Abuse limits:** only origins in `ALLOWED_ORIGINS` may call `/chat`; 15
+  questions a minute per IP (Rate Limiting binding); `IP_DAILY_LIMIT` (200) a day
+  per IP (ledger); the prompt is always built server-side.
 - `npm run tail` streams the Worker's live logs.
 
 ## build/

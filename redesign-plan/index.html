@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Redesign Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a design proposal from a studio to its client: confident, exact, cinematic where it matters
+   IDEA   a film production bible: one live "core" that is cast in every scene, a storyboard, a motion library
+   PICTURE the actual 3D core, live, rebuilding itself idea > model > architecture > product > launch
+   COLOUR deep night ground, signal teal #00d3b4 leads, crimson #fd2155 as the one sharp accent
+   TYPE   Geist 600 display + Geist text, Geist Mono only for figures and code
+   LAYOUT laptop: title across the top, the stage full width beneath it; phone: title, stage, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07090d);--surface:light-dark(#f3f5f8,#0d1118);--line:light-dark(#dde2e9,#1b222d);
+--ink:light-dark(#0a0d12,#e9eef4);--muted:light-dark(#566170,#8e99a8);
+--teal:light-dark(#007f6d,#00d3b4);--crim:light-dark(#cf1446,#fd2155);
+--tealsoft:light-dark(#e3f6f2,#0a2a27);--crimsoft:light-dark(#fde7ed,#2c0c16)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,64px)}
+h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:14px}
+h3{font-size:20px;letter-spacing:-.01em;line-height:1.25}
+p{margin:0 0 12px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:62ch}
+.lede strong{color:var(--ink);font-weight:600}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:none}
+nav.toc a{flex:none;color:var(--muted);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:99px}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);background:var(--surface);outline:none}
+.top{padding:clamp(28px,4vw,56px) max(5vw,16px) 0}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:end}
+.top .who{color:var(--muted);font-size:15px;margin-bottom:14px}
+.top .who b{color:var(--teal);font-weight:600}
+.verdict{font-size:17px;color:var(--muted);border-left:2px solid var(--crim);padding-left:16px}
+.verdict b{color:var(--ink);font-weight:600}
+.stagewrap{padding:24px max(5vw,16px) 0}
+.stage{position:relative;max-width:1240px;margin:0 auto;height:clamp(380px,58vh,600px);border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#0d1a22 0%,#06080c 60%,#040507 100%);color:#e9eef4;isolation:isolate}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .cap{position:absolute;left:clamp(16px,3vw,32px);top:clamp(16px,3vw,28px);max-width:min(380px,70%);z-index:2;pointer-events:none}
+.stage .cap .k{color:#00d3b4;font-size:14px;font-weight:500}
+.stage .cap h3{font-size:clamp(22px,2.4vw,30px);margin:4px 0 8px;color:#fff}
+.stage .cap p{color:#a9b4c2;font-size:15px;margin:0}
+.stage .layers{position:absolute;right:clamp(16px,3vw,32px);top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:2;text-align:right;pointer-events:none;transition:opacity .5s}
+.stage .layers span{font-size:13px;color:#cfd8e3;opacity:.9}
+.stage .layers span i{display:inline-block;width:18px;height:1px;background:currentColor;vertical-align:middle;margin-left:8px;opacity:.6}
+.steps{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:3;border-top:1px solid rgba(255,255,255,.08);background:linear-gradient(transparent,rgba(4,5,7,.7))}
+.steps button{all:unset;cursor:pointer;padding:14px 12px 16px;font:500 14px/1.2 Geist,system-ui,sans-serif;color:#8e99a8;position:relative;text-align:center;min-height:44px}
+.steps button:focus-visible{outline:2px solid #00d3b4;outline-offset:-2px}
+.steps button.on{color:#fff}
+.steps button b{display:block;font-weight:500;font-size:12px;color:#5d6876;margin-bottom:2px}
+.steps button .bar{position:absolute;left:12px;right:12px;top:-1px;height:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.steps button .bar i{position:absolute;inset:0;background:#00d3b4;transform-origin:left;transform:scaleX(0)}
+.steps button.on .bar i{transform:scaleX(var(--p,1))}
+.stage .nogl{position:absolute;inset:0;display:none;place-items:center;color:#8e99a8;font-size:15px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,64px);align-items:end;margin-bottom:clamp(24px,3vw,40px)}
+.head p{color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--tealsoft);color:var(--teal);margin:0 6px 6px 0}
+.chip.c{background:var(--crimsoft);color:var(--crim)}
+.draft{font-size:13px;color:var(--muted)}
+.hl{display:grid;gap:14px}
+.hl .card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.hl .card .tag{font-size:13px;color:var(--muted);padding-top:6px;white-space:nowrap}
+.hl .card.pick{border-color:var(--teal)}
+.hl .big{font-size:clamp(22px,2.6vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-bottom:6px}
+.hl .card p{color:var(--muted);margin:0}
+.story{display:grid;gap:0;counter-reset:s}
+.scene{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,2fr) minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
+.scene:first-child{border-top:0}
+.scene h3{font-size:19px}
+.scene .where{color:var(--muted);font-size:14px;margin-top:4px}
+.beats{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:0;padding:0;list-style:none}
+.beats li{font-size:14px;background:var(--surface);border:1px solid var(--line);padding:5px 10px;border-radius:8px}
+.beats li+li::before{content:"\2192";color:var(--muted);margin:0 6px 0 -2px;font-size:13px}
+.beats li{display:flex;align-items:center}
+.scene .core{font-size:14px;color:var(--muted)}
+.scene .core b{display:block;color:var(--teal);font-weight:600;font-size:14px}
+.scene.sig{background:linear-gradient(90deg,var(--tealsoft),transparent 70%);border-radius:12px;padding-left:14px;padding-right:14px;border-top-color:transparent}
+.needs{color:var(--crim);font-size:13px;margin-top:6px}
+.motion{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-rows:150px auto auto;gap:12px}
+.demo .view{position:relative;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;perspective:700px}
+.demo h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.demo h3 button{all:unset;cursor:pointer;font:500 13px Geist,sans-serif;color:var(--teal);padding:6px 10px;border-radius:8px;border:1px solid var(--line);min-height:20px}
+.demo h3 button:focus-visible{outline:2px solid var(--teal)}
+.demo p{color:var(--muted);font-size:14px;margin:0}
+.rise{font-size:30px;font-weight:600;letter-spacing:-.02em;display:flex}
+.rise span{display:inline-block;transform-origin:50% 100%}
+.play .rise span{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*32ms)}
+@keyframes rise{from{transform:translateY(70%) rotateX(-85deg);opacity:0}to{transform:none;opacity:1}}
+.dec{font:500 22px "Geist Mono",monospace;color:var(--teal)}
+.mask{display:grid;gap:4px;font-size:16px;padding:0 18px}
+.mask span{display:block;overflow:hidden}
+.mask span i{display:block;font-style:normal}
+.play .mask span i{animation:up .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*110ms)}
+@keyframes up{from{transform:translateY(105%)}to{transform:none}}
+.scrub{font-size:19px;font-weight:600;line-height:1.3;padding:0 16px;letter-spacing:-.01em}
+.scrub span{color:color-mix(in srgb,var(--ink) 22%,transparent);transition:color .25s}
+.scrub span.lit{color:var(--ink)}
+.scrub span.lit.k{color:var(--teal)}
+.range{width:100%;accent-color:var(--teal);height:24px;margin:0}
+.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;padding:0 10px}
+.counts div{font-size:13px;color:var(--muted)}
+.counts b{display:block;font:600 26px Geist,sans-serif;color:var(--ink);letter-spacing:-.02em}
+.route{width:100%;height:100%}
+.route path{fill:none;stroke:var(--teal);stroke-width:2;stroke-dasharray:420;stroke-dashoffset:0}
+.play .route path{animation:draw 1.6s ease-in-out both}
+@keyframes draw{from{stroke-dashoffset:420}}
+.route circle{fill:var(--bg);stroke:var(--teal);stroke-width:2;transform-box:fill-box;transform-origin:center}
+.play .route circle{animation:pop .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*.36s + .1s)}
+@keyframes pop{from{transform:scale(0)}}
+.route text{font:500 11px Geist,sans-serif;fill:var(--muted);text-anchor:middle}
+.stack{position:relative;width:150px;height:110px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-38deg)}
+.stack div{position:absolute;inset:0;border-radius:10px;border:1.5px solid var(--teal);background:color-mix(in srgb,var(--teal) 10%,var(--bg));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.stack div:nth-child(3){border-color:var(--crim);background:color-mix(in srgb,var(--crim) 10%,var(--bg))}
+.stack div:nth-child(4){border-color:var(--crim);background:color-mix(in srgb,var(--crim) 18%,var(--bg))}
+.stack.open div{transform:translateZ(calc(var(--i)*30px))}
+.deal{position:relative;width:100%;height:100%}
+.deal div{position:absolute;left:50%;top:50%;width:52px;height:70px;margin:-35px 0 0 -26px;border-radius:8px;background:var(--surface);border:1.5px solid var(--line);transform:translateX(calc((var(--i) - 2)*58px)) rotate(calc((var(--i) - 2)*4deg))}
+.deal div::after{content:"";position:absolute;left:10px;right:10px;top:12px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--teal) 35%,transparent)}
+.deal div:nth-child(even)::after{background:color-mix(in srgb,var(--crim) 35%,transparent)}
+.play .deal div{animation:deal .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes deal{from{transform:translate(0,90px) rotateY(180deg) rotate(0);opacity:0}}
+.tilt{width:170px;height:110px;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 25%,var(--surface)),var(--surface));border:1px solid var(--line);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s;position:relative;overflow:hidden;padding:14px;font-weight:600;font-size:15px}
+.tilt small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}
+.tilt::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.35),transparent 55%);mix-blend-mode:soft-light}
+.rail{display:flex;gap:10px;position:absolute;left:12px;top:50%;margin-top:-34px}
+.rail div{flex:none;width:92px;height:68px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px;padding:8px;color:var(--muted)}
+.rail div:nth-child(3n+1){border-color:var(--teal)}
+.play .rail{animation:slide 2.6s cubic-bezier(.6,0,.3,1) both}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-300px)}}
+.rail-prog{position:absolute;left:12px;right:12px;bottom:10px;height:2px;background:var(--line)}
+.rail-prog i{position:absolute;inset:0;background:var(--teal);transform-origin:left;transform:scaleX(1)}
+.play .rail-prog i{animation:grow 2.6s cubic-bezier(.6,0,.3,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.pages{width:100%;border-collapse:collapse;font-size:15px}
+.pages th,.pages td{text-align:left;vertical-align:top;padding:14px 12px;border-bottom:1px solid var(--line)}
+.pages th{font-size:13px;color:var(--muted);font-weight:500}
+.pages td:first-child{font-family:"Geist Mono",monospace;font-size:14px;color:var(--teal);white-space:nowrap}
+.pages td b{font-weight:600}
+.scroll{overflow-x:auto}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.sw div{border-radius:12px;border:1px solid var(--line);overflow:hidden;font-size:13px}
+.sw div i{display:block;height:64px}
+.sw div span{display:block;padding:8px 10px;color:var(--muted)}
+.sw div span b{display:block;color:var(--ink);font-weight:500}
+.type .t1{font-size:clamp(40px,5vw,64px);font-weight:600;letter-spacing:-.035em;line-height:1}
+.type .t2{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:10px 0 4px}
+.type .t3{font-size:17px;color:var(--muted)}
+.type .t4{font:500 14px "Geist Mono",monospace;color:var(--teal);margin-top:8px}
+.comp{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:18px}
+.mag{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:99px;font-weight:600;font-size:15px;background:var(--teal);color:light-dark(#fff,#04110f);transition:transform .25s cubic-bezier(.2,.8,.2,1);min-height:20px}
+.mag.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.mag:focus-visible{outline:2px solid var(--crim);outline-offset:3px}
+.arch{display:grid;gap:8px}
+.arch div{display:grid;grid-template-columns:minmax(120px,.5fr) minmax(0,1.5fr);gap:16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.arch div b{font-weight:600;font-size:15px}
+.arch div span{color:var(--muted);font-size:14px}
+.arch div:nth-child(-n+2){border-left:3px solid var(--teal)}
+.arch div:nth-child(n+3){border-left:3px solid var(--crim)}
+.budget{width:100%;border-collapse:collapse;font-size:15px}
+.budget td{padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.budget td:last-child{text-align:right;font-family:"Geist Mono",monospace;font-size:14px;white-space:nowrap;padding-left:16px}
+.phases{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;margin-top:8px}
+.ph{padding:18px 14px 0 0;position:relative;border-top:2px solid var(--line)}
+.ph::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--teal)}
+.ph.c::before{border-color:var(--crim)}
+.ph .n{font-size:13px;color:var(--muted)}
+.ph h3{font-size:16px;margin:4px 0 8px}
+.ph ul{margin:0;padding-left:16px;font-size:14px;color:var(--muted)}
+.ph ul li{margin-bottom:4px}
+.ph .ck{font-size:13px;color:var(--teal);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.ask ul{margin:0;padding-left:18px}
+.ask li{margin-bottom:6px}
+.dec-list{display:grid;gap:12px}
+.dec-list .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+.dec-list .rec{color:var(--teal);font-weight:600}
+.dec-list .alt{color:var(--muted);font-size:14px;margin-top:6px}
+footer{padding:36px max(5vw,16px) 56px;color:var(--muted);font-size:14px}
+.groups{display:grid;gap:28px}
+.group h3{font-size:19px;margin-bottom:4px}
+.group>p{color:var(--muted);font-size:15px;margin:0 0 14px}
+.works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.wk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.wk.star{border-color:var(--teal);background:linear-gradient(160deg,var(--tealsoft),var(--surface) 60%)}
+.wk h4{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.wk h4 small{font-weight:500;font-size:12px;color:var(--muted);white-space:nowrap}
+.wk h4 small.priv{color:var(--crim)}
+.wk p{color:var(--muted);font-size:14px;margin:0}
+.wk .ai{font-size:13px;color:var(--ink);margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.wk .ai b{color:var(--teal);font-weight:600}
+@media (max-width:980px){.works{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.works{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:980px){.phases{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}.motion{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.top .wrap,.head,.grid2,.dec-list .card{grid-template-columns:minmax(0,1fr)}.scene{grid-template-columns:minmax(0,1fr);gap:10px}.sw{grid-template-columns:repeat(2,minmax(0,1fr))}.stage .layers{display:none}.hl .card{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media (max-width:600px){.motion{grid-template-columns:minmax(0,1fr)}.steps button{font-size:12px;padding:12px 4px 14px}.steps button b{display:none}.stage{height:440px}.stage .cap{max-width:calc(100% - 32px)}.arch div{grid-template-columns:minmax(0,1fr);gap:4px}.phases{grid-template-columns:minmax(0,1fr)}.pages td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="who"><b>Farhan Zaman</b> · portfolio redesign · plan for your approval</div>
+      <h1>An AI engineer's portfolio that builds itself in front of you</h1>
+    </div>
+    <p class="verdict"><b>The whole site tells one story: idea → model → architecture → product → launch.</b> A live 3D core rebuilds itself into each stage as visitors scroll, and every block of content enters in its own choreographed sequence. That shows your thesis instead of stating it: the right AI tools turn any idea into a living product.</p>
+  </div>
+</header>
+
+<div class="stagewrap">
+  <div class="stage" id="stage" aria-label="Live preview of the 3D core">
+    <canvas id="core"></canvas>
+    <div class="cap" aria-live="polite"><div class="k" id="capK">Stage 1 of 5 · Hero</div><h3 id="capH">Idea</h3><p id="capP"></p></div>
+    <div class="layers" id="layers" style="opacity:0"><span>Product &amp; UI<i></i></span><span>Agents &amp; Claude<i></i></span><span>Models &amp; fine-tuning<i></i></span><span>Data &amp; infrastructure<i></i></span></div>
+    <div class="nogl" id="nogl">The live preview needs WebGL. On the site this becomes a still image.</div>
+    <div class="steps" id="steps" role="tablist" aria-label="Core stages"></div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="#position">Positioning</a><a href="#work">Your work</a><a href="#story">Home storyboard</a><a href="#motion">Motion library</a><a href="#pages">Pages</a><a href="#system">Design system</a><a href="#tech">Tech &amp; performance</a><a href="#phases">Build phases</a><a href="#needs">What I need</a><a href="#decide">Your decisions</a>
+</div></nav>
+
+<section class="band" id="position"><div class="wrap">
+  <div class="head">
+    <h2>You are presented as an AI engineer who builds living tools</h2>
+    <p>Eight years of shipping software, now focused on AI engineering, fine-tuning and training models, connecting Claude into software, and architecting products around them. Your GitHub already proves it: Claude directs whole video studios that write, render, inspect and fix their own work. The headline carries your belief, and the work underneath proves it.</p>
+  </div>
+  <div class="hl">
+    <div class="card pick"><span class="tag">Option A · recommended</span><div><div class="big">I build living tools: software with AI at its core.</div><p>AI engineer and product architect. I fine-tune models, connect Claude into real products, and design software that plans, acts, checks its own work and improves. With the right AI tools, any software project can succeed.</p></div></div>
+    <div class="card"><span class="tag">Option B</span><div><div class="big">Give me the right AI tools, and any project ships.</div><p>Your belief, word for word, as the headline. Bolder; the case studies have to carry it, and yours can.</p></div></div>
+    <div class="card"><span class="tag">Option C</span><div><div class="big">I turn ideas into working AI products.</div><p>Outcome first and broadest in appeal. Reads best to clients and hiring managers outside AI.</p></div></div>
+  </div>
+  <p class="draft" style="margin-top:14px">Draft copy for you to edit. The role line under your name rotates: AI Engineer → Product Architect → Model Builder → Senior Software Engineer at BJIT Group.</p>
+</div></section>
+
+<section class="band" id="work"><div class="wrap">
+  <div class="head">
+    <h2>Your newer work replaces the old project list</h2>
+    <p>I found these on your GitHub, FzArnob, sorted into three groups. They become the case studies, lab and archive. Private repositories are shown only with your permission and never with a source link.</p>
+  </div>
+  <div class="groups" id="groups"></div>
+  <p class="draft" style="margin-top:14px">Descriptions are condensed from each repository's README. Repositories without a README (Llama3.2-1B-farhanzaman.dev, tally, adit's v1) need a line from you.</p>
+</div></section>
+
+<section class="band" id="story"><div class="wrap">
+  <div class="head">
+    <h2>The home page is one continuous story, told in fourteen scenes</h2>
+    <p>Each scene lists its beats in the order they play. Nothing appears all at once: the next beat starts as the previous one lands. Pinned scenes hold the page still while scrolling drives the animation.</p>
+  </div>
+  <div class="story" id="scenes"></div>
+</div></section>
+
+<section class="band" id="motion"><div class="wrap">
+  <div class="head">
+    <h2>Nine kinds of motion, each with one job</h2>
+    <p>Every kind of content gets its own entrance, so the page never repeats one fade. These are the real timings. Each plays when you first reach it; press Replay to watch again. The thesis demo is driven by the slider, just as scrolling drives it on the site.</p>
+  </div>
+  <div class="motion">
+    <div class="demo" data-demo><div class="view"><div class="rise" id="riseEl"></div></div><h3>Character rise <button type="button">Replay</button></h3><p>Letters tip up out of the baseline in sequence. Your name and every section title.</p></div>
+    <div class="demo" data-demo="decode"><div class="view"><div class="dec" id="decEl">AI Engineer</div></div><h3>Decode <button type="button">Replay</button></h3><p>Text resolves out of scrambled glyphs. The rotating role line and status chips.</p></div>
+    <div class="demo" data-demo><div class="view"><div class="mask"><span><i style="--i:0">Eight years of shipping software,</i></span><span><i style="--i:1">now focused on AI engineering</i></span><span><i style="--i:2">and product architecture.</i></span></div></div><h3>Line unmask <button type="button">Replay</button></h3><p>Each line slides up out of its own mask. All body copy and intros.</p></div>
+    <div class="demo" data-demo="none"><div class="view" style="grid-template-rows:1fr auto;padding:10px 0"><div class="scrub" id="scrubEl"></div><div style="padding:0 16px;width:100%"><input class="range" id="scrubR" type="range" min="0" max="100" value="100" aria-label="Scroll position"></div></div><h3>Scroll-lit thesis</h3><p>Words light as you scroll; the key phrase turns teal. The pinned thesis scene.</p></div>
+    <div class="demo" data-demo="count"><div class="view"><div class="counts"><div><b class="mono" data-n="8" data-s="+">8+</b>years building</div><div><b class="mono" data-n="3" data-s="">3</b>companies</div><div><b class="mono" data-n="10" data-s="">10</b>certifications</div><div><b class="mono" data-n="23" data-s="">23</b>technologies</div></div></div><h3>Count-up <button type="button">Replay</button></h3><p>Figures run up one after another, left to right. Proof strip and case-study results.</p></div>
+    <div class="demo" data-demo><div class="view"><svg class="route" viewBox="0 0 300 150" aria-hidden="true"><path d="M20 110 C 70 110, 70 40, 120 40 S 180 110, 220 90 S 260 40, 285 40"/><circle style="--i:0" cx="20" cy="110" r="6"/><circle style="--i:1" cx="120" cy="40" r="6"/><circle style="--i:2" cx="220" cy="90" r="6"/><circle style="--i:3" cx="285" cy="40" r="6"/><text x="22" y="134">Discover</text><text x="120" y="24">Architect</text><text x="220" y="116">Build with AI</text><text x="268" y="24">Ship</text></svg></div><h3>Route draw <button type="button">Replay</button></h3><p>A line draws itself and each station pops as it arrives. Process and career timeline.</p></div>
+    <div class="demo" data-demo="stack"><div class="view"><div class="stack" id="stackEl"><div style="--i:0"></div><div style="--i:1"></div><div style="--i:2"></div><div style="--i:3"></div></div></div><h3>Exploded layers <button type="button">Replay</button></h3><p>A system separates into its layers, one at a time. The "How I build" scene and case-study diagrams.</p></div>
+    <div class="demo" data-demo><div class="view"><div class="deal"><div style="--i:0"></div><div style="--i:1"></div><div style="--i:2"></div><div style="--i:3"></div><div style="--i:4"></div></div></div><h3>Deal and flip <button type="button">Replay</button></h3><p>Cards fly off a deck and turn face up in order. Lab ideas and certifications.</p></div>
+    <div class="demo" data-demo="none"><div class="view" id="tiltView"><div class="tilt" id="tiltEl">3D Explainer Studio<small>Claude + Three.js, self-checking</small></div></div><h3>Tilt and glare</h3><p>Move your pointer over the card: it leans toward you and catches light. Case-study cards.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center" id="railCard">
+    <div><h3>Horizontal rail</h3><p style="color:var(--muted);margin:6px 0 0">In Living tools, scrolling down moves the case studies sideways while the page holds still, with a progress line beneath. It runs on native scrolling, so trackpads, keyboards and touch all work.</p></div>
+    <div class="demo" data-demo style="padding:0;border:0;background:none;grid-template-rows:110px"><div class="view"><div class="rail"><div>3D Explainer Studio</div><div>Golpo Studio</div><div>AI Ink Studio</div><div>SyncBot</div><div>Silicon Agent</div><div>Llama fine-tune</div><div>CuteTube</div></div><div class="rail-prog"><i></i></div></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="pages"><div class="wrap">
+  <div class="head">
+    <h2>Every page, rebuilt around living tools and model work</h2>
+    <p>Current URLs keep working. New pages carry the AI work; the 2021–2024 projects move to an archive instead of being deleted. Page changes use a 600 ms transition: the old page sinks, a thin accent line sweeps across, and the core reshapes for the next page.</p>
+  </div>
+  <div class="scroll"><table class="pages">
+    <thead><tr><th>Route</th><th>Purpose</th><th>Content and motion</th></tr></thead>
+    <tbody id="pageRows"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="system"><div class="wrap">
+  <div class="head">
+    <h2>One design system: night ground, signal teal, one crimson accent</h2>
+    <p>Your two brand colours stay but get stricter roles. Teal marks anything live or interactive; crimson is kept for the one thing on each screen that matters most. Dark first, with a matching light theme.</p>
+  </div>
+  <div class="sw">
+    <div><i style="background:#07090d"></i><span><b>Night</b>#07090D ground</span></div>
+    <div><i style="background:#0d1118"></i><span><b>Surface</b>#0D1118 panels</span></div>
+    <div><i style="background:#00d3b4"></i><span><b>Signal</b>#00D3B4 live, links</span></div>
+    <div><i style="background:#fd2155"></i><span><b>Accent</b>#FD2155 one per screen</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card type">
+      <div class="t1">Farhan Zaman</div>
+      <div class="t2">I build living tools</div>
+      <div class="t3">Geist for everything, from 72px display down to 15px captions. It is a modern, engineered face that reads clearly at every size.</div>
+      <div class="t4">Geist Mono · 99.9% uptime · 1.4 s</div>
+    </div>
+    <div class="card">
+      <h3>Components, live</h3>
+      <p style="color:var(--muted);font-size:15px;margin-top:6px">Buttons are magnetic: move your pointer near them. They pull toward it and spring back when you leave.</p>
+      <div class="comp"><button class="mag" type="button">See the work <span aria-hidden="true">→</span></button><button class="mag ghost" type="button">Talk to my AI</button></div>
+      <div class="comp"><span class="chip">Live</span><span class="chip">Prototype</span><span class="chip c">Idea</span><span class="chip">LLM · RAG</span><span class="chip">Cloudflare Workers</span></div>
+      <p style="color:var(--muted);font-size:14px;margin:12px 0 0">12-column grid, 1280px content, 24px gutters. Sections alternate full-bleed scenes with tight text columns. Four type sizes per page. The native cursor stays.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="tech"><div class="wrap">
+  <div class="head">
+    <h2>Fast first, cinematic second</h2>
+    <p>Your words appear before any 3D code loads. The core arrives a moment later and is skipped entirely where it would hurt: slow phones, no WebGL, or visitors who ask for reduced motion.</p>
+  </div>
+  <div class="grid2">
+    <div class="arch">
+      <div><b>Page content</b><span>React 18 + TypeScript + Vite. All text is real HTML: sharp, selectable, searchable, and read correctly by screen readers.</span></div>
+      <div><b>Motion layer</b><span>GSAP 3 with ScrollTrigger and SplitText for sequenced timelines and pinned scenes; Lenis smooth scrolling on desktop only.</span></div>
+      <div><b>3D core</b><span>three.js: one fixed canvas, 7,000 GPU particles with a custom shader, five target shapes, no post-processing. Draws only while on screen.</span></div>
+      <div><b>Data &amp; services</b><span>profile.json gains case studies, lab and AI toolbox, all editable in the admin panel. The contact API and SyncBot worker are reused.</span></div>
+    </div>
+    <div>
+      <table class="budget">
+        <tr><td>JavaScript before first paint</td><td>≤ 95 KB gz</td></tr>
+        <tr><td>3D chunk, loaded after first paint</td><td>≤ 150 KB gz</td></tr>
+        <tr><td>Largest content paint, mid phone on 4G</td><td>&lt; 2.5 s</td></tr>
+        <tr><td>Frame rate, desktop / mid phone</td><td>60 / 30+ fps</td></tr>
+        <tr><td>Layout shift</td><td>&lt; 0.05</td></tr>
+        <tr><td>Particles: high / mid / low tier</td><td>7k / 3.5k / still image</td></tr>
+        <tr><td>Lighthouse performance and accessibility</td><td>≥ 90 / ≥ 95</td></tr>
+      </table>
+      <p style="color:var(--muted);font-size:14px;margin-top:14px">Quality tier is picked once from GPU, CPU cores, screen density and Save-Data. Reduced motion shows every section complete and the core as a still. Each pinned scene also works as a normal stacked section on small phones.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="phases"><div class="wrap">
+  <div class="head">
+    <h2>Seven phases, each ending in something you can open and judge</h2>
+    <p>Built in a new folder, version_1.10, starting from 1.07's code and data, so the current site and its SyncBot stay deployable throughout. You review at every checkpoint before the next phase starts.</p>
+  </div>
+  <div class="phases" id="phaseList"></div>
+</div></section>
+
+<section class="band" id="needs"><div class="wrap">
+  <div class="head">
+    <h2>What I need from you to finish the story</h2>
+    <p>GitHub gave me the what. The site needs the why, the proof and the pictures. I will not invent results; until your material arrives, layouts use clearly marked placeholders.</p>
+  </div>
+  <div class="grid3 ask">
+    <div class="card"><h3>Permission and proof</h3><ul style="color:var(--muted);font-size:15px;margin-top:10px"><li>Which private repos may be shown: 3D Explainer, Golpo, AI Ink, Adit, Fiarah</li><li>A 10–20 s screen recording or finished video from each studio</li><li>Real numbers: videos made, views, downloads, release count</li><li>Anything that must stay confidential</li></ul></div>
+    <div class="card"><h3>Model work</h3><ul style="color:var(--muted);font-size:15px;margin-top:10px"><li>Llama 3.2 1B fine-tune: dataset, method (LoRA, full), hardware, what improved</li><li>Other training or fine-tuning since then</li><li>How you connect Claude: Claude Code headless, API, agent loops</li><li>Your AI toolbox, and which you would call expert</li></ul></div>
+    <div class="card"><h3>About you</h3><ul style="color:var(--muted);font-size:15px;margin-top:10px"><li>Headline choice (A, B, C or your own)</li><li>A short bio in your own words</li><li>A recent high-resolution photo</li><li>Real testimonials, if you have any</li><li>Product ideas not built yet, for the lab</li></ul><p style="color:var(--muted);font-size:14px;margin:12px 0 0">SyncBot learns all of this automatically once it is in profile.json and the worker is redeployed.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="decide"><div class="wrap">
+  <div class="head">
+    <h2>Seven decisions before I start</h2>
+    <p>Each has a recommendation. Reply with the numbers you want to change; anything you don't mention goes ahead as recommended.</p>
+  </div>
+  <div class="dec-list" id="decList"></div>
+</div></section>
+
+<footer><div class="wrap">Plan for farhanzaman.dev · version 1.10 · revision 1. Prepared for review; nothing has been built yet. Work list taken from github.com/FzArnob, December 2026.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- content ---------- */
+const STAGES = [
+  {name:'Idea', where:'Hero', text:'Drifting particles gather into one bright seed as your name rises letter by letter. It leans toward the cursor.'},
+  {name:'Model', where:'Thesis and model work', text:'The seed grows into a neural network: your fine-tuning and Claude work. Its layers fire in step with the thesis lighting up word by word.'},
+  {name:'Architecture', where:'How I build', text:'The network unfolds into an exploded system: data, models, agents and Claude, product. Each layer is labelled as it separates.'},
+  {name:'Product', where:'Living tools', text:'The layers resolve into a working product frame. 3D Explainer, Golpo and AI Ink studios slide through it on a horizontal rail.'},
+  {name:'Launch', where:'Contact', text:'Everything orbits into a launch ring around one bright point: "Have an idea? Let’s build it."'}
+];
+const GROUPS = [
+  {t:'Living tools', d:'Software where Claude plans, makes, checks and fixes the work. These lead the site.', items:[
+    {n:'3D Explainer Studio', p:1, star:1, s:'Explainer videos, Shorts and long form. Claude researches the topic, writes the narration, plans every shot, then writes each shot as a Three.js scene, renders a contact sheet, looks at it and fixes it until it is right.', ai:'Claude Opus 5.5 agents · Three.js · GPU render · cloned voice'},
+    {n:'Golpo Studio', p:1, star:1, s:'Animated Bangla lesson-story videos, 1080p to 4K. Claude writes and directs the screenplay; natural Bangla voices, including your own cloned voice, act it out.', ai:'Claude screenplays · CosyVoice3 Bangla TTS · voice cloning'},
+    {n:'AI Ink Studio', p:1, star:1, s:'"Sketch By FZ": turns an idea, sketch or photo into a drawing-timelapse reel in nine styles, beat-synced, and plans and posts it to four platforms.', ai:'Claude picks and plans · image generation · auto-posting'}
+  ]},
+  {t:'Models, agents and assistants', d:'Model work and agents: the direction you are growing into.', items:[
+    {n:'Llama 3.2 1B, fine-tuned', s:'A small Llama model fine-tuned on your own portfolio data. Becomes the "Model" chapter: dataset, method, evaluation.', ai:'Fine-tuning · needs your details', need:1},
+    {n:'SyncBot', star:1, s:'The assistant on this site. It routes each question across twelve free cloud models, searches the live web, tracks quota in a Durable Object ledger, and falls back to an on-device model.', ai:'Gemini · Groq · OpenRouter · Workers AI · WebLLM'},
+    {n:'Silicon Agent', s:'An agent that plans and runs a social channel, built as an Electron app with a FastAPI backend and a local LLM using JSON-schema outputs.', ai:'Local LLMs · structured outputs · agent workflow'},
+    {n:'Adit', p:1, s:'Desktop app that finds and cuts gaming kill clips from long recordings and times the edit to the music.', ai:'Detection model · ffmpeg pipeline'},
+    {n:'My Voice Clone', s:'Voice-cloning experiments that now power the narration in your studios.', ai:'Voice cloning'}
+  ]},
+  {t:'Shipped products', d:'Released, installable, used: proof that ideas get finished.', items:[
+    {n:'CuteTube', s:'Windows app for ad-free browsing of YouTube, Instagram, Facebook and TikTok, with downloads up to 8K. Public installer and website.', ai:'Python · React · Windows'},
+    {n:'CuteMute', s:'One-key microphone mute with an always-on-top badge. Single exe plus a Microsoft Store package.', ai:'Python · Win32 · Store'},
+    {n:'Tally', s:'Shop ledger for products and customer balances, grown from a PHP web app into a Flutter mobile app.', ai:'PHP · Flutter'},
+    {n:'Fiarah', p:1, s:'Website for a lifestyle brand in Bangladesh.', ai:'Client work'}
+  ]}
+];
+const SCENES = [
+  {t:'Arrival', w:'First screen', b:['Core gathers from dust','Name rises letter by letter','Role decodes: AI Engineer → Product Architect → Model Builder','Intro lines unmask','Two magnetic buttons spring in','Scroll cue breathes'], c:'Idea', cd:'Follows the cursor'},
+  {t:'The thesis', w:'Pinned · 1.5 screens', b:['Your belief, one sentence, dimmed','Words light as you scroll','"right AI tools" and "any software project" turn teal','Sentence settles'], c:'Idea → Model', cd:'A synapse fires per word', sig:1},
+  {t:'Proof strip', w:'Short band', b:['8+ years building','Living tools built','Products released','Models trained — each counts up in turn'], c:'Model', cd:'Drifts aside, dims', need:'Needs your confirmed numbers'},
+  {t:'What I do', w:'Three panels', b:['AI engineering: Claude, agents, retrieval','Model work: fine-tuning, voice, local LLMs','Product architecture: systems that ship','Each: title rises, icon draws, points stagger'], c:'Model', cd:'Lights the matching layer'},
+  {t:'How I build', w:'Pinned · 3 screens', b:['Stack sits closed','Data layer separates + label','Models & fine-tuning','Agents & Claude','Product & UI','Tools appear as chips per layer'], c:'Architecture', cd:'Exploded view, scrubbed by scroll', sig:1},
+  {t:'Living tools', w:'Pinned · horizontal rail', b:['Rail slides in','3D Explainer Studio','Golpo Studio','AI Ink Studio','SyncBot','Each cover wipes open, title rises, hover tilts, click opens the case study'], c:'Product', cd:'Frame matches the active card', sig:1},
+  {t:'The loop', w:'Full width', b:['A ring draws itself','Plan','Make','Look','Fix','A token keeps circling: the work checks itself','"Living tools" explained in one picture'], c:'Launch ring', cd:'Particles ride the loop', sig:1},
+  {t:'Model lab', w:'Grid', b:['Cards deal off a deck','Llama 3.2 fine-tune, voice clone, Silicon Agent, Adit','Flip face up in order','Status chips decode: experiment, prototype, live'], c:'Idea sparks', cd:'Splits into floating seeds', need:'Fine-tune details from you'},
+  {t:'Shipped', w:'Compact row', b:['CuteTube, CuteMute, Tally, Fiarah','Logos stamp in','Download and release counts run up'], c:'Rest', cd:'Holds still'},
+  {t:'Career', w:'Timeline', b:['Spine draws downward','BJIT Group, Doodle Inc., Forecast slide in from alternating sides','Education on the other side','Certifications fan out'], c:'Helix', cd:'Uncoils alongside the spine'},
+  {t:'Toolbox', w:'Interactive', b:['Claude, Llama, CosyVoice, Three.js, FastAPI, Spring and more form a sphere','Drag to spin','Hover shows depth and years'], c:'Sphere', cd:'Becomes the sphere itself'},
+  {t:'Beyond code', w:'Gallery', b:['Art tiles sharpen from blur in masonry order','Run Fz Run sprite crosses the band','Lightbox on click'], c:'Rest', cd:'Fades back, lets the art lead'},
+  {t:'Ask my AI', w:'Inline', b:['Prompt suggestions type themselves','Visitor types a question','Sends straight into SyncBot'], c:'Pulse', cd:'Brightens on each keystroke'},
+  {t:'Launch', w:'Contact', b:['"Have an idea? Let’s build it." rises','Form fields slide up one by one','Send morphs into a check'], c:'Launch', cd:'Ring forms, then one burst on send'}
+];
+const PAGES = [
+  ['/','Home','The fourteen-scene story above.'],
+  ['/work','All work','Living tools, models and agents, shipped products, archive. Cards deal in; a filter re-sorts them with a shared-layout glide. The 2021–2024 projects (Examiner, CovidEase, Space Ninja, QR Queen…) live in the archive row.'],
+  ['/work/:slug','Case study','Cover expands from the clicked card. Problem → role → architecture that explodes as you scroll → the AI loop (what Claude or the model does) → a short demo video → results counting up → stack → next study.'],
+  ['/lab','Models and experiments','Fine-tunes, voice models, agents and product ideas. Each card: what it is, the model or method, status, and a link or clip. Status filters, deal-in cards.'],
+  ['/about','Story','Photo with depth parallax, bio unmasked line by line, values, career route, education, certifications.'],
+  ['/syncbot','Your AI assistant','Same assistant, restyled to the new system and fed the new content. Linked from every page as "Ask my AI".'],
+  ['/hobbies, /gaming','Beyond code','Art gallery and Run Fz Run, restyled. Kept as their own pages so existing links work.'],
+  ['/404, /500','Lost signal','The core scatters and drifts toward the cursor; one button home.']
+];
+const PHASES = [
+  ['Content','You and me',['Headline and bio','Case-study write-ups and videos','New profile.json fields: case studies, lab, toolbox'],'Signed-off copy deck'],
+  ['Foundation','',['version_1.10 from 1.07','Design tokens, type, grid','Motion primitives, quality tiers'],'Style page with every component'],
+  ['3D core','',['Particle core, five shapes','Scroll binding, cursor','Still-image fallback'],'Core running on a blank page'],
+  ['Home, part 1','',['Arrival, thesis, proof strip','What I do, How I build'],'First half of the story, live'],
+  ['Home, part 2','',['Living tools rail, the loop, model lab','Shipped, career, toolbox, beyond, contact'],'Whole home page, live'],
+  ['Inner pages','',['Case study template, /work, /lab','About, SyncBot, hobbies, gaming','Admin editor for new fields'],'Every route, real content'],
+  ['Polish and launch','',['Phones, reduced motion, a11y','Lighthouse and budgets','build.bat release'],'Release folder ready to upload']
+];
+const DECISIONS = [
+  ['Private projects','Show them as case studies with video and architecture, without source links.','Or public repositories only.'],
+  ['Where to build','New folder version_1.10, starting from 1.07.','Or redesign 1.07 in place; then the SyncBot fix waits for the redesign.'],
+  ['Headline','Option A: "I build living tools: software with AI at its core."','B, C, or your own words.'],
+  ['Colours','Keep teal and crimson on a night ground, with strict roles.','Or a new palette, chosen in phase 2.'],
+  ['Typeface','Geist and Geist Mono.','Or keep Titillium for continuity.'],
+  ['Theme','Dark first, with a matching light theme.','Or dark only, which makes the 3D slightly richer.'],
+  ['Old projects','Keep in an archive on /work.','Or remove them entirely.']
+];
+
+/* ---------- render lists ---------- */
+document.getElementById('scenes').innerHTML = SCENES.map((s,i) => `
+  <div class="scene${s.sig?' sig':''}">
+    <div><h3>${i+1}. ${esc(s.t)}</h3><div class="where">${esc(s.w)}</div>${s.need?`<div class="needs">${esc(s.need)}</div>`:''}</div>
+    <ul class="beats">${s.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="core"><b>Core: ${esc(s.c)}</b>${esc(s.cd)}</div>
+  </div>`).join('');
+document.getElementById('groups').innerHTML = GROUPS.map(g => `
+  <div class="group"><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="works">${g.items.map(w => `
+    <div class="wk${w.star?' star':''}"><h4>${esc(w.n)}<small class="${w.p?'priv':''}">${w.p?'private repo':w.need?'details needed':'public'}</small></h4><p>${esc(w.s)}</p><div class="ai"><b>AI / stack:</b> ${esc(w.ai)}</div></div>`).join('')}</div></div>`).join('');
+document.getElementById('pageRows').innerHTML = PAGES.map(p=>`<tr><td>${esc(p[0])}</td><td><b>${esc(p[1])}</b></td><td>${esc(p[2])}</td></tr>`).join('');
+document.getElementById('phaseList').innerHTML = PHASES.map((p,i)=>`<div class="ph${i===0||i===6?' c':''}"><div class="n">Phase ${i}</div><h3>${esc(p[0])}</h3><ul>${p[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="ck">Checkpoint: ${esc(p[3])}</div></div>`).join('');
+document.getElementById('decList').innerHTML = DECISIONS.map((d,i)=>`<div class="card"><h3>${i+1}. ${esc(d[0])}</h3><div><div class="rec">${esc(d[1])}</div><div class="alt">${esc(d[2])}</div></div></div>`).join('');
+
+/* ---------- motion demos ---------- */
+const riseEl = document.getElementById('riseEl');
+riseEl.innerHTML = [...'Farhan Zaman'].map((ch,i)=>`<span style="--i:${i}">${ch===' '?'&nbsp;':esc(ch)}</span>`).join('');
+
+const decEl = document.getElementById('decEl');
+const ROLES = ['AI Engineer','Product Architect','Sr. Software Engineer'];
+const GLYPH = '01<>/{}#*+=';
+let decTimer = 0;
+function decode(){
+  clearInterval(decTimer);
+  let r = 0, frame = 0;
+  const run = () => {
+    const target = ROLES[r];
+    const done = Math.floor(frame / 2);
+    decEl.textContent = target.split('').map((c,i)=> i < done || c===' ' ? c : GLYPH[(i*7+frame)%GLYPH.length]).join('');
+    frame++;
+    if (done >= target.length) {
+      if (r === ROLES.length - 1) { decEl.textContent = ROLES[0]; clearInterval(decTimer); return; }
+      clearInterval(decTimer);
+      setTimeout(() => { r++; frame = 0; decTimer = setInterval(run, 32); }, 700);
+    }
+  };
+  decTimer = setInterval(run, 32);
+}
+
+function count(view){
+  for (const b of view.querySelectorAll('[data-n]')) {
+    const n = +b.dataset.n, suffix = b.dataset.s, idx = [...view.querySelectorAll('[data-n]')].indexOf(b);
+    const start = performance.now() + idx*180, dur = 900;
+    b.textContent = '0' + suffix;
+    const step = t => {
+      const k = Math.min(Math.max((t - start)/dur, 0), 1);
+      b.textContent = Math.round(n * (1 - (1-k)**3)) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+
+const stackEl = document.getElementById('stackEl');
+function stack(){
+  stackEl.classList.remove('open');
+  setTimeout(()=>stackEl.classList.add('open'), 350);
+}
+stackEl.classList.add('open');
+
+function play(demo){
+  const kind = demo.dataset.demo;
+  if (kind === 'none') return;
+  if (kind === 'decode') return decode();
+  if (kind === 'count') return count(demo);
+  if (kind === 'stack') return stack();
+  demo.classList.remove('play'); void demo.offsetWidth; demo.classList.add('play');
+}
+const demos = [...document.querySelectorAll('[data-demo]')];
+for (const d of demos) {
+  const btn = d.querySelector('h3 button');
+  if (btn) btn.addEventListener('click', () => play(d));
+}
+if (!reduce && 'IntersectionObserver' in window) {
+  const demoObserver = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { play(e.target); demoObserver.unobserve(e.target); }
+  }, {threshold: .5});
+  demos.forEach(d => demoObserver.observe(d));
+}
+
+const THESIS = 'With the right AI tools, I can make any software project succeed.';
+const KEY = new Set(['right','AI','tools,','any','software','project']);
+const scrubEl = document.getElementById('scrubEl');
+scrubEl.innerHTML = THESIS.split(' ').map(w=>`<span class="${KEY.has(w)?'k':''}">${esc(w)}</span> `).join('');
+const words = [...scrubEl.querySelectorAll('span')];
+const scrubR = document.getElementById('scrubR');
+const lightUp = () => { const n = Math.round(scrubR.value/100*words.length); words.forEach((w,i)=>w.classList.toggle('lit', i < n)); };
+scrubR.addEventListener('input', lightUp); lightUp();
+if (!reduce && 'IntersectionObserver' in window) {
+  const scrubObserver = new IntersectionObserver(es => {
+    if (!es[0].isIntersecting) return;
+    scrubObserver.disconnect();
+    let v = 0; scrubR.value = 0; lightUp();
+    const t = setInterval(()=>{ v += 4; scrubR.value = v; lightUp(); if (v >= 100) clearInterval(t); }, 70);
+  }, {threshold: .6});
+  scrubObserver.observe(scrubEl);
+}
+
+const tiltView = document.getElementById('tiltView'), tiltEl = document.getElementById('tiltEl');
+tiltView.addEventListener('pointermove', e => {
+  const r = tiltView.getBoundingClientRect(), x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+  tiltEl.style.setProperty('--ry', (x*26)+'deg'); tiltEl.style.setProperty('--rx', (-y*22)+'deg');
+  tiltEl.style.setProperty('--gx', (x+.5)*100+'%'); tiltEl.style.setProperty('--gy', (y+.5)*100+'%');
+});
+tiltView.addEventListener('pointerleave', () => { tiltEl.style.setProperty('--ry','0deg'); tiltEl.style.setProperty('--rx','0deg'); });
+
+for (const m of document.querySelectorAll('.mag')) {
+  const zone = m.parentElement;
+  zone.addEventListener('pointermove', e => {
+    if (reduce) return;
+    const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+    const d = Math.hypot(dx, dy);
+    m.style.transform = d < 110 ? `translate(${dx*.28}px,${dy*.35}px)` : '';
+  });
+  zone.addEventListener('pointerleave', () => { m.style.transform = ''; });
+}
+
+/* ---------- the 3D core ---------- */
+const stageEl = document.getElementById('stage');
+const stepsEl = document.getElementById('steps');
+stepsEl.innerHTML = STAGES.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===0}" data-i="${i}"><span class="bar"><i></i></span><b>${esc(s.where)}</b>${esc(s.name)}</button>`).join('');
+const stepBtns = [...stepsEl.children];
+const capK = document.getElementById('capK'), capH = document.getElementById('capH'), capP = document.getElementById('capP'), layersEl = document.getElementById('layers');
+let current = 0, auto = !reduce, cycleStart = performance.now();
+const CYCLE = 5200;
+
+function showCaption(i){
+  capK.textContent = `Stage ${i+1} of 5 · ${STAGES[i].where}`;
+  capH.textContent = STAGES[i].name;
+  capP.textContent = STAGES[i].text;
+  layersEl.style.opacity = i === 2 ? 1 : 0;
+  stepBtns.forEach((b,j)=>{ b.classList.toggle('on', j===i); b.setAttribute('aria-selected', j===i); b.style.setProperty('--p', 1); });
+}
+showCaption(0);
+
+const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch { return false; } })();
+
+if (!window.THREE || !hasGL) {
+  document.getElementById('nogl').style.display = 'grid';
+  stepBtns.forEach(b => b.addEventListener('click', () => { current = +b.dataset.i; showCaption(current); }));
+} else {
+  const canvas = document.getElementById('core');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:true, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+  camera.position.set(0, 0, 8.2);
+  const N = innerWidth < 700 ? 3600 : 7000;
+
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); };
+  const TEAL = new THREE.Color('#00d3b4'), CRIM = new THREE.Color('#fd2155'), WHITE = new THREE.Color('#e8fffb');
+
+  function shape(fn){ const p = new Float32Array(N*3), m = new Float32Array(N); seed = 11; for (let i=0;i<N;i++){ const r = fn(i); p[i*3]=r[0]; p[i*3+1]=r[1]; p[i*3+2]=r[2]; m[i]=r[3]; } return {p, m}; }
+
+  const idea = shape(i => {
+    if (i < N*.82) { const r = .62*Math.cbrt(rnd()), th = rnd()*Math.PI*2, ph = Math.acos(2*rnd()-1); return [r*Math.sin(ph)*Math.cos(th), r*Math.sin(ph)*Math.sin(th), r*Math.cos(ph), r < .25 ? -1 : 0]; }
+    const r = 1.4 + rnd()*2.6, th = rnd()*Math.PI*2, ph = Math.acos(2*rnd()-1);
+    return [r*Math.sin(ph)*Math.cos(th)*1.4, r*Math.sin(ph)*Math.sin(th)*.8, r*Math.cos(ph)*.8, rnd()*.4];
+  });
+
+  const LAY = [4,7,7,5,2], nodes = [];
+  LAY.forEach((n,l)=>{ for (let j=0;j<n;j++) nodes.push({l, x:-3+l*1.5, y:(j-(n-1)/2)*.72, z:(rnd()-.5)*.6}); });
+  const edges = [];
+  nodes.forEach(a => nodes.forEach(b => { if (b.l === a.l+1) edges.push([a,b]); }));
+  const neural = shape(i => {
+    if (i < N*.3) { const n = nodes[i % nodes.length]; return [n.x+gauss()*.06, n.y+gauss()*.06, n.z+gauss()*.06, n.l/(LAY.length-1)*.55 - (rnd()<.3?1:0)]; }
+    const [a,b] = edges[Math.floor(rnd()*edges.length)], t = rnd();
+    return [a.x+(b.x-a.x)*t+gauss()*.012, a.y+(b.y-a.y)*t+gauss()*.012, a.z+(b.z-a.z)*t, (a.l+t)/(LAY.length-1)*.55];
+  });
+
+  const arch = shape(i => {
+    const L = i % 4, y = 1.65 - L*1.1, w = 3.4, d = 2.2, mix = [0,.25,.6,.95][3-L];
+    let x, z;
+    const k = rnd();
+    if (k < .55) { const e = rnd()*2*(w+d); if (e < w) { x = e - w/2; z = -d/2; } else if (e < w+d) { x = w/2; z = e - w - d/2; } else if (e < 2*w+d) { x = e - w - d - w/2; z = d/2; } else { x = -w/2; z = e - 2*w - d - d/2; } }
+    else if (k < .9) { x = (rnd()-.5)*w; z = (rnd()-.5)*d; if (rnd()<.5) x = Math.round(x*2.5)/2.5; else z = Math.round(z*2.5)/2.5; }
+    else { const cx = rnd()<.5?-1:1, cz = rnd()<.5?-1:1, top = 1.65 - Math.min(L,2)*1.1; x = cx*w/2; z = cz*d/2; const zz = z*Math.cos(.5); return [x, top - rnd()*1.1 + z*Math.sin(.5)*.35, zz, mix]; }
+    const tilt = .5, yy = y + z*Math.sin(tilt)*.35, zz = z*Math.cos(tilt);
+    return [x, yy, zz, mix];
+  });
+
+  const product = shape(i => {
+    const W = 4.6, H = 2.9, k = rnd();
+    if (k < .34) { const e = rnd()*2*(W+H); let x, y; if (e < W) { x = e - W/2; y = H/2; } else if (e < W+H) { x = W/2; y = H/2 - (e-W); } else if (e < 2*W+H) { x = W/2 - (e-W-H); y = -H/2; } else { x = -W/2; y = -H/2 + (e-2*W-H); } return [x, y, 0, .9]; }
+    if (k < .42) return [(rnd()-.5)*W, H/2 - .36, 0, .9];
+    if (k < .5) { const c = Math.floor(rnd()*3); return [-W/2 + .32 + c*.22, H/2 - .18, 0, c===0?1:-1]; }
+    if (k < .68) { const row = Math.floor(rnd()*5), len = [1.5,1.1,1.3,.8,1.2][row]; return [-W/2 + .4 + rnd()*len, H/2 - .75 - row*.32, 0, .55]; }
+    const x = -.1 + rnd()*2.15; return [x, -.55 + Math.sin(x*2.4)*.35 + x*.22 + gauss()*.03, 0, 0];
+  });
+
+  const launch = shape(i => {
+    const k = rnd();
+    if (k < .5) { const a = rnd()*Math.PI*2, r = 2.4 + gauss()*.05; const x = Math.cos(a)*r, z = Math.sin(a)*r; return [x, z*.32 + gauss()*.03, z*.95, .95]; }
+    if (k < .8) { const t = rnd(), a = t*Math.PI*6, r = .3 + t*2.1; return [Math.cos(a)*r, (t-.5)*2.4, Math.sin(a)*r, .15]; }
+    const r = .3*Math.cbrt(rnd()), th = rnd()*Math.PI*2, ph = Math.acos(2*rnd()-1); return [r*Math.sin(ph)*Math.cos(th), r*Math.sin(ph)*Math.sin(th), r*Math.cos(ph), -1];
+  });
+
+  const SHAPES = [idea, neural, arch, product, launch];
+  const pos = new Float32Array(N*3), col = new Float32Array(N*3), tcol = new Float32Array(N*3), speed = new Float32Array(N);
+  seed = 3;
+  for (let i=0;i<N;i++){ const r = 6 + rnd()*6, th = rnd()*Math.PI*2, ph = Math.acos(2*rnd()-1); pos[i*3]=r*Math.sin(ph)*Math.cos(th); pos[i*3+1]=r*Math.sin(ph)*Math.sin(th); pos[i*3+2]=r*Math.cos(ph); speed[i] = .035 + rnd()*.05; }
+  const tmp = new THREE.Color();
+  function setColors(s){ for (let i=0;i<N;i++){ const m = s.m[i]; if (m < 0) tmp.copy(WHITE); else tmp.copy(TEAL).lerp(CRIM, m); tcol[i*3]=tmp.r; tcol[i*3+1]=tmp.g; tcol[i*3+2]=tmp.b; } }
+  setColors(idea); col.set(tcol);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const sprite = document.createElement('canvas'); sprite.width = sprite.height = 64;
+  const g = sprite.getContext('2d'), grd = g.createRadialGradient(32,32,0,32,32,32);
+  grd.addColorStop(0,'rgba(255,255,255,1)'); grd.addColorStop(.35,'rgba(255,255,255,.55)'); grd.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0,0,64,64);
+  const mat = new THREE.PointsMaterial({size: N > 4000 ? .075 : .095, map: new THREE.CanvasTexture(sprite), vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, sizeAttenuation:true});
+  const points = new THREE.Points(geo, mat);
+  const group = new THREE.Group(); group.add(points); scene.add(group);
+
+  let target = idea;
+  function go(i, fromUser){
+    current = i; target = SHAPES[i]; setColors(target); showCaption(i);
+    if (fromUser) auto = false;
+    cycleStart = performance.now();
+    if (reduce) { pos.set(target.p); col.set(tcol); geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; }
+  }
+  stepBtns.forEach(b => b.addEventListener('click', () => go(+b.dataset.i, true)));
+  stepsEl.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const n = (current + (e.key === 'ArrowRight' ? 1 : 4)) % 5; go(n, true); stepBtns[n].focus();
+  });
+  if (reduce) go(0);
+
+  const pointer = {x:0, y:0, tx:0, ty:0};
+  stageEl.addEventListener('pointermove', e => { const r = stageEl.getBoundingClientRect(); pointer.tx = ((e.clientX-r.left)/r.width - .5); pointer.ty = ((e.clientY-r.top)/r.height - .5); });
+  stageEl.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; });
+
+  function resize(){ const w = stageEl.clientWidth, h = stageEl.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.position.z = w < 600 ? 11.5 : 9; camera.updateProjectionMatrix(); group.position.set(w > 900 ? 1.3 : 0, w > 900 ? .25 : -.15, 0); }
+  const stageResize = new ResizeObserver(resize); stageResize.observe(stageEl); resize();
+
+  let visible = true, raf = 0, t0 = performance.now();
+  const stageObserver = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(frame); }, {threshold: .05});
+  stageObserver.observe(stageEl);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && visible && !raf) raf = requestAnimationFrame(frame); });
+
+  function frame(now){
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const t = (now - t0) / 1000;
+    if (auto) {
+      const k = (now - cycleStart) / CYCLE;
+      stepBtns[current].style.setProperty('--p', Math.min(k, 1));
+      if (k >= 1) go((current + 1) % 5, false);
+    }
+    if (!reduce) {
+      const tp = target.p;
+      for (let i=0;i<N*3;i++){ const s = speed[(i/3)|0]; pos[i] += (tp[i] - pos[i]) * s; col[i] += (tcol[i] - col[i]) * .06; }
+      if (current === 0) for (let i=0;i<N;i+=1){ const j=i*3; const f = .004*Math.sin(t*1.7 + i); pos[j] += f; pos[j+1] += f*.8; }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      pointer.x += (pointer.tx - pointer.x) * .06; pointer.y += (pointer.ty - pointer.y) * .06;
+      const sway = current === 3 ? .28 : current === 1 ? .45 : .8;
+      group.rotation.y = Math.sin(t*.32) * sway + pointer.x * .7;
+      group.rotation.x = pointer.y * .35 + (current === 2 ? .12 : 0);
+      const pulse = current === 0 ? 1 + Math.sin(t*2.2)*.04 : 1;
+      group.scale.setScalar(pulse);
+    }
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
