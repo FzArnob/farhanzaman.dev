@@ -1,0 +1,180 @@
+/**
+ * Shape of data/portfolio.json (version 2 of the profile). The site reads it
+ * at runtime and the SyncBot worker bundles it at deploy time, so this file is
+ * kept free of browser APIs.
+ */
+
+export interface Period {
+  /** "YYYY-MM" or "YYYY". */
+  start: string;
+  /** null while it is still going. */
+  end: string | null;
+}
+
+export interface Link {
+  live?: string | null;
+  source?: string | null;
+  download?: string | null;
+  video?: string | null;
+}
+
+export interface Story {
+  problem: string;
+  people: string;
+  approach: string;
+}
+
+export type GroupId = 'living-tools' | 'models-agents' | 'products' | 'client-work' | 'archive';
+
+export interface Project {
+  slug: string;
+  name: string;
+  name_local?: string;
+  group: GroupId;
+  featured?: boolean;
+  order?: number;
+  year?: number;
+  tagline: string;
+  kind: string;
+  status: string;
+  visibility: 'public' | 'private' | 'client';
+  client?: { name: string; via: string | null; url: string | null } | null;
+  period: Period;
+  role: string;
+  team?: string;
+  summary: string;
+  story?: Story;
+  features?: string[];
+  contributions?: { title: string; detail: string }[];
+  challenges?: string[];
+  loop?: { plan: string; make: string; look: string; fix: string };
+  ai?: { models: string[]; does: string };
+  architecture?: { part: string; detail: string }[];
+  stack: Record<string, string[]> | string[];
+  method?: string;
+  results?: { value: string; label: string }[];
+  links: Link;
+  media: { cover?: string | null; video?: string | null };
+}
+
+export interface CareerEntry {
+  org: string;
+  url: string | null;
+  title: string;
+  type: string;
+  period: Period;
+  line: string;
+  points: string[];
+  projects: string[];
+}
+
+export interface EducationEntry {
+  school: string;
+  url: string;
+  degree: string;
+  field: string;
+  period: Period;
+  note: string | null;
+}
+
+export interface Step {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface Portfolio {
+  site: { profile_id: string; base_url: string; domain: string };
+  meta: { version: number; updated: string; groups: Record<GroupId, { title: string; line: string }> };
+  person: {
+    full_name: string;
+    display_name: string;
+    first_name: string;
+    nickname: string;
+    location: string;
+    timezone: string;
+    photo: string;
+    resume: string;
+    website: string;
+    links: Record<string, string>;
+  };
+  positioning: {
+    headline: string;
+    roles: string[];
+    /** Two lines for the hero; the full intro is on About. */
+    short_intro?: string;
+    intro: string;
+    thesis: string;
+    thesis_highlights: string[];
+    about: string[];
+    principles: { title: string; text: string }[];
+    availability: { open: boolean; looking_for: string[]; line: string };
+  };
+  numbers: { value: number; suffix: string; label: string; basis: string }[];
+  focus: { id: string; title: string; line: string; points: string[] }[];
+  build_layers: { id: string; title: string; line: string; tools: string[] }[];
+  approach: { title: string; line: string; steps: Step[] };
+  loop: { title: string; line: string; steps: Step[] };
+  projects: Project[];
+  career: CareerEntry[];
+  education: EducationEntry[];
+  research: {
+    title: string;
+    kind: string;
+    where: string;
+    year: number;
+    supervisor: string;
+    line: string;
+    links: { paper: string | null; source: string | null };
+  }[];
+  certifications: { name: string; issuer: string; date: string; url: string | null }[];
+  problem_solving: { line: string; profiles: { site: string; url: string }[]; source: string };
+  activities: { year: number; text: string }[];
+  toolbox: { name: string; group: string; since: number; used_in: string[] }[];
+  art: { line: string; items: { title: string; medium: string; image: string; thumb: string }[] };
+  gaming: {
+    channel: string;
+    handle: string;
+    url: string;
+    line: string;
+    videos_file: string;
+    stats: { videos: number; views: number; as_of: string };
+  };
+  ideas: { title: string; line: string; status: string; uses: string[] }[];
+  testimonials: { quote: string; name: string; role: string; relation: string }[];
+  contact: {
+    headline: string;
+    line: string;
+    email: string;
+    phone: string;
+    whatsapp: string;
+    references: string;
+  };
+  syncbot: { suggestions: string[] };
+}
+
+/* ----------------------------------------------------------------- dates */
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatMonth(value: string | null): string {
+  if (!value) return 'now';
+  const [year, month] = value.split('-');
+  return month ? `${MONTHS[Number(month) - 1]} ${year}` : year;
+}
+
+export function formatPeriod(period: Period | undefined): string {
+  if (!period) return '';
+  if (period.end && period.end === period.start) return formatMonth(period.start);
+  return `${formatMonth(period.start)} – ${formatMonth(period.end)}`;
+}
+
+export function yearOf(project: Project): string {
+  if (project.year) return String(project.year);
+  return project.period.start.slice(0, 4);
+}
+
+/** A grouped stack as one flat list, in order. */
+export function flatStack(stack: Project['stack']): string[] {
+  return Array.isArray(stack) ? stack : Object.values(stack).flat();
+}

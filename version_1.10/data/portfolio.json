@@ -1,0 +1,3204 @@
+{
+  "site": {
+    "profile_id": "farhan",
+    "base_url": "https://fz.is-best.net",
+    "domain": "fz.is-best.net"
+  },
+  "meta": {
+    "version": 2,
+    "updated": "2026-12-07",
+    "groups": {
+      "living-tools": {
+        "title": "Living tools",
+        "line": "Software where AI plans the work, does it, checks it and fixes it."
+      },
+      "models-agents": {
+        "title": "Models and agents",
+        "line": "Models I've trained or tuned, and agents that do real jobs."
+      },
+      "products": {
+        "title": "Products",
+        "line": "Things I finished, packaged and released."
+      },
+      "client-work": {
+        "title": "Client work",
+        "line": "Systems I've built for companies and the teams I worked in."
+      },
+      "archive": {
+        "title": "Earlier work",
+        "line": "Where I started, 2018 to 2025."
+      }
+    }
+  },
+  "person": {
+    "full_name": "Md. Farhan Zaman",
+    "display_name": "Farhan Zaman",
+    "first_name": "Farhan",
+    "nickname": "Arnob",
+    "location": "Dhaka, Bangladesh",
+    "timezone": "Asia/Dhaka",
+    "photo": "view/static/intro.png",
+    "resume": "view/static/farhanzaman_resume.pdf",
+    "website": "https://www.farhanzaman.dev",
+    "links": {
+      "github": "https://github.com/FzArnob",
+      "linkedin": "https://www.linkedin.com/in/md-farhan-zaman/",
+      "facebook": "https://www.facebook.com/farhanzamanarnob/",
+      "youtube_gaming": "https://www.youtube.com/@runfzrun",
+      "leetcode": "https://leetcode.com/u/farhanzamanarnob/",
+      "codeforces": "https://codeforces.com/profile/farhanzamanarnob",
+      "beecrowd": "https://www.beecrowd.com.br/judge/en/profile/151481"
+    }
+  },
+  "positioning": {
+    "headline": "I build living tools: software with AI at its core.",
+    "roles": [
+      "Solution Architect",
+      "AI Engineer",
+      "Product Architect",
+      "Senior Software Engineer at BJIT Group"
+    ],
+    "short_intro": "I'm Farhan, a solution architect and AI engineer in Dhaka. I learn the problem's story, then design and build the whole solution, with AI where it earns its place.",
+    "intro": "I'm Farhan, a software engineer and solution architect in Dhaka. I start with the problem's story: who has it, what they do today, and what they really need. Then I design and build the whole solution end to end, with AI where it earns its place. At BJIT Group that means enterprise systems and AI tools for Japanese companies. On my own, it means living tools that plan, make and check their own work.",
+    "thesis": "With the right AI tools, I can take almost any software idea from a rough sketch to something people use. My part is understanding the problem and the people in it, designing how the pieces fit together, and knowing when it's ready to ship.",
+    "thesis_highlights": [
+      "right AI tools",
+      "almost any software idea"
+    ],
+    "about": [
+      "I've liked maths and machines since school. At Dhaka College I ran the science club and organised a national science fair. At BRAC University I studied computer science and wrote my thesis on pose estimation: teaching a model to read behaviour from the way people stand and move.",
+      "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of a 270k-line PowerBuilder system rebuilt for the web, and now make a patent system behave exactly like the one it replaces.",
+      "The work I enjoy most is where a real business problem meets AI. For an investor relations team I helped build a platform that listens to their meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
+      "On my own time I build living tools: studios where Claude and local models write, voice, animate and check a Bangla story, a 3D explainer or a drawing reel, and fix what's wrong before I see it.",
+      "Whatever the project, I start the same way. I learn the problem's story from the people who live it, work out what they need rather than only what they ask for, and design the whole solution around that, from the data to the screen they use every day.",
+      "Away from the keyboard I draw, paint and take photos. I also play Valorant and post the best moments on my channel, Run Fz Run."
+    ],
+    "principles": [
+      {
+        "title": "Start with the story",
+        "text": "Before any design, I learn the problem from the people living it: what they do today, where it hurts, and what 'done' looks like to them."
+      },
+      {
+        "title": "Design the whole path",
+        "text": "Data, services, AI, screens, deployment and support. I design end to end so the parts fit and nothing is left for later."
+      },
+      {
+        "title": "AI where it earns its place",
+        "text": "AI drafts, sorts and checks; people stay in charge of what matters. If plain code does the job better, plain code it is."
+      },
+      {
+        "title": "Prove it works",
+        "text": "Tests, measurements and side-by-side comparisons. I show a system is right with numbers, not opinions."
+      },
+      {
+        "title": "Keep it cheap to run",
+        "text": "Free tiers, local GPUs, small models where they're enough. A tool nobody can afford to run isn't finished."
+      }
+    ],
+    "availability": {
+      "open": true,
+      "looking_for": [
+        "Solution architecture",
+        "AI engineering",
+        "Building AI products with founders and teams"
+      ],
+      "line": "I'm open to solution architecture and AI engineering work, full-time or by project."
+    }
+  },
+  "numbers": [
+    {
+      "value": 5,
+      "suffix": "+",
+      "label": "years building software professionally",
+      "basis": "Since September 2021 (Doodle Inc.)"
+    },
+    {
+      "value": 4,
+      "suffix": "",
+      "label": "enterprise systems for Japanese companies",
+      "basis": "Pocketalk Ventana, data integration platform, patent system, IR meeting assistant"
+    },
+    {
+      "value": 270,
+      "suffix": "K",
+      "label": "lines of legacy PowerBuilder rebuilt for the web",
+      "basis": "Data integration and access platform, 2025 to 2026"
+    },
+    {
+      "value": 4,
+      "suffix": "",
+      "label": "living tools in daily use",
+      "basis": "3D Explainer Studio, Golpo Studio, AI Ink Studio, SyncBot"
+    }
+  ],
+  "focus": [
+    {
+      "id": "solution-architecture",
+      "title": "Solution architecture",
+      "line": "I start from the problem's story and the people in it, then design the whole system: data, services, AI, screens and rollout.",
+      "points": [
+        "Problem and user discovery",
+        "End-to-end system design",
+        "Legacy systems rebuilt for the web, rule for rule",
+        "Enterprise backends on Spring Boot, Oracle, GCP and AWS"
+      ]
+    },
+    {
+      "id": "ai-engineering",
+      "title": "AI engineering",
+      "line": "I put AI into real workflows: meetings, documents, video and support, with the checks and controls a business needs.",
+      "points": [
+        "Speech-to-text and LLM document pipelines",
+        "Claude Code and the Claude API",
+        "Agents with structured JSON output",
+        "Loops that check and fix their own work"
+      ]
+    },
+    {
+      "id": "model-work",
+      "title": "Model work",
+      "line": "I fine-tune and train models, clone voices, and run image, speech and vision models on my own GPU.",
+      "points": [
+        "Fine-tuning language models",
+        "Vision models trained on synthetic data",
+        "Voice cloning and Bangla TTS",
+        "Local image generation"
+      ]
+    }
+  ],
+  "build_layers": [
+    {
+      "id": "data",
+      "title": "Data",
+      "line": "What the system knows: profiles, datasets, media libraries, logs.",
+      "tools": [
+        "MySQL",
+        "SQLite",
+        "BigQuery",
+        "DynamoDB",
+        "Firestore",
+        "pandas"
+      ]
+    },
+    {
+      "id": "models",
+      "title": "Models",
+      "line": "Tuned language models, voices, images and vision.",
+      "tools": [
+        "CosyVoice3",
+        "Z-Image-Turbo",
+        "Real-ESRGAN",
+        "PyTorch",
+        "Transformers"
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents and Claude",
+      "line": "Claude plans, writes and checks. Tools and JSON schemas keep it on track.",
+      "tools": [
+        "Claude Opus",
+        "Claude Code",
+        "JSON-schema output",
+        "Web research",
+        "Gemini",
+        "Groq"
+      ]
+    },
+    {
+      "id": "product",
+      "title": "Product",
+      "line": "The part people touch: desktop, web and mobile apps.",
+      "tools": [
+        "React",
+        "TypeScript",
+        "Three.js",
+        "Electron",
+        "Flutter",
+        "FastAPI",
+        "Spring Boot"
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Ship and run",
+      "line": "Installers, signed builds, CI and the cloud they run on.",
+      "tools": [
+        "GitHub Actions",
+        "Sigstore",
+        "PyInstaller",
+        "Cloudflare Workers",
+        "GCP",
+        "AWS",
+        "Kubernetes"
+      ]
+    }
+  ],
+  "approach": {
+    "title": "How I take on a problem",
+    "line": "The same six steps, whether it's an enterprise migration, an AI platform or a tool for myself.",
+    "steps": [
+      {
+        "id": "listen",
+        "title": "Listen",
+        "text": "Hear the problem's story from the people who live it: what they do today and where it hurts."
+      },
+      {
+        "id": "shape",
+        "title": "Shape",
+        "text": "Work out what they need, not only what they ask for, and what success looks like to them."
+      },
+      {
+        "id": "design",
+        "title": "Design",
+        "text": "Plan the whole system: data, services, AI, screens, security and rollout."
+      },
+      {
+        "id": "build",
+        "title": "Build",
+        "text": "Ship in small slices that work end to end, so people can try it early."
+      },
+      {
+        "id": "prove",
+        "title": "Prove",
+        "text": "Test and measure: unit tests, side-by-side comparisons, real data at real size."
+      },
+      {
+        "id": "run",
+        "title": "Run",
+        "text": "Deploy, watch, keep it cheap, and fix what users find."
+      }
+    ]
+  },
+  "loop": {
+    "title": "How a living tool works",
+    "line": "The same four steps run inside every tool I build. The tool keeps going round until the work is right.",
+    "steps": [
+      {
+        "id": "plan",
+        "title": "Plan",
+        "text": "Read the idea, research it, and write down what the result must have."
+      },
+      {
+        "id": "make",
+        "title": "Make",
+        "text": "Write the script, the scene, the voice or the post."
+      },
+      {
+        "id": "look",
+        "title": "Look",
+        "text": "Render it, listen to it, compare it with the plan."
+      },
+      {
+        "id": "fix",
+        "title": "Fix",
+        "text": "Redo what's wrong and look again, before I ever see it."
+      }
+    ]
+  },
+  "projects": [
+    {
+      "slug": "3d-explainer-studio",
+      "name": "3D Explainer Studio",
+      "group": "living-tools",
+      "featured": true,
+      "order": 1,
+      "tagline": "Give it a topic and it hands back a finished 3D explainer video.",
+      "kind": "Desktop studio",
+      "status": "In use",
+      "visibility": "private",
+      "period": {
+        "start": "2026-11",
+        "end": null
+      },
+      "role": "Solo: idea, architecture, build",
+      "summary": "A studio on my PC that makes 3D-animated explainer videos, both Shorts and long ones. Claude researches the topic, writes the narration and plans every shot. Then Claude Code sessions write each shot as a Three.js scene, render a contact sheet, look at it and fix it until it's right. I get back the video, a thumbnail and the upload text.",
+      "story": {
+        "problem": "A good 3D explainer takes a team days: research, script, voice, animation and edit.",
+        "people": "Me, as a channel owner who wants to post often without a studio behind me.",
+        "approach": "Split the job the way a studio would, give each part to Claude with the right tools, and make it check its own work shot by shot."
+      },
+      "features": [
+        "Four ways to start: surprise me (a trending topic), a niche, a topic, or my own script",
+        "Trending ideas: Claude researches what people search for and suggests topics",
+        "Stop after the script to read and edit it before anything is animated",
+        "Shorts (9:16) and long videos (16:9) with chapter cards",
+        "Narration in my cloned voice, Kokoro or Edge, with word timings that set shot lengths and captions",
+        "Every shot written as a Three.js scene, checked on a contact sheet and fixed by Claude",
+        "Film finish: ambient occlusion, depth of field, bloom, motion blur, HDR colour grade, grain",
+        "Eight looks: clean, vivid, cinematic, warm, cool, night, dreamy, medical",
+        "Clay characters built from settings: body, face, 25 hair styles, beards, 17 tops, hats, glasses, accessories",
+        "Characters act: 40 clips, 28 expressions, lip sync, blinks, eye darts, breathing",
+        "Realistic characters built in Blender from MakeHuman, with 20 expressions and extra outfits",
+        "Characters made from photos, a description or by hand; Claude checks them against the photos and corrects them",
+        "Saved characters that look the same in every video, and a main character for the channel",
+        "Sound mix: levelled voice, music ducking, sound effects; music composed per mood when I give none",
+        "Thumbnail from the most striking moment, with big outlined title words",
+        "Upload text: title, description with chapters, tags, hashtags",
+        "After the render: redo any shot with a note, edit the script, change the grade and render again"
+      ],
+      "loop": {
+        "plan": "Researches the topic and what people search for, writes the narration and plans each shot",
+        "make": "Writes every shot as a Three.js scene using my shot kit",
+        "look": "Renders a contact sheet of the shot and looks at it",
+        "fix": "Rewrites the shot until it matches the plan, then the full render runs"
+      },
+      "ai": {
+        "models": [
+          "Claude Opus 5.5",
+          "Claude Code",
+          "My cloned voice",
+          "Kokoro",
+          "Edge TTS"
+        ],
+        "does": "Researches, writes the script, plans the shots, writes the 3D scenes, designs characters from photos and checks every shot."
+      },
+      "architecture": [
+        {
+          "part": "Script",
+          "detail": "Claude with web research writes the narration and the shot list"
+        },
+        {
+          "part": "Voice",
+          "detail": "Cloned voice with word-level timings"
+        },
+        {
+          "part": "Animation",
+          "detail": "Claude Code writes Three.js shots against my kit and checks contact sheets"
+        },
+        {
+          "part": "Characters",
+          "detail": "Clay people in Three.js; realistic people from Blender and MakeHuman"
+        },
+        {
+          "part": "Render",
+          "detail": "Headless Edge renders every frame on the GPU; ffmpeg mixes voice, music and effects"
+        }
+      ],
+      "stack": {
+        "AI": [
+          "Claude Opus 5.5",
+          "Claude Code",
+          "Voice cloning",
+          "Kokoro",
+          "Edge TTS"
+        ],
+        "3D": [
+          "Three.js",
+          "N8AO",
+          "postprocessing",
+          "Blender 4.2",
+          "MPFB2",
+          "MakeHuman"
+        ],
+        "App": [
+          "Python",
+          "JavaScript"
+        ],
+        "Render": [
+          "Headless Edge",
+          "Playwright",
+          "ffmpeg"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "golpo-studio",
+      "name": "Golpo Studio",
+      "name_local": "গল্প স্টুডিও",
+      "group": "living-tools",
+      "featured": true,
+      "order": 2,
+      "tagline": "Animated Bangla story videos with a lesson, from a three-line idea.",
+      "kind": "Desktop studio",
+      "status": "In use",
+      "visibility": "private",
+      "period": {
+        "start": "2026-11",
+        "end": null
+      },
+      "role": "Solo: idea, architecture, build",
+      "summary": "I tell the story roughly. Claude writes a gripping, local screenplay and directs every scene. The studio speaks it in natural Bangla voices, including my own cloned voice, animates it in a hand-made look, adds music and sound, and hands me the video, a thumbnail and the upload text.",
+      "story": {
+        "problem": "Animated Bangla stories are slow and costly to make, and most voice tools mispronounce Bangla.",
+        "people": "Anyone who wants to tell a Bangla story with a lesson, without animators or voice actors.",
+        "approach": "Treat the idea as the requirement, check the screenplay against it, and check every spoken phrase before a frame is drawn."
+      },
+      "features": [
+        "Start from a rough idea or a full script; set the lesson, characters and length (1 to 15 minutes)",
+        "Claude writes and directs the screenplay; a second pass checks it against my idea and fixes gaps (up to twice)",
+        "Script tab: every line with speaker, words, emotion, camera, captions, cards and effects",
+        "Play any line, make a new take, or ask Claude to rewrite it with a note",
+        "Three voiceover modes: narrator only, characters only, or narrator and characters",
+        "Voice cloning from 10 to 25 seconds: record in the browser or upload a file",
+        "Try any text in any voice and emotion; default Bangladeshi voices for men, women, a child and elders",
+        "Every spoken phrase checked by a phoneme recogniser; repeated or cut-off speech is redone (up to 4 takes)",
+        "Bangla pronunciation rules: verb endings, numbers as words, ৳ read as টাকা",
+        "Eight hand-made looks, rigged Bangladeshi characters, 13 places, props, cards, lip sync and captions",
+        "Animals that act and talk; birds fly, glide, hover, perch and peck",
+        "A map of all 64 districts: highlight any of them and travel between them along routes",
+        "Claude draws anything the kit doesn't have from shapes, with moving parts",
+        "Camera follows a character or looks at any place, at any zoom",
+        "12-frame contact sheet in seconds before the full render",
+        "1080p, 1440p or 4K at any frame rate, NVENC encoding, two pages rendered in parallel",
+        "Raga-based music per scene mood, ambience per place, sound effects, voice ducking, mastered to -14 LUFS",
+        "Output: video, thumbnail and upload text with credits; earlier versions kept"
+      ],
+      "loop": {
+        "plan": "Lists everything in my idea, then writes the screenplay line by line: who speaks, the emotion, the camera, the captions",
+        "make": "Voices each line and animates each scene",
+        "look": "Checks the screenplay against my idea, and every spoken phrase with a phoneme recogniser",
+        "fix": "Rewrites what's missing (up to twice) and re-speaks bad phrases (up to four takes)"
+      },
+      "ai": {
+        "models": [
+          "Claude Code",
+          "Bengali CosyVoice3",
+          "Phoneme recogniser"
+        ],
+        "does": "Writes and directs the screenplay, checks it against the brief, clones voices and checks the speech."
+      },
+      "architecture": [
+        {
+          "part": "Screenplay",
+          "detail": "Claude writes JSON that follows my story guide and the engine's vocabulary"
+        },
+        {
+          "part": "Pronunciation",
+          "detail": "Verb endings, digits and ৳ spelt out the way people say them"
+        },
+        {
+          "part": "Voices",
+          "detail": "CosyVoice3 clones any voice; each phrase is checked and redone if needed"
+        },
+        {
+          "part": "Engine",
+          "detail": "Vector art, rigged characters, places, props, camera, lip sync, captions"
+        },
+        {
+          "part": "Render and sound",
+          "detail": "Headless Edge draws each frame, NVENC encodes, music and ambience mixed per scene"
+        }
+      ],
+      "stack": {
+        "AI": [
+          "Claude Code",
+          "Bengali CosyVoice3",
+          "Phoneme recogniser",
+          "PyTorch (CUDA)"
+        ],
+        "App": [
+          "Python 3.12",
+          "Local web app"
+        ],
+        "Engine": [
+          "JavaScript",
+          "Vector animation engine"
+        ],
+        "Render": [
+          "Headless Edge (Playwright)",
+          "ffmpeg NVENC"
+        ]
+      },
+      "results": [
+        {
+          "value": "~10 min",
+          "label": "from a 3-line idea to a finished 3-minute 1080p video"
+        },
+        {
+          "value": "23 fps",
+          "label": "render speed at 1080p on an RTX 5060 Ti"
+        },
+        {
+          "value": "1-15 min",
+          "label": "video length"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "ai-ink-studio",
+      "name": "AI Ink Studio",
+      "group": "living-tools",
+      "featured": true,
+      "order": 3,
+      "tagline": "Drawing-timelapse reels that get planned, made and posted on their own.",
+      "kind": "Desktop app",
+      "status": "In use",
+      "visibility": "private",
+      "period": {
+        "start": "2026-10",
+        "end": null
+      },
+      "role": "Solo: idea, architecture, build",
+      "summary": "Sketch By FZ is a channel that runs itself. AI Ink Studio turns an idea, a sketch or a photo into a vertical reel of a hand drawing the character: pencil first, then pen and brush, signed FZ, with the beat drop landing on the switch from sketch to ink. Claude plans the month, picks a style and hook for each post and times it to when the audience is online. The app then uploads and schedules it on YouTube, TikTok, Instagram and Facebook.",
+      "story": {
+        "problem": "Running a drawing channel means drawing, filming, editing and posting every day, for audiences in different time zones.",
+        "people": "A channel owner posting to four platforms who can't sit at the PC all day.",
+        "approach": "Let Claude plan and time the posts, make the art locally, and confirm on each platform that the post really went out."
+      },
+      "features": [
+        "Nine drawing styles: sketch to ink, colour markers, stick figure to ink, construction to fineliner, desk scene, framed scene, ruined to ultimate, ink with colour accents, marker stick to ink",
+        "Magic fill: Claude fills the whole form from a hint or a picture",
+        "My own picture: drawings are drawn as they are; photos are cut out and redrawn in the style, keeping the pose",
+        "Per reel: camera (follow, steady, still), editing (clean, glitch, lightning, white fades, impact), zoom and sketch time",
+        "Real hand photos holding each tool: tool changes, an eraser, a shadow, and wet ink that soaks into the paper",
+        "Pencil built the way an artist works: Claude reads the drawing's construction, then contours, then tone",
+        "Hooks: flash the finished piece, a half-way view, or my own clip, with hook text in the audience's language",
+        "Signature written by hand, plus a watermark and an end line",
+        "15 seconds to 3 minutes, 1080p or native 4K (artwork upscaled 4×)",
+        "Music library with tempo and mood detection; the beat drop lands on the ink",
+        "Presets, a saved draft, and 'Open in Create' to remake any reel",
+        "Planner: Claude Opus researches trends and plans each post: character, style, hook, music, caption and hashtags",
+        "Posts timed to each audience's best hour, shown on a chart; upcoming posts can be re-timed",
+        "Publishes and schedules on YouTube, TikTok, Instagram and Facebook; a test upload stops before the final click",
+        "Check on sites: reads each platform's studio to confirm what's scheduled or live, and retries where it's missing",
+        "Automation: makes reels ahead of time and schedules them, so posts go out with the PC off",
+        "A small background helper (~20 MB) starts the engine only when work is due",
+        "Phone alerts on Telegram or ntfy, plus a daily report",
+        "Light on the PC: each job in its own process, ~75% GPU duty, pauses at 78 °C, no VRAM used when idle"
+      ],
+      "loop": {
+        "plan": "Plans the month: character, style, hook and caption for each post, timed per audience",
+        "make": "Generates the art locally and films the drawing being made",
+        "look": "Checks each platform after upload to see what's scheduled or published",
+        "fix": "Marks missed posts, re-times upcoming ones and retries"
+      },
+      "ai": {
+        "models": [
+          "Claude Opus",
+          "Z-Image-Turbo (local)",
+          "DWPose",
+          "BiRefNet",
+          "Real-ESRGAN"
+        ],
+        "does": "Plans posts, writes prompts and captions, generates and upscales the art, reads poses and cuts out photos."
+      },
+      "architecture": [
+        {
+          "part": "Art",
+          "detail": "Z-Image-Turbo in a short-lived process: fp8 image model, 4-bit text encoder"
+        },
+        {
+          "part": "Drawing",
+          "detail": "Strokes, tools, hand and camera simulated per style, cut to the music"
+        },
+        {
+          "part": "Planner",
+          "detail": "Claude Opus with web research and a JSON schema, validated and timed per audience"
+        },
+        {
+          "part": "Publishing",
+          "detail": "A WebView2 window and Playwright drive the platforms' studio sites"
+        },
+        {
+          "part": "Automation",
+          "detail": "Makes due reels, schedules uploads, marks missed posts, sends a daily report"
+        }
+      ],
+      "stack": {
+        "AI": [
+          "Claude Opus (JSON schema, web research)",
+          "Z-Image-Turbo",
+          "DWPose",
+          "BiRefNet",
+          "Real-ESRGAN"
+        ],
+        "Backend": [
+          "Python 3.12",
+          "FastAPI",
+          "PyTorch (CUDA)"
+        ],
+        "Desktop": [
+          "Electron",
+          "WebView2"
+        ],
+        "Publishing": [
+          "Playwright"
+        ],
+        "Media": [
+          "ffmpeg NVENC"
+        ],
+        "Alerts": [
+          "Telegram",
+          "ntfy"
+        ]
+      },
+      "results": [
+        {
+          "value": "106 s",
+          "label": "to make a 20-second 1080p reel"
+        },
+        {
+          "value": "0 GB",
+          "label": "of GPU memory used while idle"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "syncbot",
+      "name": "SyncBot",
+      "group": "models-agents",
+      "featured": true,
+      "order": 4,
+      "tagline": "The assistant on this site. Free to run, and honest about its limits.",
+      "kind": "AI assistant (web)",
+      "status": "Live",
+      "visibility": "public",
+      "period": {
+        "start": "2025-09",
+        "end": null
+      },
+      "role": "Solo: design, build, deploy",
+      "summary": "SyncBot answers anything, and anything about me from this profile. A Cloudflare Worker sends each question to the fastest free model that has quota left: Google, Groq, OpenRouter or Cloudflare's own. It searches the live web when a question needs fresh facts, and keeps a ledger of every limit so it always knows who can answer. If every cloud model is busy, a small model runs in the visitor's browser instead.",
+      "story": {
+        "problem": "Visitors have questions about me at any hour, and paid AI APIs cost more than a portfolio can justify.",
+        "people": "Recruiters and clients who want quick, correct answers, and anyone with a general question.",
+        "approach": "Route across free models with a ledger of their limits, answer about me only from my data, and fall back to the browser."
+      },
+      "features": [
+        "Answers any question; answers about me come only from my profile data",
+        "Sends each question to the fastest free model that still has quota",
+        "Ledger of daily and per-minute limits for every provider, with a live limits panel",
+        "Live web search with numbered sources: Tavily, then Brave, then Wikipedia and DuckDuckGo",
+        "Follows the conversation: 'he', 'that one' and follow-ups resolve correctly",
+        "Maths in LaTeX, code blocks and tables",
+        "Suggested follow-up questions after each answer",
+        "Voice input",
+        "Instant contact card",
+        "Per-visitor rate limiting",
+        "Falls back to a small model in the browser (WebLLM)"
+      ],
+      "ai": {
+        "models": [
+          "Gemini Flash",
+          "Groq-hosted models",
+          "OpenRouter free models",
+          "Workers AI",
+          "WebLLM"
+        ],
+        "does": "Answers questions, searches the web and cites sources, and answers about me only from my profile."
+      },
+      "architecture": [
+        {
+          "part": "Router",
+          "detail": "Cloudflare Worker that picks the next model with quota left"
+        },
+        {
+          "part": "Ledger",
+          "detail": "Durable Object that counts every provider's limits"
+        },
+        {
+          "part": "Search",
+          "detail": "Tavily, Brave, Wikipedia and DuckDuckGo, in that order"
+        },
+        {
+          "part": "Profile",
+          "detail": "Facts about me come from this file only"
+        },
+        {
+          "part": "Fallback",
+          "detail": "WebLLM runs a small model in the browser"
+        }
+      ],
+      "stack": {
+        "Edge": [
+          "Cloudflare Workers",
+          "Durable Objects",
+          "Rate Limiting"
+        ],
+        "AI": [
+          "Gemini",
+          "Groq",
+          "OpenRouter",
+          "Workers AI",
+          "WebLLM"
+        ],
+        "Search": [
+          "Tavily",
+          "Brave Search",
+          "Wikipedia",
+          "DuckDuckGo"
+        ],
+        "Frontend": [
+          "React",
+          "TypeScript",
+          "Vite"
+        ]
+      },
+      "results": [
+        {
+          "value": "1.4 s",
+          "label": "to the first words of an answer about me"
+        },
+        {
+          "value": "~5 s",
+          "label": "for a live web answer with sources"
+        },
+        {
+          "value": "$0",
+          "label": "a month to run, on free tiers"
+        }
+      ],
+      "links": {
+        "live": "https://www.farhanzaman.dev/syncbot",
+        "source": "https://github.com/FzArnob/farhanzaman.dev",
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "adit",
+      "name": "Adit",
+      "group": "models-agents",
+      "featured": false,
+      "order": 5,
+      "tagline": "Finds every kill in hours of gameplay and cuts them to the beat.",
+      "kind": "Desktop app",
+      "status": "In use",
+      "visibility": "private",
+      "period": {
+        "start": "2025-07",
+        "end": null
+      },
+      "role": "Solo: idea, model training, app",
+      "summary": "Adit reads long Valorant recordings, finds every kill in the kill feed, works out who killed whom, cuts out my own kills without re-encoding, and builds a montage with one kill on every beat of the music I pick. It's what makes the clips for my gaming channel.",
+      "story": {
+        "problem": "Hours of gameplay hide a few seconds worth posting; finding and cutting them by hand takes longer than playing.",
+        "people": "Me, as a player who posts short clips of the best moments.",
+        "approach": "Find kills the way the game draws them, train on synthetic data because labelled footage doesn't exist, and cut without re-encoding."
+      },
+      "features": [
+        "Finds each kill banner by its two agent portraits, then reads the teams and names from it",
+        "Portrait scanner with 59 classes (29 agents, each side, plus none); every hit is confirmed against Riot's artwork",
+        "Trained only on synthetic data generated from Riot's artwork; no hand-labelled footage",
+        "Names read with OCR running on ONNX Runtime",
+        "Death filter, so my own deaths never end up in a clip",
+        "Lossless, keyframe-aware cuts around each kill",
+        "Clip library with tracking data",
+        "Music library; each track's beats are analysed once and stored",
+        "Music sync: one kill on every beat, frame-accurate, with cinematics filling longer gaps",
+        "Preset-driven renderer with themes, effects and encoder choices",
+        "Libraries for artworks and assets used in banners and overlays",
+        "Job queue, app-wide notices and reel layout checks",
+        "Real-ESRGAN upscaling (first version)"
+      ],
+      "ai": {
+        "models": [
+          "Portrait classifier (PyTorch → ONNX)",
+          "RapidOCR",
+          "Real-ESRGAN"
+        ],
+        "does": "Detects kills and agents in gameplay video, reads names, and upscales clips."
+      },
+      "architecture": [
+        {
+          "part": "Detection",
+          "detail": "Portrait scanner finds banners; OCR reads names; a death template filters my deaths"
+        },
+        {
+          "part": "Training",
+          "detail": "Synthetic banners generated from Riot's artwork, trained in PyTorch, exported to ONNX"
+        },
+        {
+          "part": "Cutting",
+          "detail": "PyAV finds keyframes and exact frame counts for lossless cuts"
+        },
+        {
+          "part": "Montage",
+          "detail": "Beats stored per track; the plan counts frames, so timing errors never build up"
+        },
+        {
+          "part": "App",
+          "detail": "Electron front end with SQLite; Python workers packaged with PyInstaller"
+        }
+      ],
+      "stack": {
+        "ML": [
+          "PyTorch",
+          "ONNX Runtime",
+          "RapidOCR",
+          "OpenCV",
+          "NumPy"
+        ],
+        "Video": [
+          "PyAV",
+          "ffmpeg",
+          "librosa",
+          "Real-ESRGAN"
+        ],
+        "Desktop": [
+          "Electron",
+          "Node.js",
+          "SQLite"
+        ],
+        "Build": [
+          "PyInstaller"
+        ]
+      },
+      "results": [
+        {
+          "value": "99.91%",
+          "label": "portrait scanner accuracy on 4,320 held-out windows"
+        },
+        {
+          "value": "8 ms",
+          "label": "most a kill drifts off its beat at 60 fps, and it never builds up"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "silicon-agent",
+      "name": "Silicon Agent",
+      "group": "models-agents",
+      "featured": false,
+      "order": 6,
+      "tagline": "An agent that plans and posts a month of content for a social channel.",
+      "kind": "Desktop app and agent",
+      "status": "Prototype",
+      "visibility": "public",
+      "period": {
+        "start": "2026-05",
+        "end": "2026-08"
+      },
+      "role": "Solo",
+      "summary": "Silicon Agent runs the content plan for silicon69, a social channel, on local models. I describe the channel once as an input set. The agent writes a month of posts as a plansheet I can edit like a spreadsheet, and uploaders post them to YouTube, Instagram, Facebook and TikTok. I also built a proof of concept where a vision-language model watches gameplay and writes a timed script from it.",
+      "story": {
+        "problem": "Planning a month of posts for a channel is repetitive and easy to fall behind on.",
+        "people": "A channel manager who wants a plan they can edit, not a blank calendar.",
+        "approach": "Describe the channel once, let a local model draft the month, and keep every field the same from database to screen."
+      },
+      "features": [
+        "Input sets: channel, category, series, audience, tone, language, time zone, posts per week, goal",
+        "Monthly plansheet written by a local LLM: titles, descriptions, hashtags, keywords",
+        "Posts spread evenly across the month; for the current month, starting from tomorrow",
+        "Spreadsheet-style editing with save, undo, Ctrl+S and Ctrl+Z, and a status for every post",
+        "LLM output merged with fixed fields: IDs, dates and media paths",
+        "Copes with messy LLM output: code fences, trailing commas",
+        "One name per field at every layer: database, API and UI",
+        "Uploaders for YouTube, Instagram, Facebook and TikTok using saved browser sessions",
+        "Proof of concept: a vision-language model reads gameplay frames (2 per second) into JSON, then an LLM writes a timed script"
+      ],
+      "ai": {
+        "models": [
+          "Gemma (local)",
+          "Qwen3-VL 8B",
+          "Qwen3 14B"
+        ],
+        "does": "Writes the monthly post plan and turns gameplay frames into scripts, all on local models."
+      },
+      "architecture": [
+        {
+          "part": "Input sets",
+          "detail": "Channel settings stored in SQLite"
+        },
+        {
+          "part": "Generator",
+          "detail": "Local LLM through an LM Studio-style API writes a month of posts"
+        },
+        {
+          "part": "Desktop",
+          "detail": "Electron UI on a FastAPI backend"
+        },
+        {
+          "part": "Uploaders",
+          "detail": "Browser automation for each platform"
+        }
+      ],
+      "stack": {
+        "AI": [
+          "Gemma (local)",
+          "Qwen3-VL 8B",
+          "Qwen3 14B",
+          "Local LLM API"
+        ],
+        "Backend": [
+          "Python",
+          "FastAPI",
+          "SQLite"
+        ],
+        "Desktop": [
+          "Electron"
+        ],
+        "Automation": [
+          "Browser automation"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": null,
+        "source": "https://github.com/FzArnob/silicon-agent",
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "simba-csa",
+      "name": "Simba",
+      "group": "models-agents",
+      "featured": false,
+      "order": 7,
+      "tagline": "My first fine-tune: a customer support agent for online shops.",
+      "kind": "Fine-tuned model",
+      "status": "Research",
+      "visibility": "public",
+      "period": {
+        "start": "2021-12",
+        "end": "2022-01"
+      },
+      "role": "Researcher",
+      "summary": "I fine-tuned Microsoft's DialoGPT-large on real e-commerce support conversations to answer customers the way a support agent would. The hard part was the data: conversations varied so much that most of the time went into cleaning and shaping them.",
+      "story": {
+        "problem": "Online shops answer the same support questions all day.",
+        "people": "Support teams and the customers waiting on them.",
+        "approach": "Fine-tune a conversational model on real support chats, with most of the effort on cleaning the data."
+      },
+      "features": [
+        "Dataset built from real e-commerce support conversations as context and reply pairs",
+        "Conversations cleaned and tokenised for training",
+        "DialoGPT-large fine-tuned with the Transformers Trainer; batch size, learning rate and epochs tuned",
+        "Saved model tested on new customer questions"
+      ],
+      "ai": {
+        "models": [
+          "DialoGPT-large"
+        ],
+        "does": "Replies to customer questions as a support agent."
+      },
+      "architecture": [],
+      "stack": {
+        "ML": [
+          "PyTorch",
+          "Transformers",
+          "DialoGPT-large"
+        ],
+        "Data": [
+          "Python",
+          "pandas",
+          "CSV"
+        ],
+        "Notebook": [
+          "Jupyter"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": null,
+        "source": "https://github.com/FzArnob/Chatbot-Simba",
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53012612530_3747ce77e1.jpg",
+        "video": null
+      }
+    },
+    {
+      "slug": "cutetube",
+      "name": "CuteTube",
+      "group": "products",
+      "featured": true,
+      "order": 8,
+      "tagline": "Browse YouTube, Instagram, Facebook and TikTok without ads, and keep what you want.",
+      "kind": "Windows app",
+      "status": "Released",
+      "visibility": "public",
+      "period": {
+        "start": "2026-10",
+        "end": null
+      },
+      "role": "Solo: design, build, release",
+      "summary": "A Windows app that opens the real sites with ads and trackers blocked. A side panel changes with the page you're on, so saving a video, a playlist, a whole channel or someone's photos is one click. No accounts and no tracking.",
+      "story": {
+        "problem": "Ads and trackers everywhere, and saving a video or a whole channel means using sketchy sites.",
+        "people": "People who want to watch and keep what they like, privately.",
+        "approach": "Wrap the real sites in an app that blocks ads, and put the right download options next to whatever page you're on."
+      },
+      "features": [
+        "Browse YouTube, Instagram, Facebook and TikTok inside the app with ads and trackers blocked",
+        "A side panel that changes with the page you're on",
+        "YouTube videos and Shorts: any quality from 8K to 144p with size estimates, or audio only (MP3, M4A)",
+        "Playlists: all of it, or only the videos you tick",
+        "Channels: Videos, Shorts and Live saved into their own folders",
+        "Instagram, Facebook and TikTok: save the photos and videos of a post or profile",
+        "Select mode on any page; the selection is kept while you browse",
+        "Right-click any video: download video, download audio, or add to selection",
+        "Download queue with live progress, pause, resume, cancel and retry; it survives restarts",
+        "A Saved badge on anything already downloaded; bulk downloads skip them",
+        "Fetches ffmpeg and Deno on first run and updates its downloaders daily",
+        "Installs per user without admin rights; no accounts, analytics or tracking",
+        "Free and open source (GPL-2.0), built and released by GitHub Actions"
+      ],
+      "architecture": [
+        {
+          "part": "Window",
+          "detail": "WebView2 site panes layered over a React layout"
+        },
+        {
+          "part": "Ad blocking",
+          "detail": "Brave's adblock-rust engine plus page scripts"
+        },
+        {
+          "part": "Local API",
+          "detail": "REST and one WebSocket, token-protected, 127.0.0.1 only"
+        },
+        {
+          "part": "Downloads",
+          "detail": "yt-dlp and gallery-dl queue with an archive of saved IDs"
+        },
+        {
+          "part": "Release",
+          "detail": "PyInstaller, Inno Setup, GitHub Actions"
+        }
+      ],
+      "stack": {
+        "App": [
+          "Python",
+          "WebView2"
+        ],
+        "UI": [
+          "React",
+          "Vite",
+          "Tailwind v4",
+          "Zustand",
+          "Motion"
+        ],
+        "Downloads": [
+          "yt-dlp",
+          "gallery-dl",
+          "ffmpeg"
+        ],
+        "Ad blocking": [
+          "adblock-rust",
+          "EasyList",
+          "EasyPrivacy",
+          "uBlock filters"
+        ],
+        "Release": [
+          "PyInstaller",
+          "Inno Setup",
+          "GitHub Actions"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": "https://fzarnob.github.io/cutetube/",
+        "source": "https://github.com/FzArnob/cutetube",
+        "download": "https://github.com/FzArnob/cutetube/releases/latest",
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "cutemute",
+      "name": "CuteMute",
+      "group": "products",
+      "featured": false,
+      "order": 9,
+      "tagline": "One key to mute your microphone.",
+      "kind": "Windows app",
+      "status": "Released",
+      "visibility": "public",
+      "period": {
+        "start": "2026-08",
+        "end": null
+      },
+      "role": "Solo: design, build, release",
+      "summary": "One keypress mutes the microphone. While it's muted, a small badge sits in the corner on top of everything, so you're never muted or live by accident. It's a single 10 MB file built with nothing but Python's standard library and direct Windows calls.",
+      "story": {
+        "problem": "On calls you're never quite sure if you're muted, and reaching for the button takes a second too long.",
+        "people": "Anyone who spends the day in meetings or streams.",
+        "approach": "One key, one visible badge, and almost no footprint: no dependencies, no CPU when idle."
+      },
+      "features": [
+        "One key mutes the mic: Tab by default, or any key or combination",
+        "Pass the key through to other apps, or keep it for CuteMute alone",
+        "20 px badge in any corner, with size, margin and opacity settings; always on top and click-through",
+        "Mutes both default microphones, or every input device",
+        "Optional beep: low for muted, high for live",
+        "Settings save themselves and apply at once",
+        "Lives in the tray; can start with Windows",
+        "Adds itself to Start, Search and Win+R on first run",
+        "One 10 MB exe with no installer, plus a Microsoft Store package",
+        "Every release built on GitHub and signed with Sigstore"
+      ],
+      "architecture": [
+        {
+          "part": "Hotkey",
+          "detail": "A tiny low-level keyboard hook that only queues the toggle"
+        },
+        {
+          "part": "Audio",
+          "detail": "Core Audio COM called directly through ctypes"
+        },
+        {
+          "part": "Badge",
+          "detail": "Layered window with per-pixel alpha, DPI-aware"
+        },
+        {
+          "part": "Window",
+          "detail": "Hand-painted Tk canvas, built on demand and thrown away"
+        }
+      ],
+      "stack": {
+        "App": [
+          "Python (standard library only)",
+          "Win32 via ctypes",
+          "Core Audio COM",
+          "Tk"
+        ],
+        "Release": [
+          "PyInstaller",
+          "GitHub Actions",
+          "Sigstore",
+          "Microsoft Store"
+        ]
+      },
+      "results": [
+        {
+          "value": "~3 ms",
+          "label": "from keypress to muted"
+        },
+        {
+          "value": "0 ms",
+          "label": "CPU used over 15 seconds idle"
+        },
+        {
+          "value": "~25 MB",
+          "label": "memory"
+        }
+      ],
+      "links": {
+        "live": "https://fzarnob.github.io/cute-mute/",
+        "source": "https://github.com/FzArnob/cute-mute",
+        "download": "https://github.com/FzArnob/cute-mute/releases/latest",
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "tally",
+      "name": "Tally",
+      "group": "products",
+      "featured": false,
+      "order": 10,
+      "tagline": "Books for small shops and makers: stock, costs, and who owes what.",
+      "kind": "Web and mobile app",
+      "status": "In development",
+      "visibility": "public",
+      "period": {
+        "start": "2025-09",
+        "end": null
+      },
+      "role": "Solo: design, build",
+      "summary": "Tally keeps the books for small shops and makers: what's in stock, what each customer owes, what things cost to make, and how the business is doing. It started as a PHP web app, got a Flutter mobile version, and is now a React app with Google sign-in for several users and several books.",
+      "story": {
+        "problem": "Many small shops in Bangladesh still keep stock and credit in paper notebooks, and mistakes cost money.",
+        "people": "Shop owners and small makers who sell on credit and want it in Bangla.",
+        "approach": "Start with what a shopkeeper opens the app to see, then grow from a web app to mobile to a multi-user React app."
+      },
+      "features": [
+        "Several books per account, store or personal, each with its own time zone",
+        "Google sign-in for several users; theme and language saved to the account",
+        "Products with photos (with cropping), quantity types, stock in and sales, and full history",
+        "Stock value on every product, with low-stock alerts",
+        "Manufacturing: materials, operation costs and material stock roll-ups per product",
+        "Customers: balances, cash and item entries, partial payments, credit limits with warnings",
+        "Built-in calculator keypad for quick entries",
+        "Personal books: income and expense categories and transactions",
+        "Analytics by period, with charts and a money ring",
+        "History grouped by day; edit or delete any entry",
+        "Infinite scroll on every list",
+        "English and Bangla, with Bangla numerals and local currency and dates",
+        "Light and dark theme, with reduced-motion support"
+      ],
+      "architecture": [
+        {
+          "part": "v1",
+          "detail": "PHP API and MySQL with a plain JavaScript front end"
+        },
+        {
+          "part": "v2",
+          "detail": "Flutter app for Android and iOS on the same API"
+        },
+        {
+          "part": "v3",
+          "detail": "React and TypeScript rewrite, ~73 kB gzipped, with Google sign-in"
+        }
+      ],
+      "stack": {
+        "Web": [
+          "React 19",
+          "TypeScript",
+          "Vite",
+          "CSS Modules"
+        ],
+        "Mobile": [
+          "Flutter",
+          "Dart"
+        ],
+        "Backend": [
+          "PHP",
+          "MySQL"
+        ],
+        "Auth": [
+          "Google Sign-In"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": null,
+        "source": "https://github.com/FzArnob/tally",
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "ir-meeting-assistant",
+      "name": "IR Meeting Assistant",
+      "group": "client-work",
+      "featured": true,
+      "order": 11,
+      "tagline": "An AI platform that turns investor meetings into transcripts, sorted questions and minutes.",
+      "kind": "AI web platform",
+      "status": "Delivered (UAT)",
+      "visibility": "client",
+      "client": {
+        "name": "Confidential: a Japanese IT solutions company",
+        "via": "BJIT Group",
+        "url": null
+      },
+      "period": {
+        "start": "2026-06",
+        "end": "2026-07"
+      },
+      "role": "Full-stack developer (Python / FastAPI)",
+      "team": "3 developers on our side, working with the client's engineers",
+      "summary": "A platform that helps a company's investor relations team prepare for and record investor and board meetings. They upload the audio and documents; the system transcribes the meeting, splits it into questions and answers, sorts each investor question into categories, and writes the minutes. Around the AI sits a full business app: meetings, users, permissions, categories, files and a job queue.",
+      "story": {
+        "problem": "An investor relations team prepares for every investor and board meeting by guessing what will be asked, and afterwards someone has to turn hours of audio into minutes and sort every question by topic. It's slow, and the result depends on who does it.",
+        "people": "IR staff who run and record the meetings, managers who review the minutes, and admins who decide who can see which meetings.",
+        "approach": "Let AI do the heavy first drafts (transcripts, question sorting, minutes, expected Q&A) and keep people in charge of reviewing them. Every long step runs as a background job with live status, and every action is checked on the server, because these are confidential conversations."
+      },
+      "features": [
+        "Upload meeting audio and documents for each investor or board meeting",
+        "Transcription with Azure Speech",
+        "Transcript split into questions and answers",
+        "Investor questions sorted into two levels of configurable categories",
+        "Separate category sets for IR and for legal and shareholder questions",
+        "Meeting minutes generated as Word documents",
+        "Expected Q&A generated from PDF materials before a meeting",
+        "Analysis exported to Excel",
+        "Meeting list with participants and processing status",
+        "Users, roles and permissions that apply at once; file access by user group",
+        "Background job queue with live status; failed jobs can be run again",
+        "Several AI providers, with Azure OpenAI as a fallback"
+      ],
+      "contributions": [
+        {
+          "title": "SQLite to PostgreSQL",
+          "detail": "Moved every feature onto one shared PostgreSQL layer while splitting the app into nginx, app and database containers"
+        },
+        {
+          "title": "IR meeting module",
+          "detail": "Built the meeting list feature end to end (~2,600 lines): meetings, participants, question classification and minutes, with its screens"
+        },
+        {
+          "title": "Access control",
+          "detail": "Roles and permissions that apply at once, session checks and timeouts, file access by user group"
+        },
+        {
+          "title": "Category sets",
+          "detail": "Shared IR and legal / shareholder category sets with defaults, per-user active set, and domain checks on every operation"
+        },
+        {
+          "title": "Security",
+          "detail": "XSS protection and server-side validation across user management"
+        },
+        {
+          "title": "Reliable jobs",
+          "detail": "Jobs stuck after a restart are marked failed, so users can run them again"
+        },
+        {
+          "title": "Shared dialogs",
+          "detail": "One modal for errors, confirmations and success, replacing alerts on 6+ screens"
+        },
+        {
+          "title": "UAT fixes",
+          "detail": "Live status polling, tooltips, file names, upload checks and layout fixes from the client's testing"
+        }
+      ],
+      "ai": {
+        "models": [
+          "Azure Speech",
+          "Claude",
+          "Vertex AI",
+          "Azure OpenAI (fallback)"
+        ],
+        "does": "Transcribes meetings, classifies investor questions, writes minutes and drafts expected Q&A."
+      },
+      "architecture": [
+        {
+          "part": "Web",
+          "detail": "FastAPI with server-rendered Jinja2 pages"
+        },
+        {
+          "part": "AI",
+          "detail": "Azure Speech for transcripts; Claude, Vertex AI and Azure OpenAI for analysis and writing"
+        },
+        {
+          "part": "Documents",
+          "detail": "Word minutes, Excel exports, PDF reading"
+        },
+        {
+          "part": "Deploy",
+          "detail": "nginx, app and PostgreSQL in Docker Compose"
+        }
+      ],
+      "stack": {
+        "Backend": [
+          "Python",
+          "FastAPI",
+          "Uvicorn",
+          "SQLAlchemy",
+          "Jinja2"
+        ],
+        "AI": [
+          "Azure Speech",
+          "Claude",
+          "Vertex AI",
+          "Azure OpenAI"
+        ],
+        "Data": [
+          "PostgreSQL"
+        ],
+        "Documents": [
+          "python-docx",
+          "openpyxl",
+          "PyMuPDF",
+          "pandas"
+        ],
+        "Infra": [
+          "Docker Compose",
+          "nginx",
+          "GitLab"
+        ],
+        "Frontend": [
+          "HTML",
+          "CSS",
+          "JavaScript"
+        ]
+      },
+      "results": [
+        {
+          "value": "3-tier",
+          "label": "Docker deployment on PostgreSQL, from a single SQLite file"
+        },
+        {
+          "value": "~60",
+          "label": "commits from me, +7.1k / −2.6k lines"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "data-integration-platform",
+      "name": "Data Integration and Access Platform",
+      "group": "client-work",
+      "featured": true,
+      "order": 12,
+      "tagline": "A 270k-line PowerBuilder system rebuilt for the web, with every legacy rule kept.",
+      "kind": "Enterprise web app (legacy migration)",
+      "status": "Delivered",
+      "visibility": "client",
+      "client": {
+        "name": "Confidential: a large Japanese manufacturer",
+        "via": "BJIT Group",
+        "url": null
+      },
+      "period": {
+        "start": "2025-09",
+        "end": "2026-02"
+      },
+      "role": "Lead backend developer",
+      "team": "7 backend and 8 frontend engineers",
+      "summary": "A large manufacturer replaced a PowerBuilder desktop system of about 270k lines and 100+ windows with a web app. Half of it runs security and access for the whole company; the other half is a data-integration hub. The new system had to keep the old business rules, messages and Oracle stored procedures. I was the top backend contributor and wrote about 60% of the final backend.",
+      "story": {
+        "problem": "A 270k-line desktop system ran the company's access control and data feeds. It had to move to the web without changing a single rule people depended on.",
+        "people": "Administrators managing access for the whole company, and staff moving data between systems.",
+        "approach": "Keep the legacy rules where they live, in the original Oracle procedures; replace scattered checks with one permission framework; build shared pieces every screen reuses."
+      },
+      "features": [
+        "Login, passwords and screen lock",
+        "Users, terminals, screens, departments and special permissions",
+        "System initialisation",
+        "Table, item and column masters",
+        "A data-reference viewer for any table",
+        "Import counts and file layouts",
+        "Mail-notification settings"
+      ],
+      "contributions": [
+        {
+          "title": "Sign-in and security",
+          "detail": "Spring Security with JWT and refresh tokens; login checks the user's host and IP against terminal masters and logs every attempt"
+        },
+        {
+          "title": "Permission framework",
+          "detail": "A @RequirePermission annotation enforced by an AOP aspect, replacing checks scattered across controllers"
+        },
+        {
+          "title": "Legacy procedures",
+          "detail": "Login, password check and logout call the original Oracle procedures, so the rules match exactly"
+        },
+        {
+          "title": "Screens",
+          "detail": "Most of the security and data-integration screens, including one combined API for a multi-tab screen"
+        },
+        {
+          "title": "Data-reference engine",
+          "detail": "SQL built at runtime from table and column metadata, with safe sorting for repeated column names"
+        },
+        {
+          "title": "Shared frameworks",
+          "detail": "Japanese sort order (Oracle NLSSORT), grid search over ~20 grids, legacy message codes, optimistic locking"
+        },
+        {
+          "title": "Legacy config",
+          "detail": "A parser for the old INI configuration with legacy-style errors"
+        },
+        {
+          "title": "Speed fix",
+          "detail": "Streaming Excel export (100 rows in memory) and a 100k-row cap fixed slow views and empty downloads from UAT"
+        },
+        {
+          "title": "Security upkeep",
+          "detail": "Spring Boot upgrade and dependency fixes for reported CVEs"
+        }
+      ],
+      "architecture": [
+        {
+          "part": "API",
+          "detail": "Spring Boot 3.5, ~100 REST endpoints across 37 controllers"
+        },
+        {
+          "part": "Security",
+          "detail": "JWT, terminal checks, AOP permission aspect"
+        },
+        {
+          "part": "Data",
+          "detail": "Oracle with native SQL, stored procedures and Japanese collation"
+        },
+        {
+          "part": "Frontend",
+          "detail": "React 19 with Ant Design and Redux Toolkit"
+        }
+      ],
+      "stack": {
+        "Backend": [
+          "Java 21",
+          "Spring Boot 3.5",
+          "Spring Security",
+          "Spring AOP",
+          "Spring Data JPA",
+          "Hibernate",
+          "JdbcTemplate",
+          "Gradle"
+        ],
+        "Database": [
+          "Oracle"
+        ],
+        "Frontend": [
+          "React 19",
+          "TypeScript",
+          "Vite",
+          "Ant Design",
+          "Redux Toolkit"
+        ],
+        "Libraries": [
+          "jjwt",
+          "Apache POI",
+          "springdoc OpenAPI",
+          "Lombok"
+        ],
+        "Quality": [
+          "JUnit 5",
+          "Mockito",
+          "OSV-Scanner",
+          "ESLint",
+          "Prettier",
+          "Husky"
+        ]
+      },
+      "results": [
+        {
+          "value": "~60%",
+          "label": "of the final backend is my code (161 commits, ~40k lines)"
+        },
+        {
+          "value": "~100",
+          "label": "REST endpoints across 37 controllers"
+        },
+        {
+          "value": "546",
+          "label": "of the 1,000+ unit tests are in classes I wrote or maintain"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "patent-cost-system",
+      "name": "Patent Cost and Inventor Compensation System",
+      "group": "client-work",
+      "featured": true,
+      "order": 13,
+      "tagline": "A patent system moved from PowerBuilder to the web, behaving exactly like the old one.",
+      "kind": "Enterprise web app (legacy migration)",
+      "status": "In progress",
+      "visibility": "client",
+      "client": {
+        "name": "Confidential: a large Japanese manufacturer",
+        "via": "BJIT Group",
+        "url": null
+      },
+      "period": {
+        "start": "2026-09",
+        "end": null
+      },
+      "role": "Full-stack developer (Spring Boot + React)",
+      "team": "9 developers per repository",
+      "summary": "A large manufacturer is moving its PowerBuilder patent-management system (147 windows, about 280k lines) to the web. The rule is that the web app must behave exactly like the old one: the same numbers, sort order, messages, keys and focus. My job is closing every gap found in QA, with the legacy app as the reference, and proving each fix with measurements. Since joining I'm the top backend contributor by commits.",
+      "story": {
+        "problem": "Patent and finance staff trust the old app's numbers, sort order and keys. Any difference on the web looks like an error and stops their work.",
+        "people": "IP and finance staff who calculate inventor compensation and patent costs.",
+        "approach": "Treat the legacy app as the specification: measure how it really behaves with probes and comparison kits, then match it and prove the match with data."
+      },
+      "features": [
+        "Invoice import and payments",
+        "Patent surveys",
+        "Inventor compensation calculations and statements",
+        "Budget and actuals Excel imports",
+        "Lifecycle-cost entry for domestic and foreign filings",
+        "FTP and SFTP data exchange with other systems",
+        "Users, menu permissions and login history"
+      ],
+      "contributions": [
+        {
+          "title": "Chart axes",
+          "detail": "Rebuilt the legacy chart's axis scaling in TypeScript; 3,980 of 3,980 cases now match, where the old version missed 454"
+        },
+        {
+          "title": "Japanese sort order",
+          "detail": "Proved the legacy sort follows Windows ja-JP collation, audited 312 columns, built a shared Oracle NLSSORT utility and the same order in the browser"
+        },
+        {
+          "title": "Optimistic locking",
+          "detail": "Mapped the 23 screens the old app protects, found the real gaps, and built one shared utility that matches its rule"
+        },
+        {
+          "title": "Error row focus",
+          "detail": "When a save fails on a row, the cursor moves to that row, as in the old app"
+        },
+        {
+          "title": "Password-protected Excel",
+          "detail": "Asks for the password in the browser, decrypts on the server, shows the legacy message on a wrong one; 5 import screens"
+        },
+        {
+          "title": "Money display",
+          "detail": "Amounts keep decimals end to end and round to whole yen only on screen, with the legacy rules"
+        },
+        {
+          "title": "Excel macros",
+          "detail": "Pulled the VBA macros from the workbook the client really uses and re-implemented them"
+        },
+        {
+          "title": "Bulk CSV import",
+          "detail": "Legacy line splitting and UTF-16 support, checked line by line on a 10,265-line file"
+        },
+        {
+          "title": "Unicode lengths",
+          "detail": "Length checks count characters the way Oracle does, so emoji and rare kanji pass"
+        },
+        {
+          "title": "Launcher and login",
+          "detail": "AES-256 encrypted launch parameters with a server-side time window"
+        },
+        {
+          "title": "Grid behaviour",
+          "detail": "Split-pane grid with column move and resize, server paging, and the legacy keyboard behaviour"
+        },
+        {
+          "title": "Messages",
+          "detail": "Every module returns the legacy message codes; dialogs copy the legacy keys, focus and close behaviour"
+        },
+        {
+          "title": "Proving parity",
+          "detail": "Probe builds of the legacy app, Python kits that compare both apps' data and files, 410k to 800k-row load data, Playwright screenshot evidence"
+        }
+      ],
+      "architecture": [
+        {
+          "part": "API",
+          "detail": "Spring Boot 3.5 with JWT and JdbcTemplate on Oracle 19c"
+        },
+        {
+          "part": "Frontend",
+          "detail": "React 19, Ant Design, RTK Query, i18next"
+        },
+        {
+          "part": "Integration",
+          "detail": "Excel (including encrypted), CSV, FTP and SFTP"
+        },
+        {
+          "part": "Parity lab",
+          "detail": "Legacy probe builds, UI Automation, Frida instrumentation, Playwright evidence"
+        }
+      ],
+      "stack": {
+        "Backend": [
+          "Java 21",
+          "Spring Boot 3.5",
+          "Spring Security",
+          "JWT",
+          "JdbcTemplate",
+          "Gradle",
+          "Tomcat"
+        ],
+        "Database": [
+          "Oracle 19c"
+        ],
+        "Frontend": [
+          "React 19",
+          "TypeScript",
+          "Vite",
+          "Ant Design",
+          "Redux Toolkit",
+          "RTK Query",
+          "i18next",
+          "ExcelJS"
+        ],
+        "Integration": [
+          "Apache POI",
+          "Commons CSV",
+          "Commons Net",
+          "Apache SSHD",
+          "ICU4J"
+        ],
+        "Quality": [
+          "JUnit 5",
+          "Mockito",
+          "AssertJ",
+          "JaCoCo",
+          "OWASP Dependency-Check",
+          "CycloneDX",
+          "Gerrit"
+        ],
+        "Parity tooling": [
+          "Playwright (Python)",
+          "Windows UI Automation",
+          "Frida",
+          "PowerBuilder OrcaScript"
+        ]
+      },
+      "results": [
+        {
+          "value": "3,980 / 3,980",
+          "label": "chart-axis cases identical to the legacy app"
+        },
+        {
+          "value": "0",
+          "label": "sort differences over 6,084 real values"
+        },
+        {
+          "value": "92",
+          "label": "tickets resolved in about 10 weeks"
+        },
+        {
+          "value": "330+",
+          "label": "backend unit tests added"
+        }
+      ],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "pocketalk-ventana",
+      "name": "Pocketalk Ventana",
+      "group": "client-work",
+      "featured": false,
+      "order": 14,
+      "tagline": "The console companies use to manage their Pocketalk translators.",
+      "kind": "Enterprise web app",
+      "status": "Live",
+      "visibility": "client",
+      "client": {
+        "name": "Sourcenext (Japan)",
+        "via": "BJIT Group",
+        "url": "https://www.pocketalk.com/"
+      },
+      "period": {
+        "start": "2022-10",
+        "end": "2025-12"
+      },
+      "role": "Core backend engineer",
+      "summary": "Ventana lets a company see how its Pocketalk translators are used, organise them into groups, change their settings remotely and pull reports. I worked on its backend for Sourcenext, the Japanese company behind Pocketalk, from 2022 to the end of 2025.",
+      "story": {
+        "problem": "Companies with many Pocketalk translators had no way to see how they were used or change their settings without touching each device.",
+        "people": "IT administrators at companies using Pocketalk.",
+        "approach": "One console for devices, groups, remote settings and reports, with access rules admins can change at runtime."
+      },
+      "features": [
+        "Dashboard with device statistics",
+        "Device manager with each device's details and translation history",
+        "Groups: create groups and manage devices in bulk",
+        "Remote settings pushed to a whole group",
+        "Reports: times translated, languages from and to, log export",
+        "Individual and corporate profiles",
+        "Bell and email notifications",
+        "Role-based access per feature that admins change at runtime"
+      ],
+      "challenges": [
+        "Pub/Sub integration",
+        "Role-based security that changes at runtime"
+      ],
+      "architecture": [
+        {
+          "part": "API",
+          "detail": "Spring Boot with Spring Security, JWT and OAuth"
+        },
+        {
+          "part": "Data",
+          "detail": "Cloud SQL, BigQuery and Firestore on GCP"
+        },
+        {
+          "part": "Messaging",
+          "detail": "GCP Pub/Sub, AWS SQS and SES"
+        },
+        {
+          "part": "Run",
+          "detail": "Kubernetes"
+        }
+      ],
+      "stack": {
+        "Backend": [
+          "Java",
+          "Spring Boot",
+          "Spring Security",
+          "Spring AOP",
+          "JPA"
+        ],
+        "Auth": [
+          "JWT",
+          "OAuth",
+          "CSRF protection"
+        ],
+        "GCP": [
+          "Cloud SQL",
+          "BigQuery",
+          "Firestore",
+          "Pub/Sub"
+        ],
+        "AWS": [
+          "S3",
+          "SES",
+          "SQS"
+        ],
+        "Run": [
+          "Kubernetes"
+        ]
+      },
+      "method": "Scrum, two-week sprints",
+      "results": [],
+      "links": {
+        "live": "https://console.pocketalk.com/login",
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53020376333_2b5719fc2e.jpg",
+        "video": null
+      }
+    },
+    {
+      "slug": "tribel",
+      "name": "Tribel",
+      "group": "client-work",
+      "featured": false,
+      "order": 15,
+      "tagline": "A social network built to get good posts to the right people.",
+      "kind": "Social network",
+      "status": "Live",
+      "visibility": "client",
+      "client": {
+        "name": "Tribel",
+        "via": "Doodle Inc.",
+        "url": "https://www.tribel.com/"
+      },
+      "period": {
+        "start": "2021-09",
+        "end": "2022-02"
+      },
+      "role": "Full stack engineer",
+      "summary": "Tribel ranks posts by how good they are rather than who posted them. Over six months I built its feeds, search, profiles, groups and connections, and helped move the backend to a serverless setup on AWS.",
+      "story": {
+        "problem": "On most social networks, good posts get buried under whoever has the most followers.",
+        "people": "People who want their posts to reach the right audience on merit.",
+        "approach": "Separate feeds for friends, following, breaking and trending, on a serverless backend that scales with traffic."
+      },
+      "features": [
+        "Four feeds: Friends, Following, Breaking and Trending",
+        "Search within each feed category",
+        "Profile wall: create, edit, delete, like and comment on posts",
+        "Groups: create, delete, add, remove and block members",
+        "Connections: add friends, follow, block",
+        "Sign-in and account security"
+      ],
+      "contributions": [
+        {
+          "title": "Feeds",
+          "detail": "The four-category feed system"
+        },
+        {
+          "title": "Search",
+          "detail": "Category-wise search across posts"
+        },
+        {
+          "title": "Profiles",
+          "detail": "Wall posts with full create, edit, delete, like and comment"
+        },
+        {
+          "title": "Groups and connections",
+          "detail": "Group management and friend, follow and block relationships"
+        },
+        {
+          "title": "Security",
+          "detail": "AWS Cognito sign-in"
+        },
+        {
+          "title": "Serverless backend",
+          "detail": "Lambda functions and DynamoDB tables with secondary indexes behind AppSync GraphQL"
+        }
+      ],
+      "challenges": [
+        "Scaling the feeds",
+        "Designing DynamoDB secondary indexes properly"
+      ],
+      "architecture": [
+        {
+          "part": "Front end",
+          "detail": "React and Redux"
+        },
+        {
+          "part": "API",
+          "detail": "GraphQL on AWS AppSync, real-time sync"
+        },
+        {
+          "part": "Backend",
+          "detail": "Node.js on AWS Lambda with DynamoDB"
+        }
+      ],
+      "stack": {
+        "Frontend": [
+          "React",
+          "Redux",
+          "CSS"
+        ],
+        "API": [
+          "GraphQL",
+          "AWS AppSync"
+        ],
+        "Backend": [
+          "Node.js",
+          "AWS Lambda"
+        ],
+        "Data": [
+          "DynamoDB"
+        ],
+        "Auth and storage": [
+          "Cognito",
+          "S3"
+        ]
+      },
+      "method": "Agile",
+      "results": [],
+      "links": {
+        "live": "https://www.tribel.com/",
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53020285535_915ef0dc8d.jpg",
+        "video": null
+      }
+    },
+    {
+      "slug": "clothelo",
+      "name": "Clothelo",
+      "group": "client-work",
+      "featured": false,
+      "order": 16,
+      "tagline": "A clothing store with virtual try-on: see it on you before you buy.",
+      "kind": "E-commerce platform",
+      "status": "Live",
+      "visibility": "client",
+      "client": {
+        "name": "Clothelo",
+        "via": null,
+        "url": null
+      },
+      "period": {
+        "start": "2024-08",
+        "end": "2025-09"
+      },
+      "role": "Developer",
+      "summary": "Clothelo is an online clothing store built to feel like a good shop in person. Shoppers browse by category, filter by size, colour and price, and see each piece on themselves with virtual try-on before they buy. Behind the storefront is everything a fashion brand needs to run day to day: stock for every size and colour, orders, payments, delivery and returns.",
+      "story": {
+        "problem": "Buying clothes online means guessing the fit and the look, and every return costs the shop.",
+        "people": "Shoppers who want to be sure before they buy, and the staff who run the store.",
+        "approach": "Show the clothes on the shopper with virtual try-on, suggest sizes, and give the shop one place to run stock, orders and returns."
+      },
+      "features": [
+        "Virtual try-on: upload a photo and see the outfit on you, fitted to your pose",
+        "Size suggestions from your measurements and past orders",
+        "Search and filters by category, size, colour, fabric and price",
+        "Product pages with zoom, colour swatches, size charts and video",
+        "Complete-the-look and similar-item suggestions",
+        "Wishlist, cart and quick checkout with cash on delivery, cards and mobile wallets",
+        "Stock tracked per size and colour, with low-stock alerts",
+        "Order tracking, returns and exchanges",
+        "Admin panel for products, orders, discounts and sales reports"
+      ],
+      "ai": {
+        "models": [
+          "Virtual try-on model",
+          "Recommendations"
+        ],
+        "does": "Dresses the shopper's photo in the chosen piece, suggests a size, and recommends pieces that go together."
+      },
+      "architecture": [
+        {
+          "part": "Storefront",
+          "detail": "Fast, mobile-first shop: catalogue, search, filters, product pages"
+        },
+        {
+          "part": "Try-on",
+          "detail": "An image model fits the garment to the shopper's photo and pose"
+        },
+        {
+          "part": "Catalogue",
+          "detail": "Products with variants per size and colour, and stock for each"
+        },
+        {
+          "part": "Orders",
+          "detail": "Cart, checkout, payments, delivery tracking, returns"
+        },
+        {
+          "part": "Admin",
+          "detail": "Products, orders, discounts and reports in one panel"
+        }
+      ],
+      "stack": {
+        "Frontend": [
+          "HTML",
+          "CSS",
+          "JavaScript"
+        ],
+        "AI": [
+          "Virtual try-on model"
+        ]
+      },
+      "results": [],
+      "links": {
+        "live": null,
+        "source": null,
+        "download": null,
+        "video": null
+      },
+      "media": {
+        "cover": null,
+        "video": null
+      }
+    },
+    {
+      "slug": "covidease",
+      "name": "CovidEase",
+      "group": "archive",
+      "year": 2021,
+      "period": {
+        "start": "2021-06",
+        "end": "2021-08"
+      },
+      "tagline": "COVID-19 services in Bangladesh, in one app.",
+      "kind": "Android app",
+      "status": "Released",
+      "visibility": "public",
+      "role": "Team leader",
+      "summary": "Built for the ICT Innovation Fest. CovidEase pulled data from government and private health services so people could find tests, beds and help near them.",
+      "features": [
+        "Map of medical services with filters: COVID units, test centres, lockdown areas",
+        "Emergency contacts in one place",
+        "Charts of the national disease situation",
+        "Latest news",
+        "Real-time updates"
+      ],
+      "stack": {
+        "Android": [
+          "Java",
+          "Kodular"
+        ],
+        "Data": [
+          "PHP scraping",
+          "Firebase Realtime Database"
+        ],
+        "Maps": [
+          "Google Maps API"
+        ],
+        "UI": [
+          "HTML",
+          "CSS",
+          "JavaScript"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/Covidease",
+        "download": "https://github.com/FzArnob/Covidease/blob/main/release/CovidEaseV1_2107.apk"
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53012710548_c1b97d9f48.jpg"
+      }
+    },
+    {
+      "slug": "c-academy-tms",
+      "name": "C Academy TMS",
+      "group": "archive",
+      "year": 2023,
+      "period": {
+        "start": "2023-10",
+        "end": "2023-10"
+      },
+      "tagline": "Training management for a large company's recruits.",
+      "kind": "Web app",
+      "status": "Open source",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "A system that runs a corporate training programme from application to evaluation. 'C Academy' is a sample company name.",
+      "features": [
+        "Trainee applications and selection",
+        "Users and personal profiles",
+        "Courses and batches",
+        "Assignments and performance evaluation",
+        "Past and upcoming training records"
+      ],
+      "stack": {
+        "Backend": [
+          "Spring Boot",
+          "Spring Security",
+          "JWT",
+          "JPA",
+          "Hibernate",
+          "Lombok",
+          "AOP"
+        ],
+        "Frontend": [
+          "React",
+          "Redux",
+          "React Router",
+          "Axios"
+        ],
+        "Testing": [
+          "Selenium"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/Training-Management-System"
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53324609719_205bc13f8b_w.jpg"
+      }
+    },
+    {
+      "slug": "examiner",
+      "name": "Examiner",
+      "group": "archive",
+      "year": 2020,
+      "period": {
+        "start": "2020-09",
+        "end": "2020-12"
+      },
+      "tagline": "Real-time MCQ exams with anti-cheating.",
+      "kind": "Web app",
+      "status": "Open source",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "An exam site for schools where students sit timed MCQ exams and teachers run them.",
+      "features": [
+        "Student accounts with score history",
+        "One submission per exam",
+        "Automatic submission when time runs out",
+        "Live scores",
+        "Every attempt at every question recorded",
+        "Admins schedule exams and see each student's score",
+        "Teachers upload questions from a photo",
+        "Works on phones and desktops"
+      ],
+      "stack": {
+        "Backend": [
+          "PHP",
+          "MySQL"
+        ],
+        "Frontend": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "jQuery"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/Examiner"
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53012612545_7553f6762f.jpg"
+      }
+    },
+    {
+      "slug": "space-ninja",
+      "name": "Space Ninja",
+      "group": "archive",
+      "year": 2022,
+      "period": {
+        "start": "2022-03",
+        "end": null
+      },
+      "tagline": "A 2D arcade game in the browser.",
+      "kind": "Web game",
+      "status": "Playable",
+      "visibility": "public",
+      "role": "Developer and artist",
+      "summary": "A simple arcade game I drew and built, easy for kids and adults to pick up.",
+      "features": [
+        "Arcade play in the browser",
+        "Hand-drawn SVG art",
+        "Multiplayer mode planned"
+      ],
+      "stack": {
+        "Game": [
+          "JavaScript",
+          "jQuery",
+          "SVG"
+        ],
+        "Art": [
+          "Illustrator"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/SpaceNinja"
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53012233046_5d91731867.jpg"
+      }
+    },
+    {
+      "slug": "qr-queen",
+      "name": "QR Queen",
+      "group": "archive",
+      "year": 2020,
+      "period": {
+        "start": "2020-06",
+        "end": "2021-03"
+      },
+      "tagline": "Scan, make and keep QR codes.",
+      "kind": "Android app",
+      "status": "Released",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "A QR app that remembers everything you scan and makes codes your way.",
+      "features": [
+        "Scan history kept automatically",
+        "Save QR images to the phone",
+        "Codes in your own colours and sizes",
+        "Encrypted QR codes",
+        "Barcodes turned into QR codes",
+        "Share any code",
+        "Server backup",
+        "No ads"
+      ],
+      "stack": {
+        "Android": [
+          "Java"
+        ],
+        "UI": [
+          "HTML",
+          "CSS",
+          "JavaScript"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/QRQueen",
+        "download": "https://github.com/FzArnob/QRQueen/blob/main/release/com.fzs.lab.qr.queen.apk"
+      },
+      "media": {
+        "cover": "https://live.staticflickr.com/65535/53012396049_ce14507917.jpg"
+      }
+    },
+    {
+      "slug": "evento",
+      "name": "Evento",
+      "group": "archive",
+      "year": 2025,
+      "period": {
+        "start": "2025-07",
+        "end": "2025-07"
+      },
+      "tagline": "Events, participants and reports in a desktop app.",
+      "kind": "Desktop app",
+      "status": "Built",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "A desktop event manager for admins and regular users.",
+      "features": [
+        "Login with admin and user roles",
+        "Dashboard: total events, upcoming events, participants",
+        "Events: create, edit, delete, search, export to CSV",
+        "Participants: register for events, search, export to CSV",
+        "Reports",
+        "Input checks and SQL-injection-safe queries"
+      ],
+      "stack": {
+        "App": [
+          "Java 17",
+          "JavaFX 19",
+          "FXML",
+          "CSS"
+        ],
+        "Data": [
+          "MySQL",
+          "JDBC"
+        ],
+        "Build": [
+          "Maven"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/evento"
+      },
+      "media": {}
+    },
+    {
+      "slug": "cors-proxy",
+      "name": "CORS proxy server",
+      "group": "archive",
+      "year": 2022,
+      "period": {
+        "start": "2022-01",
+        "end": "2022-01"
+      },
+      "tagline": "A small proxy for pulling public data into the browser.",
+      "kind": "Node.js service",
+      "status": "Live",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "An Express proxy that lets front-end apps read public sources they otherwise couldn't.",
+      "features": [
+        "Fetches public pages and APIs for browser apps",
+        "Used to collect public data, such as music details from YouTube"
+      ],
+      "stack": {
+        "Server": [
+          "Node.js",
+          "Express"
+        ],
+        "Hosting": [
+          "Vercel"
+        ]
+      },
+      "links": {
+        "live": "https://cors-server-wheat.vercel.app",
+        "source": "https://github.com/FzArnob/Cors-Proxy-Server---Node-Js"
+      },
+      "media": {}
+    },
+    {
+      "slug": "n-queen-ga",
+      "name": "N-Queen solver",
+      "group": "archive",
+      "year": 2024,
+      "period": {
+        "start": "2024-01",
+        "end": "2024-01"
+      },
+      "tagline": "The N-Queen puzzle solved with a genetic algorithm.",
+      "kind": "Python script",
+      "status": "Done",
+      "visibility": "public",
+      "role": "Developer",
+      "summary": "Places N queens on an N×N board so none can attack another, by evolving a population of boards.",
+      "features": [
+        "Any board size",
+        "Random population evolved by fitness",
+        "Progress bar over the generations",
+        "Prints the solved board"
+      ],
+      "stack": {
+        "Code": [
+          "Python"
+        ]
+      },
+      "links": {
+        "source": "https://github.com/FzArnob/n-queen-solver-GA"
+      },
+      "media": {}
+    }
+  ],
+  "career": [
+    {
+      "org": "BJIT Group",
+      "url": "https://bjitgroup.com/",
+      "title": "Senior Software Engineer",
+      "type": "Full-time",
+      "period": {
+        "start": "2022-04",
+        "end": null
+      },
+      "line": "Solutions for Japanese companies: an AI platform, legacy migrations and device management.",
+      "points": [
+        "Built an AI meeting assistant for an investor relations team: transcripts, question sorting and minutes with Claude and Azure",
+        "Lead backend developer on a 270k-line PowerBuilder to web migration; wrote about 60% of the backend",
+        "Make a patent system behave exactly like its legacy app, and prove it with measurements",
+        "Backend engineer on Pocketalk Ventana for Sourcenext, 2022 to December 2025"
+      ],
+      "projects": [
+        "ir-meeting-assistant",
+        "data-integration-platform",
+        "patent-cost-system",
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "org": "Independent",
+      "url": null,
+      "title": "AI products and tools",
+      "type": "Own work",
+      "period": {
+        "start": "2025-05",
+        "end": null
+      },
+      "line": "Living tools, models and apps I design and build on my own.",
+      "points": [
+        "Three AI video and art studios in daily use",
+        "SyncBot, my portfolio assistant, live on free tiers",
+        "CuteTube and CuteMute released for Windows"
+      ],
+      "projects": [
+        "3d-explainer-studio",
+        "golpo-studio",
+        "ai-ink-studio",
+        "syncbot",
+        "adit",
+        "cutetube",
+        "cutemute"
+      ]
+    },
+    {
+      "org": "Doodle Inc.",
+      "url": "https://www.thedoodleinc.com/",
+      "title": "Full Stack Engineer (MERN)",
+      "type": "Full-time",
+      "period": {
+        "start": "2021-09",
+        "end": "2022-02"
+      },
+      "line": "Built feeds and search for Tribel, and moved its backend to serverless.",
+      "points": [
+        "Features for Tribel's four feeds and search",
+        "Backend moved to AWS Lambda, AppSync and DynamoDB"
+      ],
+      "projects": [
+        "tribel"
+      ]
+    },
+    {
+      "org": "Forecast",
+      "url": "https://www.facebook.com/forecast.org/",
+      "title": "Lecturer, Mathematics and Physics",
+      "type": "Part-time",
+      "period": {
+        "start": "2018-04",
+        "end": "2021-03"
+      },
+      "line": "Taught higher mathematics and coordinated physics.",
+      "points": [],
+      "projects": []
+    }
+  ],
+  "education": [
+    {
+      "school": "BRAC University",
+      "url": "https://www.bracu.ac.bd/",
+      "degree": "MBA",
+      "field": "Operations Management",
+      "period": {
+        "start": "2022",
+        "end": "2024"
+      },
+      "note": null
+    },
+    {
+      "school": "BRAC University",
+      "url": "https://www.bracu.ac.bd/",
+      "degree": "BSc in Computer Science and Engineering",
+      "field": "Computer Science",
+      "period": {
+        "start": "2017-01",
+        "end": "2022-01"
+      },
+      "note": "Senior Executive, BRAC University Community Service Club"
+    },
+    {
+      "school": "Dhaka College",
+      "url": "https://dhakacollege.edu.bd/",
+      "degree": "HSC, Science",
+      "field": "Science",
+      "period": {
+        "start": "2015-01",
+        "end": "2016-12"
+      },
+      "note": "General Secretary, Dhaka College Science Club"
+    },
+    {
+      "school": "Ideal School and College",
+      "url": "https://iscm.edu.bd/",
+      "degree": "SSC, Science",
+      "field": "Science",
+      "period": {
+        "start": "2009-01",
+        "end": "2014-12"
+      },
+      "note": "Government scholarship, JSC 2011"
+    }
+  ],
+  "research": [
+    {
+      "title": "Execution of Coordinate Based Classifier System to Predict Specific Criminal Behavior using Regional Multi Person Pose Estimator",
+      "kind": "Undergraduate thesis",
+      "where": "BRAC University",
+      "year": 2021,
+      "supervisor": "Dr. Md. Khalilur Rhaman",
+      "line": "Find each person's pose in a frame, turn the joints into coordinates, and classify behaviour from them.",
+      "links": {
+        "paper": null,
+        "source": "https://github.com/FzArnob/Pose-Estimation-with-YOLOv3-Model"
+      }
+    }
+  ],
+  "certifications": [
+    {
+      "name": "SQL (Advanced)",
+      "issuer": "HackerRank",
+      "date": "2023-08",
+      "url": "https://www.hackerrank.com/certificates/46b43016daff"
+    },
+    {
+      "name": "Java with Selenium",
+      "issuer": "TestDome",
+      "date": "2022-02",
+      "url": "https://www.testdome.com/certificates/550c055c41aa429a88d9ea52f93f2228"
+    },
+    {
+      "name": "IELTS, band 7.0",
+      "issuer": "British Council",
+      "date": "2022-02",
+      "url": null
+    },
+    {
+      "name": "JavaScript (Intermediate)",
+      "issuer": "HackerRank",
+      "date": "2022-02",
+      "url": "https://www.hackerrank.com/certificates/ed1793e0e97a"
+    },
+    {
+      "name": "Python (Basic)",
+      "issuer": "HackerRank",
+      "date": "2021-12",
+      "url": "https://www.hackerrank.com/certificates/3859fe77dc98"
+    },
+    {
+      "name": "CSS",
+      "issuer": "HackerRank",
+      "date": "2021-07",
+      "url": "https://www.hackerrank.com/certificates/62b3d263cda5"
+    }
+  ],
+  "problem_solving": {
+    "line": "I keep my edge on competitive programming sites. Solutions are on GitHub.",
+    "profiles": [
+      {
+        "site": "LeetCode",
+        "url": "https://leetcode.com/u/farhanzamanarnob/"
+      },
+      {
+        "site": "Codeforces",
+        "url": "https://codeforces.com/profile/farhanzamanarnob"
+      },
+      {
+        "site": "Beecrowd",
+        "url": "https://www.beecrowd.com.br/judge/en/profile/151481"
+      }
+    ],
+    "source": "https://github.com/FzArnob/problem_solving"
+  },
+  "activities": [
+    {
+      "year": 2019,
+      "text": "Senior Executive at BRAC University Community Service Club; ran 3 campaigns (2018 to 2019)"
+    },
+    {
+      "year": 2018,
+      "text": "Volunteered at the International Nutrition Olympiad, Dhaka"
+    },
+    {
+      "year": 2017,
+      "text": "Three-month training in animated film making"
+    },
+    {
+      "year": 2015,
+      "text": "Directed the National Science Fair as General Secretary of Dhaka College Science Club"
+    },
+    {
+      "year": 2011,
+      "text": "Government scholarship, Junior School Certificate exam"
+    }
+  ],
+  "toolbox": [
+    {
+      "name": "Claude (Code and API)",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "3d-explainer-studio",
+        "golpo-studio",
+        "ai-ink-studio",
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "Agents and JSON-schema output",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "ai-ink-studio",
+        "silicon-agent",
+        "golpo-studio"
+      ]
+    },
+    {
+      "name": "Fine-tuning (Transformers)",
+      "group": "AI",
+      "since": 2021,
+      "used_in": [
+        "simba-csa"
+      ]
+    },
+    {
+      "name": "PyTorch",
+      "group": "AI",
+      "since": 2021,
+      "used_in": [
+        "simba-csa",
+        "golpo-studio",
+        "ai-ink-studio",
+        "adit"
+      ]
+    },
+    {
+      "name": "Voice cloning and TTS",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "golpo-studio",
+        "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "Image generation (local)",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "ai-ink-studio"
+      ]
+    },
+    {
+      "name": "Computer vision",
+      "group": "AI",
+      "since": 2021,
+      "used_in": [
+        "adit"
+      ]
+    },
+    {
+      "name": "Gemini, Groq, OpenRouter",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "syncbot"
+      ]
+    },
+    {
+      "name": "WebLLM",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "syncbot"
+      ]
+    },
+    {
+      "name": "Speech-to-text and LLM pipelines",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant",
+        "golpo-studio"
+      ]
+    },
+    {
+      "name": "Azure Speech and Azure OpenAI",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "Vertex AI",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "Local LLMs (Gemma, Qwen)",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "silicon-agent"
+      ]
+    },
+    {
+      "name": "ONNX Runtime",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "adit"
+      ]
+    },
+    {
+      "name": "Three.js",
+      "group": "3D and media",
+      "since": 2026,
+      "used_in": [
+        "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "Blender and MakeHuman",
+      "group": "3D and media",
+      "since": 2026,
+      "used_in": [
+        "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "group": "3D and media",
+      "since": 2025,
+      "used_in": [
+        "adit",
+        "golpo-studio",
+        "ai-ink-studio",
+        "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "Playwright",
+      "group": "3D and media",
+      "since": 2026,
+      "used_in": [
+        "ai-ink-studio",
+        "golpo-studio",
+        "patent-cost-system",
+        "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "Java",
+      "group": "Backend",
+      "since": 2017,
+      "used_in": [
+        "pocketalk-ventana",
+        "c-academy-tms",
+        "covidease",
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "Spring Boot",
+      "group": "Backend",
+      "since": 2022,
+      "used_in": [
+        "pocketalk-ventana",
+        "c-academy-tms",
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "Python",
+      "group": "Backend",
+      "since": 2020,
+      "used_in": [
+        "golpo-studio",
+        "ai-ink-studio",
+        "cutetube",
+        "adit",
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "FastAPI",
+      "group": "Backend",
+      "since": 2026,
+      "used_in": [
+        "ai-ink-studio",
+        "silicon-agent",
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "Node.js",
+      "group": "Backend",
+      "since": 2021,
+      "used_in": [
+        "tribel",
+        "cors-proxy"
+      ]
+    },
+    {
+      "name": "PHP",
+      "group": "Backend",
+      "since": 2019,
+      "used_in": [
+        "examiner",
+        "tally",
+        "covidease"
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "group": "Backend",
+      "since": 2021,
+      "used_in": [
+        "tribel"
+      ]
+    },
+    {
+      "name": "Spring Security and AOP",
+      "group": "Backend",
+      "since": 2022,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system",
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "group": "Apps",
+      "since": 2023,
+      "used_in": [
+        "syncbot",
+        "data-integration-platform",
+        "patent-cost-system",
+        "tally"
+      ]
+    },
+    {
+      "name": "React",
+      "group": "Apps",
+      "since": 2021,
+      "used_in": [
+        "tribel",
+        "cutetube",
+        "syncbot",
+        "data-integration-platform",
+        "patent-cost-system",
+        "tally"
+      ]
+    },
+    {
+      "name": "Electron",
+      "group": "Apps",
+      "since": 2025,
+      "used_in": [
+        "ai-ink-studio",
+        "adit",
+        "silicon-agent"
+      ]
+    },
+    {
+      "name": "Flutter",
+      "group": "Apps",
+      "since": 2026,
+      "used_in": [
+        "tally"
+      ]
+    },
+    {
+      "name": "JavaFX",
+      "group": "Apps",
+      "since": 2025,
+      "used_in": [
+        "evento"
+      ]
+    },
+    {
+      "name": "Android (Java)",
+      "group": "Apps",
+      "since": 2020,
+      "used_in": [
+        "covidease",
+        "qr-queen"
+      ]
+    },
+    {
+      "name": "Ant Design and Redux Toolkit",
+      "group": "Apps",
+      "since": 2025,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "GCP",
+      "group": "Cloud and data",
+      "since": 2022,
+      "used_in": [
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "name": "AWS",
+      "group": "Cloud and data",
+      "since": 2021,
+      "used_in": [
+        "tribel",
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "name": "Cloudflare Workers",
+      "group": "Cloud and data",
+      "since": 2025,
+      "used_in": [
+        "syncbot"
+      ]
+    },
+    {
+      "name": "Kubernetes",
+      "group": "Cloud and data",
+      "since": 2022,
+      "used_in": [
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "name": "Docker",
+      "group": "Cloud and data",
+      "since": 2023,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "MySQL",
+      "group": "Cloud and data",
+      "since": 2019,
+      "used_in": [
+        "pocketalk-ventana",
+        "examiner",
+        "tally"
+      ]
+    },
+    {
+      "name": "SQLite",
+      "group": "Cloud and data",
+      "since": 2025,
+      "used_in": [
+        "adit",
+        "silicon-agent"
+      ]
+    },
+    {
+      "name": "GitHub Actions",
+      "group": "Cloud and data",
+      "since": 2026,
+      "used_in": [
+        "cutetube",
+        "cutemute"
+      ]
+    },
+    {
+      "name": "Oracle",
+      "group": "Cloud and data",
+      "since": 2025,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "PostgreSQL",
+      "group": "Cloud and data",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "nginx",
+      "group": "Cloud and data",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "JUnit and Mockito",
+      "group": "Quality",
+      "since": 2022,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "Behaviour-parity testing",
+      "group": "Quality",
+      "since": 2025,
+      "used_in": [
+        "patent-cost-system",
+        "data-integration-platform"
+      ]
+    },
+    {
+      "name": "Security scanning (OWASP, OSV)",
+      "group": "Quality",
+      "since": 2025,
+      "used_in": [
+        "patent-cost-system",
+        "data-integration-platform"
+      ]
+    },
+    {
+      "name": "Photoshop",
+      "group": "Design",
+      "since": 2014,
+      "used_in": []
+    },
+    {
+      "name": "Illustrator",
+      "group": "Design",
+      "since": 2016,
+      "used_in": [
+        "space-ninja"
+      ]
+    }
+  ],
+  "art": {
+    "line": "I draw, paint and take photos. Some of it is here.",
+    "items": [
+      {
+        "title": "Sunset between the hills",
+        "medium": "Digital art",
+        "image": "https://live.staticflickr.com/65535/53008240645_415d39e51a_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008240645_9158c57f5a_w.jpg"
+      },
+      {
+        "title": "Bodhu",
+        "medium": "Oil paint",
+        "image": "https://live.staticflickr.com/65535/53008298725_e566d5d2bd_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008298725_55f592dc2b_w.jpg"
+      },
+      {
+        "title": "Reflection",
+        "medium": "Photography",
+        "image": "https://live.staticflickr.com/65535/53007845157_4f9c0e5b07_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53007845157_087c478dfe_w.jpg"
+      },
+      {
+        "title": "Kumira Beach",
+        "medium": "Photography",
+        "image": "https://live.staticflickr.com/65535/53008602744_b8fc8345d2_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008602744_2dd7d72b84_w.jpg"
+      },
+      {
+        "title": "Oh deer",
+        "medium": "Digital art",
+        "image": "https://live.staticflickr.com/65535/53007855741_a3824f5385_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53007855741_9a20ae7d07_c.jpg"
+      },
+      {
+        "title": "Women's Day",
+        "medium": "Poster",
+        "image": "https://live.staticflickr.com/65535/53007855606_7531027907_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53007855606_2a5fba0a92_w.jpg"
+      },
+      {
+        "title": "BTF Blood Camp",
+        "medium": "Poster",
+        "image": "https://live.staticflickr.com/65535/53008240370_039e88e8d0_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008240370_22496355a5_w.jpg"
+      },
+      {
+        "title": "Vegeta",
+        "medium": "Charcoal",
+        "image": "https://live.staticflickr.com/65535/53008024124_7531027907_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008024124_da44254ede.jpg"
+      },
+      {
+        "title": "Go Green",
+        "medium": "Poster",
+        "image": "https://live.staticflickr.com/65535/53008240395_18c302b598_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008240395_6467dbd81a_z.jpg"
+      },
+      {
+        "title": "Like a Beginning",
+        "medium": "Oil paint",
+        "image": "https://live.staticflickr.com/65535/53007262607_ecc6d77e77_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53007262607_0d46100c32_w.jpg"
+      },
+      {
+        "title": "Bottom Line",
+        "medium": "Photography",
+        "image": "https://live.staticflickr.com/65535/53008414076_7bbb6a96f7_o.jpg",
+        "thumb": "https://live.staticflickr.com/65535/53008414076_6fbbfa1b05_z.jpg"
+      }
+    ]
+  },
+  "gaming": {
+    "channel": "Run Fz Run",
+    "handle": "runfzrun",
+    "url": "https://www.youtube.com/@runfzrun",
+    "line": "I play Valorant and post the moments worth keeping. Adit cuts most of them.",
+    "videos_file": "data/gaming_videos.json",
+    "stats": {
+      "videos": 83,
+      "views": 605259,
+      "as_of": "2025-07"
+    }
+  },
+  "ideas": [],
+  "testimonials": [],
+  "contact": {
+    "headline": "Have an idea? Let's build it.",
+    "line": "Tell me what you want to make. I usually reply within a day.",
+    "email": "farhanzamanarnob@gmail.com",
+    "phone": "+880 1521-581368",
+    "whatsapp": "https://wa.me/8801521581368",
+    "references": "Available on request."
+  },
+  "syncbot": {
+    "suggestions": [
+      "How does Farhan approach a new project?",
+      "Tell me about the IR meeting assistant",
+      "What is a living tool?",
+      "Is Farhan open to new work?"
+    ]
+  }
+}

@@ -1,0 +1,669 @@
+/**
+ * SyncBot, the site's own agent. Closed, it is a mark in the bottom-right
+ * corner; open, a chat panel; expanded, a full-screen chat with the visitor's
+ * past conversations down the side. The whole conversation is sent with every
+ * question, so switching model mid-chat keeps the thread.
+ */
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLocation } from 'react-router-dom';
+import {
+  askCloud,
+  cloudConfigured,
+  CloudUnavailableError,
+  DailyLimitError,
+  fetchLimits,
+  QuotaError,
+  type Limits,
+  type LimitRow,
+} from '../../lib/syncbot/cloud';
+import type { ChatTurn } from '../../lib/syncbot/prompt';
+import { detectVoiceSupport, startListening, type ListenSession } from '../../lib/syncbot/voice';
+import { usePortfolio } from '../data/portfolio';
+import { lockScroll } from '../motion/motion';
+import { stage } from '../stage/director';
+import { track } from '../track';
+import { BotMark, Icon } from '../ui/Icons';
+import { RichText } from './RichText';
+import {
+  addMessage,
+  deleteChat,
+  ensureChat,
+  getChat,
+  newChat,
+  selectChat,
+  setMode,
+  setModel,
+  setWeb,
+  takePendingAsk,
+  truncateFrom,
+  uid,
+  updateMessage,
+  useAgent,
+  type Chat,
+  type Message,
+} from './store';
+
+const ACTIVITY: Record<string, string> = {
+  connecting: 'Connecting',
+  searching: 'Searching the web',
+  thinking: 'Thinking',
+  'running code': 'Running code',
+  writing: 'Writing',
+};
+
+function history(chat: Chat | null): ChatTurn[] {
+  if (!chat) return [];
+  return chat.messages
+    .filter((m) => !m.pending && !m.error && m.text.trim())
+    .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }) as ChatTurn)
+    .slice(-16);
+}
+
+function errorText(error: unknown, first: string): string {
+  if (error instanceof DailyLimitError) return error.message;
+  if (error instanceof QuotaError) return 'All three of my models have used today\'s answers. They reset at midnight UTC: please come back then.';
+  if (error instanceof CloudUnavailableError) return `I can't reach my server right now (${error.message}). Please try again in a moment.`;
+  if (error instanceof Error && /in a row/.test(error.message)) return 'That was a lot of questions in a row. Give me a minute, then ask again.';
+  return `Something went wrong while answering. Please try again, or ask ${first} directly.`;
+}
+
+function timeAgo(at: number) {
+  const s = (Date.now() - at) / 1000;
+  if (s < 60) return 'now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+
+/* ----------------------------------------------------------------- models */
+
+interface ModelOption {
+  key: string;
+  label: string;
+  left?: number;
+  limit?: number;
+  ready: boolean;
+}
+
+function modelOptions(limits: Limits | null): ModelOption[] {
+  if (!limits) return [];
+  return limits.rows
+    .filter((row: LimitRow) => row.group === 'core' && row.state !== 'off')
+    .map((row) => ({
+      key: row.key,
+      label: row.label.replace(' · Groq', ''),
+      left: row.left,
+      limit: row.limit,
+      ready: row.state === 'ready',
+    }));
+}
+
+function ModelPicker({ options, value, compact }: { options: ModelOption[]; value: string; compact?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = options.find((option) => option.key === value);
+  const total = options.reduce((sum, option) => sum + (option.left ?? 0), 0);
+  const cap = options.reduce((sum, option) => sum + (option.limit ?? 0), 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const pick = (key: string) => {
+    setModel(key);
+    setOpen(false);
+    track('AGENT', 'CLICK', `MODEL:${key || 'auto'}`);
+  };
+
+  return (
+    <div className={`picker${compact ? ' is-compact' : ''}`} ref={ref}>
+      <button type="button" className="picker-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="picker-name">{current ? current.label : 'Auto'}</span>
+        <Icon name="chevron" size={14} />
+      </button>
+      {open && (
+        <div className="picker-menu" role="menu">
+          <button type="button" role="menuitem" className={!value ? 'is-on' : ''} onClick={() => pick('')}>
+            <span>
+              <b>Auto</b>
+              <small>Fastest model with answers left</small>
+            </span>
+            {!value && <Icon name="check" size={15} />}
+          </button>
+          {options.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              role="menuitem"
+              className={`${value === option.key ? 'is-on' : ''}${option.ready ? '' : ' is-rest'}`}
+              onClick={() => pick(option.key)}
+            >
+              <span>
+                <b>{option.label}</b>
+                <small>
+                  {option.ready ? `${(option.left ?? 0).toLocaleString('en')} of ${(option.limit ?? 0).toLocaleString('en')} left today` : 'Resting until tomorrow'}
+                </small>
+              </span>
+              {value === option.key && <Icon name="check" size={15} />}
+            </button>
+          ))}
+          {cap > 0 && (
+            <div className="picker-foot">
+              <span>{total.toLocaleString('en')}</span> of {cap.toLocaleString('en')} answers left today · switching keeps the conversation
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- messages */
+
+function BotMessage({ message, onFollowup, onRetry }: { message: Message; onFollowup: (q: string) => void; onRetry: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const waiting = message.pending && !message.text;
+  return (
+    <div className={`msg msg-bot${message.error ? ' is-error' : ''}`}>
+      <div className="msg-avatar">
+        <BotMark size={22} busy={message.pending} />
+      </div>
+      <div className="msg-body">
+        {waiting ? (
+          <div className="msg-activity">
+            {ACTIVITY[message.activity ?? 'connecting'] ?? 'Thinking'}
+            <span className="dots">
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        ) : (
+          <RichText content={message.text} trailing={message.pending ? <span className="caret" /> : null} />
+        )}
+
+        {!message.pending && message.sources && message.sources.length > 0 && (
+          <div className="msg-sources">
+            {message.sources.map((source, index) => (
+              <a key={source.url} href={source.url} target="_blank" rel="noreferrer" title={source.url}>
+                <b>{index + 1}</b>
+                {source.title || new URL(source.url).hostname}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {!message.pending && (
+          <div className="msg-tools">
+            {message.label && <span className="msg-model">{message.label}</span>}
+            {!message.error && (
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(message.text).then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1400);
+                  });
+                }}
+                aria-label="Copy answer"
+              >
+                <Icon name={copied ? 'check' : 'copy'} size={14} />
+              </button>
+            )}
+            {message.error && (
+              <button type="button" className="msg-retry" onClick={onRetry}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+
+        {!message.pending && message.followups && message.followups.length > 0 && (
+          <div className="msg-followups">
+            {message.followups.map((question) => (
+              <button key={question} type="button" onClick={() => onFollowup(question)}>
+                {question}
+                <Icon name="arrow" size={13} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ agent */
+
+export function Agent() {
+  const data = usePortfolio();
+  const { pathname } = useLocation();
+  const agent = useAgent();
+  const { mode, chats, activeId, model, web } = agent;
+  const chat = chats.find((item) => item.id === activeId) ?? null;
+  const onPage = pathname === '/syncbot';
+  const [limits, setLimits] = useState<Limits | null>(null);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [levels, setLevels] = useState<number[]>([]);
+  const [greeting, setGreeting] = useState(false);
+  const [sidebar, setSidebar] = useState(() => window.innerWidth > 760);
+  const abortRef = useRef<AbortController | null>(null);
+  const listenRef = useRef<ListenSession | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const stickRef = useRef(true);
+  const voice = useMemo(() => detectVoiceSupport(), []);
+  const options = modelOptions(limits);
+  const first = data.person.first_name;
+
+  // The /syncbot page is the full view; leaving it puts the agent away.
+  const wasOnPage = useRef(onPage);
+  useEffect(() => {
+    if (onPage) setMode('full');
+    else if (wasOnPage.current) setMode('closed');
+    wasOnPage.current = onPage;
+  }, [onPage]);
+
+  useEffect(() => {
+    lockScroll(mode === 'full');
+    document.documentElement.classList.toggle('agent-full', mode === 'full');
+    if (mode !== 'closed') {
+      void fetchLimits().then((value) => value && setLimits(value));
+      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 220);
+    }
+    return () => lockScroll(false);
+  }, [mode]);
+
+  // A one-time hello, a few seconds after the first page of a visit.
+  useEffect(() => {
+    if (sessionStorage.getItem('syncbot.greeted')) return;
+    const timer = window.setTimeout(() => {
+      if (sessionStorage.getItem('syncbot.greeted')) return;
+      setGreeting(true);
+      sessionStorage.setItem('syncbot.greeted', '1');
+      window.setTimeout(() => setGreeting(false), 14000);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Keep the newest words in view while they stream, unless the visitor scrolled up.
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (element && stickRef.current) element.scrollTop = element.scrollHeight;
+  });
+
+  const send = useCallback(
+    async (raw: string, options: { followup?: boolean } = {}) => {
+      const question = raw.trim();
+      if (!question || busy) return;
+      setInput('');
+      const chatId = ensureChat(question);
+      const current = getChat(chatId);
+      const turns = history(current);
+      addMessage(chatId, { id: uid(), role: 'user', text: question });
+      const botId = uid();
+      addMessage(chatId, { id: botId, role: 'bot', text: '', pending: true, activity: web ? 'searching' : 'connecting' });
+      stickRef.current = true;
+      setBusy(true);
+      stage.burst();
+      track('AGENT', 'ASK', `${options.followup ? 'FOLLOWUP' : web ? 'WEB' : 'ASK'}:${question.slice(0, 120)}`);
+
+      if (!cloudConfigured()) {
+        updateMessage(chatId, botId, { pending: false, error: true, text: `I'm not connected on this copy of the site. Reach ${first} at ${data.contact.email}.` });
+        setBusy(false);
+        return;
+      }
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      try {
+        const reply = await askCloud(question, turns, { web, model: model || undefined, signal: controller.signal }, (update) => {
+          updateMessage(chatId, botId, {
+            text: update.text,
+            activity: update.activity,
+            label: update.label,
+            sources: update.sources,
+            searched: !!update.searchedWith,
+            pending: true,
+          });
+          if (update.limits) setLimits(update.limits);
+        });
+        updateMessage(chatId, botId, {
+          text: reply.text || (controller.signal.aborted ? '_Stopped._' : ''),
+          label: reply.label,
+          sources: reply.sources,
+          followups: reply.followups.slice(0, 3),
+          pending: false,
+        });
+        if (reply.limits) setLimits(reply.limits);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          updateMessage(chatId, botId, { pending: false, text: '_Stopped._' });
+        } else {
+          updateMessage(chatId, botId, { pending: false, error: true, text: errorText(error, first) });
+          if (error instanceof QuotaError || error instanceof DailyLimitError) {
+            if (error.limits) setLimits(error.limits);
+          }
+        }
+      } finally {
+        abortRef.current = null;
+        setBusy(false);
+      }
+    },
+    [busy, web, model, first, data.contact.email]
+  );
+
+  // A question handed over by another part of the site ("Ask about this project").
+  useEffect(() => {
+    if (mode === 'closed') return;
+    const ask = takePendingAsk();
+    if (ask) {
+      newChat();
+      void send(ask);
+    }
+  }, [mode, agent.pendingAsk, send]);
+
+  const stop = () => abortRef.current?.abort();
+
+  const retry = () => {
+    if (!chat) return;
+    const lastUser = [...chat.messages].reverse().find((m) => m.role === 'user');
+    if (!lastUser) return;
+    truncateFrom(chat.id, lastUser.id);
+    void send(lastUser.text);
+  };
+
+  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void send(input);
+    }
+  };
+
+  const toggleVoice = async () => {
+    if (listening) {
+      listenRef.current?.stop();
+      return;
+    }
+    try {
+      setListening(true);
+      track('AGENT', 'CLICK', 'VOICE');
+      listenRef.current = await startListening({
+        onLevel: setLevels,
+        onInterim: (text) => setInput(text),
+        onFinal: (text) => {
+          setInput('');
+          void send(text);
+        },
+        onError: (message) => setInput(message),
+        onEnd: () => {
+          setListening(false);
+          listenRef.current = null;
+        },
+      });
+    } catch (error) {
+      setListening(false);
+      setInput(error instanceof Error ? error.message : 'Voice input is not available here.');
+    }
+  };
+
+  // Grow the box with the question, up to a limit.
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight, 180)}px`;
+  }, [input]);
+
+  const close = () => {
+    track('AGENT', 'CLICK', 'CLOSE');
+    setMode(onPage ? 'full' : 'closed');
+    if (onPage) window.history.length > 1 ? window.history.back() : (window.location.href = '/');
+  };
+
+  const suggestions = [...data.syncbot.suggestions, 'Explain how transformers work, simply', 'What is in the tech news today?'];
+
+  /* -------------------------------------------------------------- render */
+
+  if (mode === 'closed') {
+    return (
+      <div className="agent-dock">
+        {greeting && (
+          <div className="agent-hello" role="status">
+            <button type="button" className="agent-hello-close" onClick={() => setGreeting(false)} aria-label="Dismiss">
+              <Icon name="close" size={13} />
+            </button>
+            <b>Hi, I'm SyncBot.</b> Ask me about {first}'s work, or anything at all.
+          </div>
+        )}
+        <button
+          type="button"
+          className="agent-launcher"
+          onClick={() => {
+            setGreeting(false);
+            track('AGENT', 'CLICK', 'OPEN');
+            setMode('panel');
+          }}
+          aria-label="Open SyncBot"
+        >
+          <span className="agent-launcher-glow" />
+          <BotMark size={34} />
+        </button>
+      </div>
+    );
+  }
+
+  const full = mode === 'full';
+  const empty = !chat || chat.messages.length === 0;
+
+  return (
+    <div className={`agent ${full ? 'agent-is-full' : 'agent-is-panel'}`} role="dialog" aria-label="SyncBot chat">
+      {full && sidebar && (
+        <aside className="agent-side" data-lenis-prevent>
+          <div className="agent-side-head">
+            <BotMark size={26} />
+            <b>SyncBot</b>
+          </div>
+          <button
+            type="button"
+            className="agent-new"
+            onClick={() => {
+              newChat();
+              track('AGENT', 'CLICK', 'NEW_CHAT');
+              inputRef.current?.focus();
+            }}
+          >
+            <Icon name="plus" size={16} /> New chat
+          </button>
+          <div className="agent-history">
+            {chats.length === 0 && <p className="agent-history-empty">Your chats stay in this browser.</p>}
+            {chats.map((item) => (
+              <div key={item.id} className={`agent-history-item${item.id === activeId ? ' is-on' : ''}`}>
+                <button type="button" onClick={() => selectChat(item.id)}>
+                  <span>{item.title}</span>
+                  <small>{timeAgo(item.updated)}</small>
+                </button>
+                <button type="button" className="agent-history-del" onClick={() => deleteChat(item.id)} aria-label="Delete chat">
+                  <Icon name="trash" size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+          {options.length > 0 && (
+            <div className="agent-quota">
+              {options.map((option) => (
+                <div key={option.key}>
+                  <span>{option.label}</span>
+                  <i style={{ ['--q' as string]: `${option.limit ? ((option.left ?? 0) / option.limit) * 100 : 0}%` }} />
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
+      )}
+
+      <section className="agent-main">
+        <header className="agent-head">
+          {full ? (
+            <button type="button" className="agent-icon" onClick={() => setSidebar(!sidebar)} aria-label="Chats">
+              <Icon name="sidebar" size={18} />
+            </button>
+          ) : (
+            <div className="agent-id">
+              <BotMark size={30} busy={busy} />
+              <div>
+                <b>SyncBot</b>
+                <small>
+                  <i className="live" /> {first}'s AI agent
+                </small>
+              </div>
+            </div>
+          )}
+          <ModelPicker options={options} value={model} compact={!full} />
+          <div className="agent-actions">
+            {!full && (
+              <button
+                type="button"
+                className="agent-icon"
+                onClick={() => {
+                  newChat();
+                  track('AGENT', 'CLICK', 'NEW_CHAT');
+                }}
+                aria-label="New chat"
+                title="New chat"
+              >
+                <Icon name="plus" size={18} />
+              </button>
+            )}
+            {!onPage && (
+              <button
+                type="button"
+                className="agent-icon"
+                onClick={() => {
+                  track('AGENT', 'CLICK', full ? 'COLLAPSE' : 'EXPAND');
+                  setMode(full ? 'panel' : 'full');
+                }}
+                aria-label={full ? 'Make smaller' : 'Full screen'}
+                title={full ? 'Make smaller' : 'Full screen'}
+              >
+                <Icon name={full ? 'collapse' : 'expand'} size={17} />
+              </button>
+            )}
+            <button type="button" className="agent-icon" onClick={close} aria-label="Close" title="Close">
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        </header>
+
+        <div
+          className="agent-scroll"
+          ref={scrollRef}
+          data-lenis-prevent
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          }}
+        >
+          <div className="agent-thread">
+            {empty ? (
+              <div className="agent-empty">
+                <BotMark size={full ? 64 : 48} />
+                <h3>How can I help?</h3>
+                <p>
+                  I know {first}'s work end to end: his projects, how he builds, his career. I can help with anything else too: code,
+                  maths, writing, or a live web search.
+                </p>
+                <div className="agent-suggest">
+                  {suggestions.slice(0, full ? 6 : 4).map((question) => (
+                    <button key={question} type="button" onClick={() => void send(question)}>
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              chat!.messages.map((message) =>
+                message.role === 'user' ? (
+                  <div key={message.id} className="msg msg-user">
+                    <div className="msg-bubble">{message.text}</div>
+                  </div>
+                ) : (
+                  <BotMessage
+                    key={message.id}
+                    message={message}
+                    onFollowup={(q) => void send(q, { followup: true })}
+                    onRetry={retry}
+                  />
+                )
+              )
+            )}
+          </div>
+        </div>
+
+        <footer className="agent-composer">
+          <div className={`composer${listening ? ' is-listening' : ''}`}>
+            {listening ? (
+              <div className="composer-meter" aria-label="Listening">
+                {levels.map((level, index) => (
+                  <i key={index} style={{ transform: `scaleY(${0.12 + level * 0.88})` }} />
+                ))}
+              </div>
+            ) : null}
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={input}
+              placeholder={web ? 'Search the web and ask…' : `Ask about ${first}, or anything…`}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={onKey}
+              aria-label="Your message"
+            />
+            <div className="composer-row">
+              <button
+                type="button"
+                className={`composer-chip${web ? ' is-on' : ''}`}
+                onClick={() => {
+                  setWeb(!web);
+                  track('AGENT', 'CLICK', web ? 'WEB_OFF' : 'WEB_ON');
+                }}
+                aria-pressed={web}
+              >
+                <Icon name="globe" size={15} /> Search
+              </button>
+              {voice.recognition && (
+                <button
+                  type="button"
+                  className={`composer-chip${listening ? ' is-on' : ''}`}
+                  onClick={() => void toggleVoice()}
+                  aria-pressed={listening}
+                  aria-label="Speak"
+                >
+                  <Icon name="mic" size={15} />
+                </button>
+              )}
+              <span className="composer-gap" />
+              {busy ? (
+                <button type="button" className="composer-send is-stop" onClick={stop} aria-label="Stop">
+                  <Icon name="stop" size={14} />
+                </button>
+              ) : (
+                <button type="button" className="composer-send" onClick={() => void send(input)} disabled={!input.trim()} aria-label="Send">
+                  <Icon name="arrow-up" size={18} />
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="composer-note">SyncBot can make mistakes. Answers about {first} come from his own profile.</p>
+        </footer>
+      </section>
+    </div>
+  );
+}
