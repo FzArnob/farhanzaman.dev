@@ -1,13 +1,155 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { GamingVideo } from '../../types/gaming';
 import { loadGamingVideos, usePortfolio } from '../data/portfolio';
-import { formatMonth, formatPeriod } from '../data/types';
+import { formatMonth, formatPeriod, isCurrent, newestFirst, type Portfolio } from '../data/types';
 import { lockScroll, scrollToElement } from '../motion/motion';
 import { useScene } from '../stage/director';
 import { track } from '../track';
 import { Icon, Mark } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+
+/* ------------------------------------------------------------- tool cloud */
+
+const AGENT_GROUP = 'Coding agents';
+
+type Tool = Portfolio['toolbox'][number];
+interface Word extends Tool {
+  tier: number;
+}
+
+/** "A, B, C and 2 more" */
+function listOf(items: string[], max = 4) {
+  if (items.length <= max) return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] ?? '';
+  return `${items.slice(0, max).join(', ')} and ${items.length - max} more`;
+}
+
+/**
+ * Everything I build with, as one cloud. A word's size is how much I've leaned
+ * on it: projects it shipped in, plus years since I picked it up. Point at a
+ * word and the tools I used alongside it light up, with the projects named
+ * underneath; pick an area to see just that part of the stack. The coding
+ * agents I work with sit apart, above it.
+ */
+function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio['projects'] }) {
+  const [area, setArea] = useState<string | null>(null);
+  const [focus, setFocus] = useState<Word | null>(null);
+  // Phones show the bigger words first; this opens the rest.
+  const [all, setAll] = useState(false);
+
+  const names = useMemo(() => new Map(projects.map((project) => [project.slug, project.name])), [projects]);
+  const agents = toolbox.filter((tool) => tool.group === AGENT_GROUP);
+
+  const { words, areas } = useMemo(() => {
+    const year = new Date().getFullYear();
+    const tools = toolbox.filter((tool) => tool.group !== AGENT_GROUP);
+    const ranked = tools
+      .map((tool) => ({ tool, score: tool.used_in.length + (tool.since ? (year - tool.since + 1) / 3 : 0) }))
+      .sort((a, b) => b.score - a.score);
+    const n = ranked.length;
+    const sized: Word[] = ranked.map(({ tool }, i) => ({
+      ...tool,
+      tier: i < n * 0.07 ? 1 : i < n * 0.2 ? 2 : i < n * 0.42 ? 3 : i < n * 0.7 ? 4 : 5,
+    }));
+    // Biggest in the middle, smaller ones toward both ends, so the cloud has a centre.
+    const placed: Word[] = [];
+    sized.forEach((word, i) => (i % 2 ? placed.push(word) : placed.unshift(word)));
+    const counts = new Map<string, number>();
+    tools.forEach((tool) => counts.set(tool.group, (counts.get(tool.group) ?? 0) + 1));
+    return { words: placed, areas: [...counts.entries()] };
+  }, [toolbox]);
+
+  const near = useMemo(() => {
+    if (!focus) return new Set<string>();
+    const mine = new Set(focus.used_in);
+    return new Set(words.filter((word) => word !== focus && word.used_in.some((slug) => mine.has(slug))).map((word) => word.name));
+  }, [focus, words]);
+
+  const pick = (next: string | null) => {
+    setArea(next);
+    track('FILTER', 'CLICK', `TOOLS:${next ?? 'ALL'}`);
+  };
+
+  let note: ReactNode = 'Bigger means more projects and more years. Point at a word to see where I used it.';
+  if (focus) {
+    const used = focus.used_in.map((slug) => names.get(slug)).filter((name): name is string => !!name);
+    note = (
+      <>
+        <b>{focus.name}</b>
+        {focus.since ? ` · since ${focus.since}` : ''}
+        {used.length ? ` · ${listOf(used)}` : ' · in my day-to-day work'}
+      </>
+    );
+  } else if (area) {
+    note = (
+      <>
+        <b>{area}</b> · {areas.find(([name]) => name === area)?.[1]} tools
+      </>
+    );
+  }
+
+  return (
+    <>
+      {agents.length > 0 && (
+        <div className="coders" data-reveal>
+          <span className="coders-label">Coding agents I work with</span>
+          {agents.map((agent) => (
+            <span key={agent.name} className="coder">
+              {agent.name}
+              {agent.since ? <small>since {agent.since}</small> : null}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="tool-areas" role="group" aria-label="Show one area" data-reveal>
+        <button type="button" className={area ? '' : 'is-on'} aria-pressed={!area} onClick={() => pick(null)}>
+          All <small>{words.length}</small>
+        </button>
+        {areas.map(([name, count]) => (
+          <button key={name} type="button" className={area === name ? 'is-on' : ''} aria-pressed={area === name} onClick={() => pick(area === name ? null : name)}>
+            {name} <small>{count}</small>
+          </button>
+        ))}
+      </div>
+      <ul className={`cloud${all || area ? '' : ' is-short'}`} data-reveal onPointerLeave={() => setFocus(null)}>
+        {words.map((word) => {
+          const dim = (area && word.group !== area) || (focus && focus !== word && !near.has(word.name));
+          const cls = [
+            `t${word.tier}`,
+            dim ? 'is-dim' : '',
+            focus === word ? 'is-hot' : '',
+            near.has(word.name) ? 'is-near' : '',
+            area && word.group === area ? 'is-lit' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <li key={word.name} className={word.tier >= 4 ? 'minor' : undefined}>
+              <button
+                type="button"
+                className={cls}
+                onPointerEnter={() => setFocus(word)}
+                onFocus={() => setFocus(word)}
+                onBlur={() => setFocus(null)}
+                onClick={() => setFocus(word)}
+              >
+                {word.name}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {!all && !area && (
+        <button type="button" className="cloud-more" onClick={() => setAll(true)}>
+          Show all {words.length}
+        </button>
+      )}
+      <p className="cloud-note" aria-live="polite">
+        {note}
+      </p>
+    </>
+  );
+}
 
 /* ------------------------------------------------------------------ about */
 
@@ -22,14 +164,9 @@ export function AboutPage() {
     page: 'ABOUT',
     pose: { shape: 'chip', x: 3.2, scale: 0.8, rotX: -0.55, rotY: -0.35, spin: 0.08, dim: 0.55, flow: 'out' },
   });
-  useScene(career, { shape: 'commits', x: 3, scale: 0.85, rotY: -0.3, spin: 0, scrollTurn: 0.9, flow: 'down' });
-  useScene(tools, { shape: 'code', x: 3, scale: 0.75, rotY: -0.4, spin: 0, scrollTurn: 0.9, flow: 'out' });
-
-  const groups = useMemo(() => {
-    const map = new Map<string, typeof data.toolbox>();
-    data.toolbox.forEach((tool) => map.set(tool.group, [...(map.get(tool.group) ?? []), tool]));
-    return [...map.entries()];
-  }, [data.toolbox]);
+  useScene(career, { shape: 'climb', x: 3, scale: 0.85, rotY: -0.18, spin: 0, scrollTurn: 0.35, flow: 'up' });
+  // Full width now, so the </> sits behind the cloud as a faint backdrop.
+  useScene(tools, { shape: 'code', x: 0, scale: 1.15, rotY: -0.3, spin: 0, scrollTurn: 0.6, dim: 0.18, flow: 'out' });
 
   return (
     <main ref={root} className="page about">
@@ -71,9 +208,9 @@ export function AboutPage() {
       <section ref={career} className="wrap about-career" data-track="CAREER">
         <p className="kicker" data-reveal>Career</p>
         <ol className="timeline timeline-full">
-          {data.career.map((role) => (
+          {newestFirst(data.career).map((role) => (
             <li key={role.org} data-reveal>
-              <span className="timeline-when">
+              <span className={`timeline-when${isCurrent(role.period) ? ' is-current' : ' is-past'}`}>
                 {formatPeriod(role.period)}
                 <small>{role.type}</small>
               </span>
@@ -168,24 +305,12 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section ref={tools} className="wrap toolbox" data-track="TOOLBOX">
-        <p className="kicker" data-reveal>Toolbox · {data.toolbox.length}</p>
-        <div className="toolbox-groups">
-          {groups.map(([group, items]) => (
-            <div key={group} className="toolbox-group" data-reveal>
-              <h3>{group}</h3>
-              <p>
-                {items.map((tool, index) => (
-                  <span key={tool.name} title={`Since ${tool.since}`}>
-                    {tool.name}
-                    <small>{tool.since}</small>
-                    {index < items.length - 1 ? ' ' : ''}
-                  </span>
-                ))}
-              </p>
-            </div>
-          ))}
+      <section ref={tools} className="wrap tools" data-track="TOOLBOX">
+        <div className="tools-head">
+          <p className="kicker" data-reveal>Tools and technologies</p>
+          <h2 data-split="words">What I build with.</h2>
         </div>
+        <ToolCloud toolbox={data.toolbox} projects={data.projects} />
         <div className="about-cta" data-reveal>
           <a className="btn btn-solid" href={`/${person.resume}`} target="_blank" rel="noreferrer" onClick={() => track('RESUME', 'CLICK', 'ABOUT')}>
             Resume <Icon name="download" size={16} />

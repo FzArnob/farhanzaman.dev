@@ -6,7 +6,7 @@
  *   data-split="words"   words rise, one after another
  *   data-split="lines"   lines unmask from below (paragraphs)
  *   data-reveal          fades up; data-reveal="stagger" does its children in turn
- *   data-count="42"      counts up from zero
+ *   data-count="42"      counts up from zero (data-decimals="2" for 1.36)
  *   data-scrub           words light up as you scroll past (the thesis);
  *                        inside data-scrub-zone, across that whole block
  *   data-draw            an SVG path or line draws itself
@@ -156,14 +156,16 @@ export function reveal(root: HTMLElement): () => void {
 
     root.querySelectorAll<HTMLElement>('[data-count]').forEach((element) => {
       const end = Number(element.dataset.count ?? 0);
+      const digits = Number(element.dataset.decimals ?? 0);
+      const format = (value: number) => value.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
       const counter = { value: 0 };
-      element.textContent = '0';
+      element.textContent = format(0);
       gsap.to(counter, {
         value: end,
         duration: style === 'retro' ? 1.2 : 1.8,
         ease: style === 'retro' ? 'steps(12)' : 'power2.out',
         onUpdate: () => {
-          element.textContent = Math.round(counter.value).toLocaleString('en');
+          element.textContent = format(counter.value);
         },
         scrollTrigger: { trigger: element, ...once },
       });

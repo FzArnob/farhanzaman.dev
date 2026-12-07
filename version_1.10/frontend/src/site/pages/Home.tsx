@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { sendDirectMessage } from '../../lib/api';
 import { openAgent } from '../agent/store';
 import { featured, usePortfolio } from '../data/portfolio';
-import { formatPeriod, yearOf } from '../data/types';
+import { formatPeriod, grownTotal, isCurrent, newestFirst, numberShown, yearOf, type Growth, type Portfolio } from '../data/types';
 import { gsap, reducedMotion, SplitText } from '../motion/motion';
 import { stage, useScene } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { useTheme } from '../theme';
 import { track } from '../track';
-import { BotMark, Icon } from '../ui/Icons';
+import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 
 /* --------------------------------------------------------------- poses */
@@ -17,11 +18,49 @@ import { usePage } from '../ui/Layout';
 const HERO: Pose = { shape: 'logo', x: 3.05, y: 0.15, scale: 0.8, rotY: -0.3, spin: 0, scrollTurn: 0.9, flow: 'out' };
 const THESIS: Pose = { shape: 'chip', x: 2.9, scale: 0.95, rotX: -0.55, rotY: -0.35, spin: 0.08, scrollTurn: 1.2, flow: 'out' };
 // Full-width sections get their shape as a faint backdrop, never over the words.
-const FOCUS: Pose = { shape: 'network', x: 0, y: 0, scale: 1.25, rotY: -0.4, spin: 0.05, scrollTurn: 0.8, dim: 0.16, flow: 'right' };
-const LAYERS: Pose = { shape: 'stack', x: -2.6, scale: 0.82, rotX: 0.45, rotY: 0.6, spin: 0.05, scrollStretch: [0.55, 1.45], flow: 'up', view: [0, 1.2, 0] };
-const WORK: Pose = { shape: 'frame', x: 0, y: 0, scale: 1.3, rotY: -0.3, rotX: 0.1, spin: 0, scrollTurn: 0.6, dim: 0.16, flow: 'right' };
-const LOOP: Pose = { shape: 'ring', x: 0, scale: 1, spin: 0, flow: 'out' };
-const CAREER: Pose = { shape: 'commits', x: 2.9, scale: 0.85, rotY: -0.3, spin: 0, scrollTurn: 0.9, flow: 'down' };
+/*
+ * One climb, from the numbers to the end of the career: someone walking up a
+ * staircase that keeps coming. It moves only with the scroll (three steps a
+ * screen, counted from the top of the page), so the walk carries on unbroken
+ * from section to section; each section only places it and sets how far the
+ * climber has evolved (they brighten as the story goes on).
+ */
+const CLIMB = { shape: 'ascent', rotY: -0.08, spin: 0, flow: 'up' } as const;
+const STEPS_PER_SCREEN = 3;
+// The numbers: the climb begins, faint behind the counts.
+const NUMBERS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.2, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.15 } };
+// What I do: still behind the text, a little brighter.
+const FOCUS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.34, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.5 } };
+// Where I've worked: it moves right, beside the timeline, and comes up to full brightness.
+const CAREER: Pose = { ...CLIMB, x: 2.75, y: -0.05, scale: 0.92, dim: 0.75, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } };
+// Selected work: agents at work. Each hangs on a long thin thread and, as you
+// scroll through the list, falls and spirals round the axis, paying out thread
+// behind it (what's drawn above stays put). The page labels the heads (WorkAgents).
+const WORK: Pose = {
+  shape: 'agents',
+  x: 2.45,
+  y: 0.15,
+  scale: 0.95,
+  spin: 0,
+  dim: 0.7,
+  flow: 'down',
+  animate: { perSection: 1, evolve: 1 },
+};
+// The loop holds the screen for about a screen and a half of scroll: the ring draws itself out
+// of a halo from Plan round to Fix, then rolls a three-quarter turn so each step
+// takes the top in order, and holds on Fix.
+// Ranges are fractions of the section's scroll (its sticky stretch is ~0.22-0.78).
+const LOOP: Pose = {
+  shape: 'ring',
+  x: 0,
+  scale: 1,
+  spin: 0,
+  flow: 'sweep',
+  assemble: [0.17, 0.4],
+  scrollSpin: { turn: -Math.PI * 1.5, range: [0.44, 0.7] },
+  // Small enough on a phone that Make and Fix fit beside it.
+  narrowScale: 0.52,
+};
 const BEYOND: Pose = { shape: 'gamepad', x: 3, y: 0.9, scale: 0.6, rotX: -0.35, rotY: -0.4, spin: 0, scrollTurn: 0.8, dim: 0.7, flow: 'left' };
 const ASK: Pose = { shape: 'chat', x: -2.7, scale: 0.85, rotY: 0.35, spin: 0, scrollTurn: 0.6, flow: 'out' };
 const CONTACT: Pose = { shape: 'plane', x: 3, y: 1.2, scale: 0.7, rotY: -0.25, spin: 0, scrollTurn: 0.5, dim: 0.6, flow: 'right' };
@@ -29,6 +68,31 @@ const CONTACT: Pose = { shape: 'plane', x: 3, y: 1.2, scale: 0.7, rotY: -0.25, s
 /* --------------------------------------------------------------- pieces */
 
 const GLYPHS = '01<>/{}#*+=';
+
+const decoding = new WeakMap<HTMLElement, number>();
+/**
+ * Writes `text` into `el` by decoding it out of glyph noise, left to right: the
+ * hero roles' effect, quicker, for longer lines. A new call cancels one already
+ * running in the same element, so fast scrolling never garbles it.
+ */
+function decodeInto(el: HTMLElement, text: string, charsPerFrame = 1.6) {
+  cancelAnimationFrame(decoding.get(el) ?? 0);
+  if (reducedMotion) {
+    el.textContent = text;
+    return;
+  }
+  let frame = 0;
+  const run = () => {
+    const done = Math.floor(frame * charsPerFrame);
+    el.textContent = text
+      .split('')
+      .map((c, i) => (i < done || c === ' ' ? c : GLYPHS[(i * 7 + frame) % GLYPHS.length]))
+      .join('');
+    frame += 1;
+    if (done < text.length) decoding.set(el, requestAnimationFrame(run));
+  };
+  decoding.set(el, requestAnimationFrame(run));
+}
 
 /** Cycles the roles, each one decoding out of noise. */
 function Roles({ roles, start }: { roles: string[]; start: boolean }) {
@@ -109,6 +173,210 @@ function ThesisWords({ text, highlights }: { text: string; highlights: string[] 
   );
 }
 
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+/** The ring's radius in shapes.ts, and how far outside it the words sit. */
+const RING_R = 2.0;
+const WORD_OUT = 1.3;
+
+/**
+ * Plan, Make, Look, Fix on the particle ring. The words aren't laid out by CSS
+ * once the stage is running: every frame the stage says where the ring's four
+ * knots are on screen, and each word rides on its knot. So they fly in from
+ * around the screen as the ring gathers, roll with it as it turns, and leave
+ * with it. Without WebGL, or with reduced motion, they sit in a plain cross.
+ */
+function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: RefObject<HTMLElement | null> }) {
+  const view = useRef<HTMLDivElement>(null);
+  const core = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
+  const words = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (reducedMotion || !section) return;
+    const points: [number, number, number][] = [[0, 0, 0]];
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i * Math.PI) / 2 + Math.PI / 2; // as the knots in shapes.ts: top, left, bottom, right
+      points.push([Math.cos(a) * RING_R * WORD_OUT, Math.sin(a) * RING_R * WORD_OUT, 0]);
+    }
+
+    let stop: (() => void) | null = null;
+    let shown = 0;
+    // The step whose words are in the centre: whichever node is at the top.
+    let active = -1;
+    const start = () => {
+      if (stop) return;
+      stop = stage.watch(points, (frame) => {
+        const box = view.current;
+        if (!box) return;
+        if (!box.classList.contains('is-live')) {
+          box.classList.add('is-live');
+          // Live, the centre speaks for the step at the top: Plan, until the ring turns.
+          if (line.current) line.current.textContent = loop.steps[0]?.text ?? loop.line;
+          active = 0;
+        }
+        const rect = box.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const vw = window.innerWidth;
+        // Gathered as far as the particles are; fades as the section lets go of the screen.
+        const target = frame.shape === 'ring' ? frame.form : 0;
+        shown += (target - shown) * 0.18;
+        const hold = clamp01((rect.bottom - vh * 0.45) / (vh * 0.55));
+
+        const [centre, ...knots] = frame.points;
+        let top = 0;
+        knots.forEach((p, i) => {
+          if (p.y < knots[top].y) top = i;
+        });
+        knots.forEach((p, i) => {
+          const el = words.current[i];
+          if (!el) return;
+          // Each word lands as the stroke reaches its knot (Plan first, Fix last),
+          // flying in from far out and swinging round as it comes.
+          const e = easeOut(clamp01((shown - 0.05 - i * 0.08) / 0.58));
+          const swing = (1 - e) * 1.5;
+          const reach = 1 + (1 - e) * 1.9;
+          const dx = p.x - centre.x;
+          const dy = p.y - centre.y;
+          let x = centre.x + (dx * Math.cos(swing) - dy * Math.sin(swing)) * reach;
+          const y = centre.y + (dx * Math.sin(swing) + dy * Math.cos(swing)) * reach;
+          // On a narrow screen a landed word is kept inside the edges.
+          const half = el.offsetWidth / 2 + 10;
+          x += (Math.min(vw - half, Math.max(half, x)) - x) * e;
+          el.style.transform = `translate(${x - rect.left}px, ${y - rect.top}px) translate(-50%, -50%) scale(${0.7 + 0.3 * e})`;
+          el.style.opacity = String(e * hold);
+          el.style.filter = e < 0.98 ? `blur(${((1 - e) * 6).toFixed(1)}px)` : '';
+          el.classList.toggle('is-on', shown > 0.97 && i === top);
+        });
+
+        // As the ring turns, the centre decodes into the step that has reached the top.
+        if (shown > 0.97 && top !== active && line.current && loop.steps[top]) {
+          active = top;
+          decodeInto(line.current, loop.steps[top].text);
+        }
+
+        const c = core.current;
+        if (c) {
+          const ce = clamp01((shown - 0.72) / 0.28);
+          c.style.transform = `translate(${centre.x - rect.left}px, ${centre.y - rect.top}px) translate(-50%, -50%) scale(${0.94 + 0.06 * ce})`;
+          c.style.opacity = String(ce * hold);
+        }
+      });
+    };
+    const halt = () => {
+      stop?.();
+      stop = null;
+      shown = 0;
+    };
+
+    // Only while the section is near the screen: no work per frame anywhere else.
+    const seen = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : halt()), { rootMargin: '25% 0px' });
+    seen.observe(section);
+    return () => {
+      seen.disconnect();
+      halt();
+      view.current?.classList.remove('is-live');
+    };
+  }, [loop, sectionRef]);
+
+  return (
+    <div className="loop-pin">
+      <div ref={view} className="loop-view">
+        {loop.steps.map((step, index) => (
+          <span key={step.id} ref={(el) => void (words.current[index] = el)} className={`loop-word k${index}`}>
+            {step.title}
+          </span>
+        ))}
+        <div ref={core} className="loop-core">
+          <p className="kicker">Living tools</p>
+          {/* Without the stage, the loop's own line; live, the step at the top of the ring. */}
+          <p ref={line} className="loop-line">
+            {loop.line}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The exact running total under a growing number, ticking up as the day goes on. */
+function LiveTotal({ growth }: { growth: Growth }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <small className="number-live">
+      <i aria-hidden="true" />
+      {grownTotal(growth, now).toLocaleString('en')} and counting
+    </small>
+  );
+}
+
+/**
+ * Names on the agents falling and spiralling behind Selected work. Each label
+ * rides on its agent's glowing head: the moving shape reports every frame where
+ * the heads are and how near the viewer each one is. Labels at the back fade,
+ * so the depth reads and the rows underneath stay clear. Wide screens only: on
+ * a phone the shape sits behind the text, and labels would crowd it.
+ */
+function WorkAgents({ agents, sectionRef }: { agents: string[]; sectionRef: RefObject<HTMLElement | null> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const tags = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !agents.length) return;
+    let stop: (() => void) | null = null;
+    let shown = 0;
+    const start = () => {
+      if (stop) return;
+      stop = stage.watch([], (frame) => {
+        const el = box.current;
+        if (!el) return;
+        const on = frame.shape === 'agents' && frame.markers.length > 0 && window.innerWidth >= 900;
+        shown += ((on ? 1 : 0) - shown) * 0.08;
+        el.style.opacity = shown.toFixed(3);
+        frame.markers.forEach((p, i) => {
+          const tag = tags.current[i];
+          if (!tag) return;
+          const front = clamp01((p.z + 0.58) / 1.16); // 0 at the back, 1 at the front
+          // Whole pixels and no scaling, so the text stays sharp; clear of the glow.
+          tag.style.transform = `translate3d(${Math.round(p.x + 24)}px, ${Math.round(p.y - 9)}px, 0)`;
+          // At the back a name dims a little, never so far it can't be read.
+          tag.style.opacity = (0.68 + 0.32 * front).toFixed(2);
+          tag.style.zIndex = front > 0.5 ? '2' : '1';
+        });
+      });
+    };
+    const halt = () => {
+      stop?.();
+      stop = null;
+      shown = 0;
+      if (box.current) box.current.style.opacity = '0';
+    };
+    const seen = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : halt()), { rootMargin: '20% 0px' });
+    seen.observe(section);
+    return () => {
+      seen.disconnect();
+      halt();
+    };
+  }, [agents.length, sectionRef]);
+
+  return createPortal(
+    <div ref={box} className="agent-tags" aria-hidden="true">
+      {agents.map((name, index) => (
+        <span key={name} ref={(el) => void (tags.current[index] = el)} className={`agent-tag a${index}`}>
+          {name}
+        </span>
+      ))}
+    </div>,
+    document.body
+  );
+}
+
 function ContactForm({ email }: { email: string }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [error, setError] = useState('');
@@ -176,8 +444,8 @@ export function HomePage() {
   const refs = {
     hero: useRef<HTMLElement>(null),
     thesis: useRef<HTMLElement>(null),
+    numbers: useRef<HTMLDivElement>(null),
     focus: useRef<HTMLElement>(null),
-    layers: useRef<HTMLElement>(null),
     work: useRef<HTMLElement>(null),
     loop: useRef<HTMLElement>(null),
     career: useRef<HTMLElement>(null),
@@ -192,11 +460,11 @@ export function HomePage() {
   usePage(root, { title: `${person.display_name} · ${pos.roles.slice(0, 2).join(' & ')}`, page: 'HOME' });
   useScene(refs.hero, HERO, arrived);
   useScene(refs.thesis, THESIS);
+  useScene(refs.numbers, NUMBERS);
   useScene(refs.focus, FOCUS);
-  useScene(refs.layers, LAYERS);
+  useScene(refs.career, CAREER);
   useScene(refs.work, WORK);
   useScene(refs.loop, LOOP);
-  useScene(refs.career, CAREER);
   useScene(refs.beyond, BEYOND);
   useScene(refs.ask, ASK);
   useScene(refs.contact, CONTACT);
@@ -255,8 +523,8 @@ export function HomePage() {
   }, [arrived, refs.hero]);
 
   const picks = featured(data);
-  const living = data.projects.filter((p) => p.group === 'living-tools');
-  const careerRoles = data.career.filter((role) => role.type !== 'Own work').concat(data.career.filter((role) => role.type === 'Own work'));
+  const workAgents = data.work_agents ?? [];
+  const careerRoles = newestFirst(data.career);
 
   return (
     <main ref={root} className="home">
@@ -285,26 +553,25 @@ export function HomePage() {
           </p>
           <p className="hero-intro">{pos.short_intro ?? pos.intro}</p>
           <div className="hero-actions">
-            <Link to="/work" className="btn btn-solid" onMouseMove={magnetic} onMouseLeave={unmagnet} onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
+            {/* These two stay put: no pointer drift, so they always sit level. */}
+            <Link to="/work" className="btn btn-solid" onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
               {theme === 'retro' ? '▶ PRESS START' : theme === 'classic' ? 'Read the work' : 'See the work'} <Icon name="arrow" size={16} />
             </Link>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onMouseMove={magnetic}
-              onMouseLeave={unmagnet}
-              onClick={() => {
-                track('CTA', 'CLICK', 'HERO_ASK');
-                openAgent('panel');
-              }}
-            >
-              <BotMark size={18} /> {theme === 'retro' ? 'ASK THE AI' : 'Ask my AI'}
-            </button>
+            <a className="btn btn-ghost btn-download" href={`/${person.resume}`} download onClick={() => track('RESUME', 'CLICK', 'HERO')}>
+              {theme === 'retro' ? 'GET RESUME' : 'Resume'}
+              {/* Drawn in two parts so the arrow can drop into the tray on hover. */}
+              <svg className="dl" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path className="dl-arrow" d="M12 4v11M7 10l5 5 5-5" />
+                <path className="dl-tray" d="M5 20h14" />
+              </svg>
+            </a>
           </div>
         </div>
         <div className="scroll-cue" aria-hidden="true">
-          <span />
-          {theme === 'retro' ? '▼ PRESS DOWN' : theme === 'classic' ? 'Continue reading' : 'Scroll'}
+          <span className="scroll-mouse">
+            <i />
+          </span>
+          <span className="scroll-label">{theme === 'retro' ? '▼ PRESS DOWN' : theme === 'classic' ? 'Continue reading' : 'Scroll to explore'}</span>
         </div>
       </section>
 
@@ -316,16 +583,22 @@ export function HomePage() {
             <ThesisWords text={pos.thesis} highlights={pos.thesis_highlights} />
           </div>
         </div>
-        <div className="wrap numbers" data-reveal="stagger">
-          {data.numbers.map((item) => (
-            <div key={item.label} className="number">
-              <b>
-                <span data-count={item.value}>{item.value}</span>
-                <em>{item.suffix}</em>
-              </b>
-              <span>{item.label}</span>
-            </div>
-          ))}
+        <div ref={refs.numbers} className="wrap numbers" data-reveal="stagger">
+          {data.numbers.map((item) => {
+            const shown = numberShown(item);
+            return (
+              <div key={item.label} className="number">
+                <b>
+                  <span data-count={shown.value} data-decimals={shown.decimals || undefined}>
+                    {shown.value.toFixed(shown.decimals)}
+                  </span>
+                  <em>{item.suffix}</em>
+                </b>
+                <span>{item.label}</span>
+                {item.growth && <LiveTotal growth={item.growth} />}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -339,7 +612,6 @@ export function HomePage() {
                 <span className="focus-n">0{index + 1}</span>
                 <h3>{item.title}</h3>
                 <p>{item.line}</p>
-                <p className="focus-points">{item.points.join(' · ')}</p>
               </article>
             ))}
           </div>
@@ -356,27 +628,33 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* -------------------------------------------------------------- layers */}
-      <section ref={refs.layers} className="scene layers side-right" data-track="LAYERS">
-        <div className="wrap split">
-          <div className="split-text">
-            <p className="kicker" data-reveal>How I build</p>
-            <h2 data-split="words">Every system, layer by layer, from the data up.</h2>
-            <div className="layer-list">
-              {[...data.build_layers].reverse().map((layer, index, all) => (
-                <div key={layer.id} className="layer-row" data-reveal>
-                  <span className="layer-n">L{all.length - index}</span>
-                  <b>{layer.title}</b>
-                  <span className="layer-tools">{layer.tools.join(' · ')}</span>
+      {/* -------------------------------------------------------------- career */}
+      <section ref={refs.career} className="scene career" data-track="CAREER">
+        <div className="wrap">
+          <p className="kicker" data-reveal>Where I've worked</p>
+          <h2 data-split="words">Five years of shipping, for others and for myself.</h2>
+          <ol className="timeline">
+            {careerRoles.map((role) => (
+              <li key={role.org} data-reveal>
+                <span className={`timeline-when${isCurrent(role.period) ? ' is-current' : ' is-past'}`}>{formatPeriod(role.period)}</span>
+                <div>
+                  <h3>
+                    {role.title} <span>· {role.org}</span>
+                  </h3>
+                  {role.line && <p>{role.line}</p>}
                 </div>
-              ))}
-            </div>
-          </div>
+              </li>
+            ))}
+          </ol>
+          <Link to="/about" className="btn btn-ghost more" onClick={() => track('CTA', 'CLICK', 'ABOUT')}>
+            More about me <Icon name="arrow" size={16} />
+          </Link>
         </div>
       </section>
 
       {/* ---------------------------------------------------------------- work */}
       <section ref={refs.work} id="work" className="scene work" data-track="WORK">
+        <WorkAgents agents={workAgents} sectionRef={refs.work} />
         <div className="wrap">
           <div className="section-head">
             <p className="kicker" data-reveal>Selected work</p>
@@ -412,49 +690,7 @@ export function HomePage() {
 
       {/* ---------------------------------------------------------------- loop */}
       <section ref={refs.loop} className="scene loop" data-track="LOOP">
-        <div className="loop-stage">
-          {data.loop.steps.map((step, index) => (
-            <div key={step.id} className={`loop-knot k${index}`} data-reveal data-delay={index * 0.12}>
-              <b>{step.title}</b>
-              <span>{step.text}</span>
-            </div>
-          ))}
-          <div className="loop-core">
-            <p className="kicker" data-reveal>Living tools</p>
-            <h2 data-split="words">{data.loop.line}</h2>
-            <div className="loop-tools" data-reveal="stagger">
-              {living.map((project) => (
-                <Link key={project.slug} to={`/work/${project.slug}`} onClick={() => track('PROJECT', 'CLICK', `LOOP:${project.slug}`)}>
-                  {project.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------------- career */}
-      <section ref={refs.career} className="scene career" data-track="CAREER">
-        <div className="wrap">
-          <p className="kicker" data-reveal>Where I've worked</p>
-          <h2 data-split="words">Five years of shipping, for others and for myself.</h2>
-          <ol className="timeline">
-            {careerRoles.map((role) => (
-              <li key={role.org} data-reveal>
-                <span className="timeline-when">{formatPeriod(role.period)}</span>
-                <div>
-                  <h3>
-                    {role.title} <span>· {role.org}</span>
-                  </h3>
-                  {role.line && <p>{role.line}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Link to="/about" className="btn btn-ghost more" onClick={() => track('CTA', 'CLICK', 'ABOUT')}>
-            More about me <Icon name="arrow" size={16} />
-          </Link>
-        </div>
+        <LoopRing loop={data.loop} sectionRef={refs.loop} />
       </section>
 
       {/* -------------------------------------------------------------- beyond */}

@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { openAgent } from '../agent/store';
 import { usePortfolio } from '../data/portfolio';
 import { lockScroll, reducedMotion, reveal, scrollToTop, ScrollTrigger } from '../motion/motion';
 import { mountStage, stage } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { nextTheme, setTheme, takeKeptScroll, THEMES, useTheme } from '../theme';
 import { track, trackPage, trackSections, type PageTag } from '../track';
-import { BotMark, Icon, Mark, ThemeIcon } from './Icons';
+import { Icon, Mark, ThemeIcon } from './Icons';
 
 /** The fixed particle canvas behind every page. */
 export function StageCanvas() {
@@ -150,16 +149,6 @@ export function Nav() {
         )}
       </nav>
       <ThemeButton />
-      <button
-        type="button"
-        className="nav-ask"
-        onClick={() => {
-          track('NAV', 'CLICK', 'ASK_SYNCBOT');
-          openAgent('panel');
-        }}
-      >
-        <BotMark size={18} /> Ask SyncBot
-      </button>
       <button type="button" className="nav-menu" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
         <Icon name={open ? 'close' : 'menu'} size={22} />
       </button>

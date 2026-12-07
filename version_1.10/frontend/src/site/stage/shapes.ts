@@ -9,11 +9,10 @@ export type ShapeName =
   | 'dust'
   | 'logo'
   | 'chip'
-  | 'network'
-  | 'stack'
-  | 'frame'
+  | 'engineer'
+  | 'agents'
   | 'ring'
-  | 'commits'
+  | 'climb'
   | 'code'
   | 'grid'
   | 'wave'
@@ -22,12 +21,16 @@ export type ShapeName =
   | 'bars'
   | 'gamepad'
   | 'scatter'
+  | 'halo'
+  | 'ascent'
   /** A project's logo, registered with registerCloud() before use. */
   | `logo:${string}`;
 
 export interface Cloud {
   pos: Float32Array;
   col: Float32Array;
+  /** 1 for particles that twist about the pose's axis (Pose.twist), 0 for the rest. */
+  twist?: Float32Array;
 }
 
 type RGB = [number, number, number];
@@ -57,10 +60,15 @@ function mix(a: RGB, b: RGB, t: number): RGB {
 class Builder {
   pos: Float32Array;
   col: Float32Array;
+  twist: Float32Array;
+  /** While true, added particles are marked to twist (see Cloud.twist). */
+  twisting = false;
+  private twisted = false;
   i = 0;
   constructor(readonly count: number) {
     this.pos = new Float32Array(count * 3);
     this.col = new Float32Array(count * 3);
+    this.twist = new Float32Array(count);
   }
   get full() {
     return this.i >= this.count;
@@ -74,15 +82,43 @@ class Builder {
     this.col[k] = c[0];
     this.col[k + 1] = c[1];
     this.col[k + 2] = c[2];
+    if (this.twisting) {
+      this.twist[this.i] = 1;
+      this.twisted = true;
+    }
     this.i += 1;
   }
   /** How many of the total a share of `fraction` is. */
   share(fraction: number) {
     return Math.round(this.count * fraction);
   }
-  done(fill: (b: Builder) => void): Cloud {
-    while (!this.full) fill(this);
-    return { pos: this.pos, col: this.col };
+  /**
+   * Fills the remaining particles with `fill`. With `dust` below 1, only that
+   * share of them goes to the fill (a shape's dust); the rest are laid onto the
+   * shape's own particles, so its lines come out denser and sharper.
+   */
+  done(fill: (b: Builder) => void, dust = 1): Cloud {
+    const drawn = this.i;
+    const stopAt = dust >= 1 || drawn === 0 ? this.count : this.i + Math.round((this.count - this.i) * dust);
+    while (!this.full && this.i < stopAt) fill(this);
+    let seed = 0x9e3779b9 ^ drawn;
+    const next = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    while (!this.full) {
+      const j = Math.floor(next() * drawn);
+      const k = j * 3;
+      this.twisting = this.twist[j] === 1;
+      this.add(
+        this.pos[k] + (next() - 0.5) * 0.012,
+        this.pos[k + 1] + (next() - 0.5) * 0.012,
+        this.pos[k + 2] + (next() - 0.5) * 0.012,
+        [this.col[k], this.col[k + 1], this.col[k + 2]]
+      );
+    }
+    this.twisting = false;
+    return { pos: this.pos, col: this.col, ...(this.twisted ? { twist: this.twist } : {}) };
   }
 }
 
@@ -175,7 +211,7 @@ function logo(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 3.2 + r() * 1.5);
     bb.add(x, y, z, MIST);
-  });
+  }, 0.35);
 }
 
 /* ------------------------------------------------------------------ shapes */
@@ -184,8 +220,12 @@ function logo(count: number): Cloud {
 
 type V3 = [number, number, number];
 
+/** How much of a stroke's stated width its particles actually spread over: lines stay crisp. */
+const LINE_SPREAD = 0.55;
+
 /** n points along a straight stroke from a to b, with a little width. */
 function stroke(b: Builder, r: () => number, n: number, a: V3, c: V3, color: RGB, width = 0.03) {
+  width *= LINE_SPREAD;
   for (let i = 0; i < n; i += 1) {
     const t = r();
     b.add(
@@ -247,36 +287,75 @@ function chip(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.6 + r() * 0.8);
     bb.add(x, y, z * 0.4, MIST);
-  });
+  }, 0.35);
 }
 
-/** A git history: the main line, feature branches that leave and merge back. */
-function commits(count: number): Cloud {
-  const r = rng(81);
+/**
+ * Climbing the stairs: a walking figure on a four-step staircase, drawn as
+ * filled limbs like a pictogram. Laid out from a 540px sketch (y down), so the
+ * numbers below read like the drawing; the top step is the goal, in crimson.
+ */
+function climb(count: number): Cloud {
+  const r = rng(83);
   const b = new Builder(count);
-  // Drawn like `git log --graph`: main on the left, feature lanes to its right,
-  // each branch stepping out to its lane, running straight, and stepping back.
-  const top = 2.6, step = 0.62, main = -1.0;
-  const ys = Array.from({ length: 9 }, (_, i) => top - i * step);
-  stroke(b, r, b.share(0.18), [main, top + 0.2, 0], [main, ys[8] - 0.2, 0], mix(TEAL, WHITE, 0.2), 0.02);
-  ys.forEach((y) => blob(b, r, b.share(0.025), [main, y, 0], 0.06, mix(TEAL, WHITE, 0.6)));
-  // [leave at, merge at, lane x, colour]
-  const branches: [number, number, number, RGB][] = [
-    [0, 3, 0.1, CRIMSON],
-    [2, 7, 1.2, mix(TEAL, WHITE, 0.45)],
-    [4, 6, 0.1, mix(CRIMSON, WHITE, 0.35)],
-    [6, 8, 2.1, TEAL],
+  const S = 1 / 72;
+  const at = (x: number, y: number, z = 0): V3 => [(x - 268) * S, (268 - y) * S, z];
+  // A filled capsule from a to c: every point lands inside the limb, not on its edge.
+  const limb = (n: number, a: [number, number], c: [number, number], radius: number, color: RGB) => {
+    const pa = at(a[0], a[1]);
+    const pc = at(c[0], c[1]);
+    const rad = radius * S;
+    for (let i = 0; i < n; i += 1) {
+      const t = r();
+      const ang = r() * Math.PI * 2;
+      const rr = rad * Math.sqrt(r());
+      b.add(
+        pa[0] + (pc[0] - pa[0]) * t + Math.cos(ang) * rr,
+        pa[1] + (pc[1] - pa[1]) * t + Math.sin(ang) * rr,
+        gauss(r) * 0.07,
+        color
+      );
+    }
+  };
+  const body = mix(TEAL, WHITE, 0.55);
+  const lit = mix(TEAL, WHITE, 0.8);
+
+  // The staircase: a base, then four risers and treads, with depth so it holds up as it turns.
+  const stairs: [number, number][] = [
+    [120, 440], [178, 440], [178, 396], [236, 396], [236, 352], [294, 352], [294, 308], [352, 308], [352, 266],
   ];
-  branches.forEach(([from, to, lane, color]) => {
-    const a = ys[from], z = ys[to];
-    const pts: V3[] = [[main, a, 0], [lane, a - step * 0.5, 0], [lane, z + step * 0.5, 0], [main, z, 0]];
-    polyline(b, r, b.share(0.085), pts, color, 0.02);
-    for (let k = from + 1; k < to; k += 1) blob(b, r, b.share(0.02), [lane, ys[k], 0], 0.06, mix(color, WHITE, 0.4));
+  for (const z of [-0.32, 0, 0.32]) {
+    polyline(b, r, b.share(0.1), stairs.map(([x, y]) => at(x, y, z)), mix(TEAL, DEEP, Math.abs(z) * 1.6), 0.058);
+  }
+  // The landing at the top: where he's headed.
+  for (const z of [-0.32, 0, 0.32]) stroke(b, r, b.share(0.03), at(352, 266, z), at(416, 266, z), CRIMSON, 0.058);
+  // Tread edges across the depth, so each step reads as a step.
+  stairs.slice(1).forEach(([x, y], i) => {
+    if (i % 2 === 1) stroke(b, r, b.share(0.006), at(x, y, -0.32), at(x, y, 0.32), mix(TEAL, WHITE, 0.3), 0.03);
   });
+
+  // The figure, leaning into the climb.
+  const head: [number, number] = [222, 112];
+  const headR = 27 * S;
+  for (let i = 0, n = b.share(0.08); i < n; i += 1) {
+    const ang = r() * Math.PI * 2;
+    const rr = headR * Math.sqrt(r());
+    const c = at(head[0], head[1]);
+    b.add(c[0] + Math.cos(ang) * rr, c[1] + Math.sin(ang) * rr, gauss(r) * 0.08, lit);
+  }
+  limb(b.share(0.13), [214, 160], [222, 245], 22, body); // torso
+  limb(b.share(0.05), [204, 172], [176, 212], 11, body); // back arm, upper
+  limb(b.share(0.04), [176, 212], [156, 244], 10, body); // back arm, lower
+  limb(b.share(0.06), [228, 180], [296, 212], 11, body); // front arm, reaching ahead
+  limb(b.share(0.06), [226, 244], [262, 270], 13, body); // front thigh, raised
+  limb(b.share(0.05), [262, 270], [262, 340], 12, body); // front shin, foot on the next step
+  limb(b.share(0.09), [214, 248], [194, 384], 13, body); // back leg, pushing off the step below
+
+  // A little dust around it, like every other shape.
   return b.done((bb) => {
-    const y = -2.8 + r() * 5.8;
-    bb.add((r() - 0.5) * 3.6, y, (r() - 0.5) * 1.6, mix(MIST, DEEP, r()));
-  });
+    const [x, y, z] = onSphere(r, 2.7 + r() * 0.9);
+    bb.add(x, y * 0.9, z * 0.4, mix(MIST, DEEP, r()));
+  }, 0.35);
 }
 
 /** </> in three dimensions. */
@@ -292,7 +371,7 @@ function code(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.7 + r() * 0.7);
     bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  });
+  }, 0.35);
 }
 
 /** A speech bubble with three dots: SyncBot is typing. */
@@ -315,7 +394,7 @@ function chat(count: number): Cloud {
   pts.push(pts[0]);
   for (const z of [-0.12, 0.12]) polyline(b, r, b.share(0.22), pts.map((p) => [p[0], p[1], z] as V3), mix(TEAL, WHITE, 0.35), 0.025);
   [-0.75, 0, 0.75].forEach((x, i) => blob(b, r, b.share(0.11), [x, 0, 0], 0.13, i === 1 ? CRIMSON : mix(TEAL, WHITE, 0.5)));
-  return b.done((bb) => bb.add((r() - 0.5) * 3.6, (r() - 0.5) * 2.2, -0.3 + gauss(r) * 0.05, mix(DEEP, MIST, r() * 0.6)));
+  return b.done((bb) => bb.add((r() - 0.5) * 3.6, (r() - 0.5) * 2.2, -0.3 + gauss(r) * 0.05, mix(DEEP, MIST, r() * 0.6)), 0.35);
 }
 
 /** A paper plane on its way, with a dotted trail. */
@@ -347,7 +426,7 @@ function plane(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.8 + r() * 0.8);
     bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  });
+  }, 0.35);
 }
 
 /** Results: bars that rise, and the trend over them. */
@@ -373,7 +452,7 @@ function bars(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.8 + r() * 0.8);
     bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  });
+  }, 0.35);
 }
 
 /** A game controller: body, d-pad, four buttons, two sticks. */
@@ -408,91 +487,107 @@ function gamepad(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.8 + r() * 0.8);
     bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  });
+  }, 0.35);
 }
 
-function network(count: number): Cloud {
-  const r = rng(31);
+/**
+ * An engineer at a laptop, with an AI icon beside them (half a brain joined to
+ * a chip, with circuit traces): the "what I do" pictogram, drawn as line strokes
+ * like a line icon. Laid out from a 612px sketch (y down)
+ * so the numbers read like the drawing; a little depth so it holds as it turns.
+ */
+function engineer(count: number): Cloud {
+  const r = rng(43);
   const b = new Builder(count);
-  const layers = [4, 6, 6, 3];
-  const xs = [-2.5, -0.85, 0.85, 2.5];
-  const nodes = layers.map((n, li) =>
-    Array.from({ length: n }, (_, k) => [xs[li], (k - (n - 1) / 2) * 0.82, (r() - 0.5) * 0.9] as [number, number, number])
-  );
-  const nodeShare = b.share(0.34);
-  const flat = nodes.flat();
-  for (let i = 0; i < nodeShare; i += 1) {
-    const n = flat[i % flat.length];
-    b.add(n[0] + gauss(r) * 0.07, n[1] + gauss(r) * 0.07, n[2] + gauss(r) * 0.07, mix(TEAL, WHITE, r() * 0.5));
-  }
-  const edges: [number[], number[], boolean][] = [];
-  for (let li = 0; li < nodes.length - 1; li += 1)
-    for (const a of nodes[li]) for (const c of nodes[li + 1]) edges.push([a, c, r() < 0.12]);
-  return b.done((bb) => {
-    const [a, c, hot] = edges[Math.floor(r() * edges.length)];
-    const t = r();
-    bb.add(
-      a[0] + (c[0] - a[0]) * t + gauss(r) * 0.012,
-      a[1] + (c[1] - a[1]) * t + gauss(r) * 0.012,
-      a[2] + (c[2] - a[2]) * t + gauss(r) * 0.012,
-      hot ? CRIMSON : mix(MIST, DEEP, r())
-    );
-  });
-}
-
-function stack(count: number): Cloud {
-  const r = rng(51);
-  const b = new Builder(count);
-  const plates = 5;
-  const w = 3.5, d = 2.3, gap = 0.82;
-  return b.done((bb) => {
-    const i = Math.floor(r() * plates);
-    const y = (i - (plates - 1) / 2) * gap;
-    const c = mix(TEAL, CRIMSON, i / (plates - 1));
-    if (r() < 0.42) {
-      // the plate's rim
-      const side = Math.floor(r() * 4);
-      const t = r() - 0.5;
-      const x = side < 2 ? t * w : (side === 2 ? -0.5 : 0.5) * w;
-      const z = side < 2 ? (side === 0 ? -0.5 : 0.5) * d : t * d;
-      bb.add(x, y, z, mix(c, WHITE, 0.35));
-    } else {
-      bb.add((r() - 0.5) * w, y + gauss(r) * 0.015, (r() - 0.5) * d, mix(c, DEEP, r() * 0.6));
-    }
-  });
-}
-
-function frame(count: number): Cloud {
-  const r = rng(61);
-  const b = new Builder(count);
-  const W = 4.4, H = 2.9;
-  const rect = (n: number, x0: number, y0: number, x1: number, y1: number, z: number, c: RGB, filled: boolean) => {
-    const pw = x1 - x0, ph = y1 - y0;
-    for (let k = 0; k < n; k += 1) {
-      if (filled) {
-        b.add(x0 + r() * pw, y0 + r() * ph, z + gauss(r) * 0.02, c);
-      } else {
-        const p = r() * 2 * (pw + ph);
-        let x: number, y: number;
-        if (p < pw) [x, y] = [x0 + p, y0];
-        else if (p < pw + ph) [x, y] = [x1, y0 + (p - pw)];
-        else if (p < 2 * pw + ph) [x, y] = [x1 - (p - pw - ph), y1];
-        else [x, y] = [x0, y1 - (p - 2 * pw - ph)];
-        b.add(x, y, z, c);
-      }
-    }
+  const S = 1 / 70;
+  const at = (x: number, y: number, z = 0): V3 => [(x - 300) * S, (300 - y) * S, z];
+  const line = mix(TEAL, WHITE, 0.55);
+  const W = 0.035;
+  const layers = [-0.1, 0.1];
+  const trace = (share: number, pts: [number, number][], color: RGB, width = W) => {
+    for (const z of layers) polyline(b, r, Math.round(b.share(share) / layers.length), pts.map(([x, y]) => at(x, y, z)), color, width);
   };
-  const x0 = -W / 2, y0 = -H / 2, x1 = W / 2, y1 = H / 2;
-  rect(b.share(0.24), x0, y0, x1, y1, 0, mix(TEAL, WHITE, 0.3), false);
-  rect(b.share(0.05), x0, y1 - 0.32, x1, y1 - 0.31, 0, MIST, true);
-  [0, 1, 2].forEach((k) => rect(b.share(0.012), x0 + 0.18 + k * 0.18, y1 - 0.19, x0 + 0.24 + k * 0.18, y1 - 0.13, 0.02, k === 0 ? CRIMSON : TEAL, true));
-  rect(b.share(0.1), x0 + 0.15, y0 + 0.15, x0 + 1.05, y1 - 0.45, 0.18, mix(DEEP, TEAL, 0.4), true);
-  rect(b.share(0.1), x0 + 1.25, y1 - 1.25, x1 - 0.15, y1 - 0.5, 0.32, mix(TEAL, WHITE, 0.5), false);
-  for (let k = 0; k < 3; k += 1) {
-    const cx = x0 + 1.25 + k * 1.03;
-    rect(b.share(0.07), cx, y0 + 0.18, cx + 0.9, y0 + 1.25, 0.45, k === 1 ? CRIMSON : mix(TEAL, WHITE, 0.2), false);
-  }
-  return b.done((bb) => bb.add(x0 + r() * W, y0 + r() * H, -0.25 + gauss(r) * 0.03, mix(DEEP, MIST, r())));
+  /** A circle's outline as points. */
+  const loop = (cx: number, cy: number, rad: number, steps = 48): [number, number][] => {
+    const out: [number, number][] = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const a = (i / steps) * Math.PI * 2;
+      out.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+    }
+    return out;
+  };
+
+  // Head and shoulders, with the V of the collar.
+  trace(0.12, loop(262, 190, 36), line);
+  // The right shoulder stops where the AI chip begins, as the gear covered it in the icon.
+  trace(0.16, [[184, 372], [179, 302], [196, 262], [236, 246], [262, 290], [288, 246], [322, 259]], line);
+  // The laptop: a slanted screen, its top edge, and the desk line.
+  trace(0.07, [[306, 318], [210, 318], [222, 388]], line);
+  trace(0.08, [[160, 390], [300, 390]], line);
+  blob(b, r, b.share(0.025), at(262, 355), 0.07, mix(TEAL, WHITE, 0.8));
+  // The AI icon: half a brain joined to a chip, with circuit traces. Laid out from
+  // its own 960px drawing (y down) and set where it sits beside the laptop.
+  const ai = (x: number, y: number): [number, number] => [412 + (x - 515) * 0.3, 362 + (y - 488) * 0.3];
+  const fine = 0.024; // finer than the figure, so small rings read as rings
+  const path = (pts: [number, number][]) => pts.map(([x, y]) => ai(x, y));
+  /** An arc of the drawing's circle (cx, cy, r) from a0 to a1 degrees, y down. */
+  const arc = (cx: number, cy: number, rad: number, a0: number, a1: number, steps = 14): [number, number][] =>
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const t = ((a0 + ((a1 - a0) * i) / steps) * Math.PI) / 180;
+      return [cx + Math.cos(t) * rad, cy + Math.sin(t) * rad] as [number, number];
+    });
+  const brainLine = line;
+  const accent = mix(CRIMSON, WHITE, 0.15);
+  const wire = mix(TEAL, WHITE, 0.35);
+
+  // The brain: its straight right edge, then the lobes round the outside, top to
+  // bottom, with a notch between each pair so every lobe reads on its own.
+  trace(0.035, path([[462, 745], [462, 250]]), brainLine, fine);
+  trace(0.12, path([
+    ...arc(400, 250, 62, 0, -180, 10), // top lobe
+    [326, 272],
+    ...arc(300, 345, 70, -80, -200, 12), // upper left lobe
+    [238, 410],
+    ...arc(255, 495, 78, -110, -235, 12), // middle left lobe
+    [222, 585],
+    ...arc(285, 640, 68, -160, -275, 10), // lower left lobe
+    [300, 705],
+    ...arc(372, 712, 78, 170, 75, 12), // bottom lobe
+    [440, 785],
+    [462, 745],
+  ]), brainLine, fine);
+  // The folds inside.
+  trace(0.01, path(arc(380, 278, 32, -40, 70, 8)), brainLine, fine);
+  trace(0.01, path(arc(335, 370, 40, -110, -220, 8)), brainLine, fine);
+  trace(0.012, path([[330, 410], [355, 440], [400, 445], [455, 440]]), brainLine, fine);
+  trace(0.01, path(arc(278, 492, 32, -100, -250, 8)), brainLine, fine);
+  trace(0.008, path([[330, 540], [400, 535]]), brainLine, fine);
+  trace(0.008, path([[380, 578], [440, 615]]), brainLine, fine);
+  trace(0.01, path(arc(370, 690, 40, 30, 150, 8)), brainLine, fine);
+
+  // The chip: an outer bracket open to the brain, and one inside it.
+  trace(0.045, path([[505, 322], [655, 322], [655, 655], [505, 655]]), accent, fine);
+  trace(0.03, path([[525, 370], [600, 370], [600, 605], [525, 605]]), accent, fine);
+
+  // Seven traces, each to a round terminal.
+  const traces: [number, number][][] = [
+    [[550, 275], [550, 238]],
+    [[625, 278], [625, 248], [678, 205]],
+    [[695, 378], [728, 378], [748, 342], [788, 342]],
+    [[695, 490], [762, 490]],
+    [[695, 598], [728, 598], [748, 635], [788, 635]],
+    [[550, 700], [550, 742]],
+    [[625, 700], [625, 730], [678, 772]],
+  ];
+  const ends: [number, number][] = [[550, 210], [697, 185], [815, 342], [790, 490], [815, 635], [550, 770], [697, 790]];
+  traces.forEach((pts) => trace(0.0085, path(pts), wire, fine));
+  ends.forEach(([x, y]) => trace(0.0075, loop(...ai(x, y), 25 * 0.3, 18), mix(TEAL, WHITE, 0.7), fine));
+
+  // A little dust around it, like every other shape.
+  return b.done((bb) => {
+    const [x, y, z] = onSphere(r, 2.7 + r() * 0.9);
+    bb.add(x, y * 0.9, z * 0.4, mix(MIST, DEEP, r()));
+  }, 0.35);
 }
 
 function ring(count: number): Cloud {
@@ -552,15 +647,373 @@ function scatter(count: number): Cloud {
   });
 }
 
+/**
+ * A wide, loose halo around the edges of the screen: where the particles wait
+ * before a shape gathers out of them with the scroll (see Pose.assemble).
+ */
+function halo(count: number): Cloud {
+  const r = rng(161);
+  const b = new Builder(count);
+  return b.done((bb) => {
+    const a = r() * Math.PI * 2;
+    // Just round the edges of a wide screen, so the waiting particles can be seen.
+    const rad = 3.6 + r() * 2.4;
+    bb.add(Math.cos(a) * rad * 1.3, Math.sin(a) * rad * 0.8, (r() - 0.5) * 2, mix(MIST, TEAL, r() * 0.45));
+  });
+}
+
+/* --------------------------------------------------------------- animated */
+
+/**
+ * A shape that moves. Given how far along it is (`at`: for the staircase, how
+ * many steps have gone by) and how far it has evolved (`evolve`, 0..1), it
+ * rewrites every particle's place and colour in place. The stage calls it each
+ * frame while the shape holds the screen (Pose.animate); every particle keeps
+ * its role, so the motion is smooth. It may return markers (the agents' heads)
+ * for the page to label.
+ */
+export type Animator = (pos: Float32Array, col: Float32Array, at: number, evolve: number) => Marker[] | void;
+
+/** A point an animator reports each frame, in the shape's own units, for the page to label. */
+export type Marker = [number, number, number];
+
+const animators = new Map<string, Animator>();
+
+/** The animator behind a shape, or null for a still one. */
+export function animator(name: ShapeName, count: number): Animator | null {
+  if (name !== 'ascent' && name !== 'agents') return null;
+  const key = `${name}:${count}`;
+  let move = animators.get(key);
+  if (!move) {
+    move = name === 'ascent' ? ascentAnimator(count) : agentsAnimator(count);
+    animators.set(key, move);
+  }
+  return move;
+}
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/**
+ * Someone climbing an endless staircase. The stairs travel down and to the
+ * left, a step at a time; new ones arrive at the top right, old ones fade out
+ * at the bottom left, and the top steps glow as the goal. The climber walks it
+ * properly: one foot planted on a stair, riding down with it, while the other
+ * lifts in an arc onto the next step up, then they swap. Arms swing against the
+ * legs. The further they've evolved, the brighter they get.
+ */
+function ascentAnimator(count: number): Animator {
+  const r = rng(131);
+  const W = 0.55; // a step's run
+  const H = 0.38; // and its rise
+  const SLOTS = 11; // steps in view
+  const nStairs = Math.round(count * 0.56);
+  const nBody = Math.round(count * 0.36);
+  const nDust = count - nStairs - nBody;
+
+  // Each stair particle keeps its step slot, its place along the step's L, and a depth.
+  const slot = new Float32Array(nStairs);
+  const along = new Float32Array(nStairs);
+  const depth = new Float32Array(nStairs);
+  const jit = new Float32Array(nStairs * 2);
+  for (let i = 0; i < nStairs; i += 1) {
+    slot[i] = Math.floor(r() * SLOTS);
+    along[i] = r();
+    depth[i] = (r() - 0.5) * 0.5;
+    jit[i * 2] = gauss(r) * 0.01;
+    jit[i * 2 + 1] = gauss(r) * 0.01;
+  }
+
+  // The body as capsules: [weight, radius]. Limbs ending A are the near side, B the far side.
+  const LIMBS: [string, number, number][] = [
+    ['torso', 0.19, 0.12],
+    ['head', 0.13, 0.19],
+    ['thighA', 0.08, 0.07],
+    ['shinA', 0.07, 0.06],
+    ['thighB', 0.08, 0.07],
+    ['shinB', 0.07, 0.06],
+    ['armUA', 0.055, 0.05],
+    ['armLA', 0.045, 0.045],
+    ['armUB', 0.055, 0.05],
+    ['armLB', 0.045, 0.045],
+  ];
+  const total = LIMBS.reduce((sum, [, w]) => sum + w, 0);
+  const limbOf = new Uint8Array(nBody);
+  const bt = new Float32Array(nBody);
+  const boff = new Float32Array(nBody);
+  const bz = new Float32Array(nBody);
+  for (let i = 0; i < nBody; i += 1) {
+    let pick = r() * total;
+    let l = 0;
+    while (l < LIMBS.length - 1 && pick > LIMBS[l][1]) pick -= LIMBS[l++][1];
+    limbOf[i] = l;
+    bt[i] = r();
+    boff[i] = r() * 2 - 1;
+    bz[i] = gauss(r) * 0.04;
+  }
+
+  // Dust that holds still.
+  const dust = new Float32Array(nDust * 3);
+  for (let i = 0; i < nDust; i += 1) {
+    const [x, y, z] = onSphere(r, 2.9 + r() * 0.8);
+    dust.set([x, y * 0.8, z * 0.4], i * 3);
+  }
+
+  const L1 = 0.6; // thigh
+  const L2 = 0.6; // shin
+  /** Knee for a leg from hip to foot, bending forward (+x). */
+  const knee = (hx: number, hy: number, fx: number, fy: number): [number, number] => {
+    let dx = fx - hx, dy = fy - hy;
+    let d = Math.hypot(dx, dy);
+    const reach = L1 + L2 - 0.002;
+    if (d > reach) {
+      dx *= reach / d;
+      dy *= reach / d;
+      d = reach;
+    }
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const mx = hx + (a * dx) / d, my = hy + (a * dy) / d;
+    return [mx + (-dy / d) * h, my + (dx / d) * h];
+  };
+
+  return (pos, col, at, evolve) => {
+    const phase = at - Math.floor(at);
+    const stanceIsA = ((Math.floor(at) % 2) + 2) % 2 === 0;
+
+    // --- the stairs, travelling down a step per unit of `at`
+    const tread = W / (W + H);
+    for (let i = 0; i < nStairs; i += 1) {
+      const k = slot[i] - (SLOTS - 1) / 2 - phase;
+      const u = along[i];
+      let x = k * W, y = k * H;
+      if (u < tread) x += (u / tread) * W;
+      else {
+        x += W;
+        y += ((u - tread) / (1 - tread)) * H;
+      }
+      const edge = Math.abs(k + 0.5) / (SLOTS / 2);
+      const fade = clamp01((1 - edge) * 2.4);
+      const goal = clamp01((k - 2.4) / 1.6);
+      const c = mix(mix(TEAL, WHITE, 0.2), CRIMSON, goal * 0.85);
+      const o = i * 3;
+      pos[o] = x + jit[i * 2];
+      pos[o + 1] = y + jit[i * 2 + 1];
+      pos[o + 2] = depth[i];
+      col[o] = c[0] * fade;
+      col[o + 1] = c[1] * fade;
+      col[o + 2] = c[2] * fade;
+    }
+
+    // --- the climber
+    // The planted foot starts on the step above centre and rides down with it;
+    // the free foot swings from the step below up to the step above.
+    const upX = W * 1.4, upY = H;
+    const stance: [number, number] = [upX - phase * W, upY - phase * H];
+    const lift = Math.sin(Math.PI * phase);
+    const glide = phase * phase * (3 - 2 * phase);
+    const swing: [number, number] = [upX - W + glide * W + lift * 0.06, upY - H + glide * H + lift * 0.24];
+    const hipX = upX - 0.2, hipY = upY + 0.72 + lift * 0.04;
+    const footA = stanceIsA ? stance : swing;
+    const footB = stanceIsA ? swing : stance;
+    const kneeA = knee(hipX, hipY, footA[0], footA[1]);
+    const kneeB = knee(hipX, hipY, footB[0], footB[1]);
+    const neckX = hipX + 0.16, neckY = hipY + 0.86;
+    const headX = neckX + 0.07, headY = neckY + 0.27;
+    const shX = neckX - 0.02, shY = neckY - 0.07;
+    // Arms swing against the legs: one stride (two steps) per full swing.
+    const sw = Math.cos(Math.PI * at);
+    const arm = (theta: number): [number, number, number, number] => {
+      const ex = shX + Math.sin(theta) * 0.4, ey = shY - Math.cos(theta) * 0.4;
+      return [ex, ey, ex + Math.sin(theta + 0.55) * 0.36, ey - Math.cos(theta + 0.55) * 0.36];
+    };
+    const armA = arm(0.15 + 0.5 * sw);
+    const armB = arm(0.15 - 0.5 * sw);
+    const ends: [number, number, number, number][] = [
+      [hipX, hipY, neckX, neckY], // torso
+      [headX, headY, headX, headY], // head
+      [hipX, hipY, kneeA[0], kneeA[1]],
+      [kneeA[0], kneeA[1], footA[0], footA[1]],
+      [hipX, hipY, kneeB[0], kneeB[1]],
+      [kneeB[0], kneeB[1], footB[0], footB[1]],
+      [shX, shY, armA[0], armA[1]],
+      [armA[0], armA[1], armA[2], armA[3]],
+      [shX, shY, armB[0], armB[1]],
+      [armB[0], armB[1], armB[2], armB[3]],
+    ];
+    // Brighter the further they've evolved.
+    const near = mix(mix(TEAL, DEEP, 0.25), mix(TEAL, WHITE, 0.75), evolve);
+    const far = mix(near, DEEP, 0.4);
+    for (let i = 0; i < nBody; i += 1) {
+      const l = limbOf[i];
+      const [ax, ay, cx, cy] = ends[l];
+      const radius = LIMBS[l][2];
+      const o = (nStairs + i) * 3;
+      let x: number, y: number;
+      if (l === 1) {
+        const a = bt[i] * Math.PI * 2;
+        const rr = radius * Math.sqrt(Math.abs(boff[i]));
+        x = ax + Math.cos(a) * rr;
+        y = ay + Math.sin(a) * rr;
+      } else {
+        const t = bt[i];
+        const len = Math.hypot(cx - ax, cy - ay) || 1;
+        x = ax + (cx - ax) * t + (-(cy - ay) / len) * boff[i] * radius;
+        y = ay + (cy - ay) * t + ((cx - ax) / len) * boff[i] * radius;
+      }
+      const isFar = LIMBS[l][0].endsWith('B');
+      const c = isFar ? far : near;
+      pos[o] = x;
+      pos[o + 1] = y;
+      pos[o + 2] = bz[i] + (isFar ? -0.09 : 0.09);
+      col[o] = c[0];
+      col[o + 1] = c[1];
+      col[o + 2] = c[2];
+    }
+
+    // --- dust
+    for (let i = 0; i < nDust; i += 1) {
+      const o = (nStairs + nBody + i) * 3;
+      pos[o] = dust[i * 3];
+      pos[o + 1] = dust[i * 3 + 1];
+      pos[o + 2] = dust[i * 3 + 2];
+      col[o] = MIST[0] * 0.7;
+      col[o + 1] = MIST[1] * 0.7;
+      col[o + 2] = MIST[2] * 0.7;
+    }
+  };
+}
+
+/** The agents hang round this axis, tipped clockwise from upright. */
+const AGENT_TILT = 0.42;
+const AGENT_AXIS: [number, number] = [Math.sin(AGENT_TILT), Math.cos(AGENT_TILT)];
+/**
+ * Four agents: [anchor height up the axis, thread length at the start and at
+ * the end of the section, phase round the axis, colour]. Each falls at its own
+ * pace, so the heads stay apart.
+ */
+const AGENT_THREADS: [number, number, number, number, RGB][] = [
+  [2.35, 0.7, 3.2, 0, [0.22, 0.86, 1.0]],
+  [2.25, 1.3, 3.9, Math.PI / 2, [0.36, 0.55, 1.0]],
+  [2.45, 1.95, 4.6, Math.PI, TEAL],
+  [2.3, 2.6, 5.2, Math.PI * 1.5, CRIMSON],
+];
+const AGENT_RADIUS = 0.58;
+const AGENT_WIND = 1.55; // radians round the axis per unit down it
+
+/**
+ * Agents at work, each on a long thin thread. As the section scrolls, every
+ * agent's glowing head falls and spirals round the axis, paying out thread
+ * behind it: the thread is fixed in place, so what's drawn above stays put and
+ * only grows at the bottom. The thread is brightest just behind the head and
+ * fades towards its anchor. The heads are reported as markers, so the page can
+ * label them (WorkAgents in Home.tsx).
+ */
+function agentsAnimator(count: number): Animator {
+  const r = rng(97);
+  const [ax, ay] = AGENT_AXIS;
+  const n = AGENT_THREADS.length;
+  const perThread = Math.floor((count * 0.17) | 0);
+  const perHead = Math.floor((count * 0.028) | 0);
+  const used = n * (perThread + perHead);
+  const nDust = count - used;
+
+  // Fixed per particle: where along its thread it sits (0 = head, 1 = anchor) and a hair of jitter.
+  const along = new Float32Array(n * perThread);
+  const jit = new Float32Array(n * (perThread + perHead) * 3);
+  for (let i = 0; i < along.length; i += 1) along[i] = Math.pow(r(), 0.85);
+  for (let i = 0; i < jit.length; i += 1) jit[i] = gauss(r);
+  const dust = new Float32Array(nDust * 3);
+  for (let i = 0; i < nDust; i += 1) {
+    const [x, y, z] = onSphere(r, 2.7 + r() * 0.9);
+    dust.set([x * 0.85, y, z * 0.5], i * 3);
+  }
+  const marks: Marker[] = AGENT_THREADS.map(() => [0, 0, 0]);
+
+  /** A point `s` up the axis, on the thread's helix. */
+  const onThread = (s: number, phase: number, out: Marker) => {
+    const theta = phase - s * AGENT_WIND;
+    const c = Math.cos(theta) * AGENT_RADIUS;
+    out[0] = ax * s + ay * c;
+    out[1] = ay * s - ax * c;
+    out[2] = Math.sin(theta) * AGENT_RADIUS;
+    return out;
+  };
+  const p: Marker = [0, 0, 0];
+
+  return (pos, col, at) => {
+    const t = at < 0 ? 0 : at > 1 ? 1 : at;
+    let o = 0;
+    let j = 0;
+    AGENT_THREADS.forEach(([anchor, len0, len1, phase, color], i) => {
+      const head = anchor - (len0 + (len1 - len0) * t);
+      // The thread: from the head back up to the anchor, thin, fading as it goes.
+      for (let k = 0; k < perThread; k += 1) {
+        const u = along[i * perThread + k];
+        onThread(head + (anchor - head) * u, phase, p);
+        const glow = 1 - u;
+        const c = mix(mix(DEEP, color, 0.35), mix(color, WHITE, 0.35), glow * glow);
+        pos[o] = p[0] + jit[j] * 0.006;
+        pos[o + 1] = p[1] + jit[j + 1] * 0.006;
+        pos[o + 2] = p[2] + jit[j + 2] * 0.006;
+        col[o] = c[0];
+        col[o + 1] = c[1];
+        col[o + 2] = c[2];
+        o += 3;
+        j += 3;
+      }
+      // The head: a bright core in a soft glow.
+      onThread(head, phase, marks[i]);
+      for (let k = 0; k < perHead; k += 1) {
+        const core = k < perHead * 0.45;
+        const size = core ? 0.022 : 0.06;
+        const c = core ? mix(color, WHITE, 0.75) : mix(color, WHITE, 0.2);
+        pos[o] = marks[i][0] + jit[j] * size;
+        pos[o + 1] = marks[i][1] + jit[j + 1] * size;
+        pos[o + 2] = marks[i][2] + jit[j + 2] * size;
+        col[o] = c[0];
+        col[o + 1] = c[1];
+        col[o + 2] = c[2];
+        o += 3;
+        j += 3;
+      }
+    });
+    for (let i = 0; i < nDust; i += 1) {
+      pos[o] = dust[i * 3];
+      pos[o + 1] = dust[i * 3 + 1];
+      pos[o + 2] = dust[i * 3 + 2];
+      col[o] = MIST[0] * 0.6;
+      col[o + 1] = MIST[1] * 0.6;
+      col[o + 2] = MIST[2] * 0.6;
+      o += 3;
+    }
+    return marks;
+  };
+}
+
+/** The agents as a still: partway down, as reduced motion shows them. */
+function agents(count: number): Cloud {
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  agentsAnimator(count)(pos, col, 0.45, 1);
+  return { pos, col };
+}
+
+/** The staircase climb as a still: its first frame. It comes alive with Pose.animate. */
+function ascent(count: number): Cloud {
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  ascentAnimator(count)(pos, col, 0, 0);
+  return { pos, col };
+}
+
 const BUILDERS: Record<ShapeName, (count: number) => Cloud> = {
   dust,
   logo,
   chip,
-  network,
-  stack,
-  frame,
+  engineer,
+  agents,
   ring,
-  commits,
+  climb,
   code,
   grid,
   wave,
@@ -569,6 +1022,8 @@ const BUILDERS: Record<ShapeName, (count: number) => Cloud> = {
   bars,
   gamepad,
   scatter,
+  halo,
+  ascent,
 };
 
 const cache = new Map<string, Cloud>();

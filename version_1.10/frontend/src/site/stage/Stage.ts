@@ -22,7 +22,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { shape, type ShapeName } from './shapes';
+import { animator, shape, type Marker, type ShapeName } from './shapes';
 
 export interface Pose {
   shape: ShapeName;
@@ -43,11 +43,59 @@ export interface Pose {
   scrollStretch?: [number, number];
   /** 0..1 brightness. */
   dim?: number;
-  /** Which way the stream flows in: the leaders come from this side. */
-  flow?: 'down' | 'up' | 'left' | 'right' | 'out';
+  /**
+   * Which way the stream flows in: the leaders come from this side. 'sweep' draws
+   * the shape like a pen stroke, counter-clockwise from the top.
+   */
+  flow?: 'down' | 'up' | 'left' | 'right' | 'out' | 'sweep';
   /** Camera offset for a different point of view. */
   view?: [number, number, number];
+  /**
+   * Forms the shape with the scroll instead of on a timer: the particles wait in
+   * a wide halo around the screen, then gather across this part of the section
+   * (0..1). Scrolling back takes it apart again.
+   */
+  assemble?: [number, number];
+  /** A turn in the screen plane, radians, across this part of the section (0..1). */
+  scrollSpin?: { turn: number; range: [number, number] };
+  /** Scale on phones, as a share of `scale` (default 0.72). */
+  narrowScale?: number;
+  /**
+   * Turns the shape's twisting particles (Cloud.twist) about `axis`: slowly on
+   * their own (`idle`, radians a second) and by `scroll` radians across the
+   * section. A helix turning on its axis seems to stream along it.
+   */
+  twist?: { axis: [number, number, number]; idle: number; scroll: number };
+  /**
+   * For a shape that moves (an Animator in shapes.ts): it moves only with the
+   * scroll. With `perScreen`, by that many units per screen height scrolled,
+   * measured from the top of the page, so poses that share the shape continue
+   * one motion between them (the staircase: steps climbed). With `perSection`,
+   * by the section's own progress (0..1) times that. `evolve` (0..1) is how far
+   * along the story this section is; the stage eases towards it.
+   */
+  animate?: { perScreen?: number; perSection?: number; evolve: number };
 }
+
+/** What a watcher hears every frame (see Stage.watch). */
+export interface StageFrame {
+  /**
+   * Screen position, CSS px from the viewport's top left, of each watched point,
+   * and its depth in the shape's own units (positive: towards the viewer).
+   */
+  points: { x: number; y: number; z: number }[];
+  /** 0..1, how far the shape being assembled has gathered; 1 when not assembling. */
+  form: number;
+  /** The shape the particles are in, or heading for. */
+  shape: ShapeName;
+  /** A moving shape's markers (e.g. the agents' heads), placed like `points`. */
+  markers: { x: number; y: number; z: number }[];
+}
+
+type Optional = 'scrollStretch' | 'view' | 'assemble' | 'scrollSpin' | 'narrowScale' | 'twist' | 'animate';
+type PoseState = Required<Omit<Pose, Optional>> & Pick<Pose, Optional>;
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 const VERTEX = /* glsl */ `
   uniform float uMix;
@@ -62,12 +110,15 @@ const VERTEX = /* glsl */ `
   uniform float uStyle;
   uniform vec2 uRes;
   uniform float uGrid;
+  uniform float uTwist;
+  uniform vec3 uTwistAxis;
   attribute vec3 aFrom;
   attribute vec3 aTo;
   attribute vec3 aColFrom;
   attribute vec3 aColTo;
   attribute float aDelay;
   attribute float aSeed;
+  attribute float aTwist;
   varying vec3 vColor;
   varying float vAlpha;
 
@@ -79,15 +130,22 @@ const VERTEX = /* glsl */ `
     if (uStyle > 1.5) t = floor(t * 7.0) / 7.0;
     float e = ease(t);
 
+    // Twisting particles turn about the twist axis (Rodrigues' rotation).
+    float ang = uTwist * aTwist;
+    float cs = cos(ang);
+    float sn = sin(ang);
+    vec3 to = aTo * cs + cross(uTwistAxis, aTo) * sn + uTwistAxis * dot(uTwistAxis, aTo) * (1.0 - cs);
+
     // Each particle takes its own curved road, so the cloud streams rather than slides.
-    vec3 mid = mix(aFrom, aTo, 0.5);
-    float reach = length(aTo - aFrom);
+    vec3 mid = mix(aFrom, to, 0.5);
+    float reach = length(to - aFrom);
     vec3 bend = vec3(sin(aSeed * 6.283), cos(aSeed * 4.1) * 0.6 + 0.4, sin(aSeed * 3.3 + 1.0));
     vec3 ctrl = mid + bend * (reach * 0.32 + 0.2);
-    vec3 p = mix(mix(aFrom, ctrl, e), mix(ctrl, aTo, e), e);
+    vec3 p = mix(mix(aFrom, ctrl, e), mix(ctrl, to, e), e);
 
     float d = uTime * 0.55 + aSeed * 40.0;
-    p += vec3(sin(d), cos(d * 1.3), sin(d * 0.7)) * 0.022 * uDrift;
+    // A breath of drift, small enough that lines stay lines.
+    p += vec3(sin(d), cos(d * 1.3), sin(d * 0.7)) * 0.008 * uDrift;
     p *= 1.0 + uBurst * (0.4 + fract(aSeed * 3.7) * 0.9);
 
     vec4 world = modelMatrix * vec4(p, 1.0);
@@ -97,14 +155,15 @@ const VERTEX = /* glsl */ `
 
     vec4 mv = viewMatrix * world;
     gl_Position = projectionMatrix * mv;
-    float size = uSize * (0.55 + fract(aSeed * 13.7) * 0.9);
+    // Even sizes: a drawing made of dots reads cleaner than a cloud of mixed blobs.
+    float size = uSize * (0.8 + fract(aSeed * 13.7) * 0.4);
     gl_PointSize = size * uPixel / -mv.z;
 
     vec3 c = mix(aColFrom, aColTo, e);
     float teal = clamp((c.g - c.r) * 1.4, 0.0, 1.0);
     float crimson = clamp((c.r - c.g) * 1.4, 0.0, 1.0);
     float light = dot(c, vec3(0.3, 0.5, 0.2));
-    vAlpha = (0.5 + 0.5 * fract(aSeed * 7.3)) * (1.0 + 1.1 * sin(3.14159 * t));
+    vAlpha = (0.8 + 0.2 * fract(aSeed * 7.3)) * (1.0 + 0.8 * sin(3.14159 * t));
 
     if (uStyle > 1.5) {
       // Retro: snap to a pixel grid and pick from a four-colour palette.
@@ -145,8 +204,8 @@ const FRAGMENT = /* glsl */ `
       return;
     }
     float r = length(gl_PointCoord - 0.5);
-    float a = uStyle > 0.5 ? smoothstep(0.5, 0.3, r) : smoothstep(0.5, 0.0, r);
-    if (uStyle < 0.5) a *= a;
+    // A crisp dot with a short soft edge (it used to be an all-glow smudge).
+    float a = smoothstep(0.5, 0.3, r);
     gl_FragColor = vec4(vColor, a * vAlpha * uOpacity);
   }
 `;
@@ -185,10 +244,42 @@ export class Stage {
   private colFrom: Float32Array;
   private colTo: Float32Array;
   private delay: Float32Array;
+  /** Per particle: does it twist (Cloud.twist)? */
+  private twistTo: Float32Array;
+  /** The twist angle the shader is using now. */
+  private twistAngle = 0;
+  /** The idle part of the twist, accumulated while the pose is held. */
+  private twistIdle = 0;
+  /** An animated shape's evolve level, eased towards the pose's (Pose.animate). */
+  private animEvolve = 0;
+  /** The markers the moving shape reported this frame. */
+  private animMarks: Marker[] = [];
+  private twistAxis = new Vector3(0, 1, 0);
   private current: ShapeName = 'dust';
-  private pose: Required<Omit<Pose, 'scrollStretch' | 'view'>> & Pick<Pose, 'scrollStretch' | 'view'>;
+  private pose: PoseState;
   private progressValue = 0;
   private progressShown = 0;
+  /** Set by go(): the section's first progress() is taken as-is, not eased into from the last one's. */
+  private snapProgress = false;
+  /** The pose's resting screen-plane turn; scrollSpin adds to it every frame. */
+  private rzBase = 0;
+  /**
+   * The turn about y carried over from the last pose, fading to nothing. A new
+   * pose's rotY and scrollTurn would otherwise apply in one frame: the old shape
+   * visibly snapped round before it started to morph.
+   */
+  private ryCarry = 0;
+  private ryCarryPending = false;
+  private spinShown = 0;
+  /** A shape waiting to gather out of the halo as the section scrolls. */
+  private assembling: { shape: ShapeName; flow: NonNullable<Pose['flow']>; range: [number, number] } | null = null;
+  /** True once that gathering has started: the morph then follows the scroll. */
+  private scrubbing = false;
+  private formShown = 1;
+  /** Everyone listening for where things are on screen (the ring's words, the agents' names). */
+  private watchers = new Set<{ points: Vector3[]; listener: (frame: StageFrame) => void; twist: boolean }>();
+  private turned = new Vector3();
+  private projected = new Vector3();
   private spinAngle = 0;
   private tweens = new Map<string, Tween>();
   private frame = 0;
@@ -221,6 +312,7 @@ export class Stage {
     this.colFrom = new Float32Array(start.col);
     this.colTo = new Float32Array(start.col);
     this.delay = new Float32Array(n);
+    this.twistTo = new Float32Array(n);
 
     this.geometry.setAttribute('position', new BufferAttribute(this.to, 3));
     this.geometry.setAttribute('aFrom', new BufferAttribute(this.from, 3));
@@ -229,6 +321,7 @@ export class Stage {
     this.geometry.setAttribute('aColTo', new BufferAttribute(this.colTo, 3));
     this.geometry.setAttribute('aDelay', new BufferAttribute(this.delay, 1));
     this.geometry.setAttribute('aSeed', new BufferAttribute(this.seeds, 1));
+    this.geometry.setAttribute('aTwist', new BufferAttribute(this.twistTo, 1));
 
     this.material = new ShaderMaterial({
       vertexShader: VERTEX,
@@ -241,7 +334,7 @@ export class Stage {
         uSpread: { value: 0.7 },
         uTime: { value: 0 },
         uDrift: { value: options.reduced ? 0 : 1 },
-        uSize: { value: 0.05 },
+        uSize: { value: 0.042 },
         uPixel: { value: 400 },
         uOpacity: { value: 0 },
         uBurst: { value: 0 },
@@ -250,6 +343,8 @@ export class Stage {
         uStyle: { value: 0 },
         uRes: { value: new Vector2(1, 1) },
         uGrid: { value: 6 },
+        uTwist: { value: 0 },
+        uTwistAxis: { value: this.twistAxis },
       },
     });
 
@@ -287,13 +382,37 @@ export class Stage {
   /** Moves to a shape and pose. Same shape: only the pose changes. */
   go(next: Pose, duration = 1900) {
     const reduced = this.options.reduced;
-    const target = { ...this.pose, scrollTurn: 0, spin: 0.05, rotX: 0, rotY: 0, rotZ: 0, x: 0, y: 0, z: 0, scale: 1, dim: 1, flow: 'down' as const, scrollStretch: undefined, view: undefined, ...next };
+    const target: PoseState = { ...this.pose, scrollTurn: 0, spin: 0.05, rotX: 0, rotY: 0, rotZ: 0, x: 0, y: 0, z: 0, scale: 1, dim: 1, flow: 'down' as const, scrollStretch: undefined, view: undefined, assemble: undefined, scrollSpin: undefined, narrowScale: undefined, twist: undefined, animate: undefined, ...next };
 
-    if (next.shape !== this.current) {
-      this.morph(next.shape, next.flow ?? 'down', reduced ? 0 : duration);
+    // Carry the current screen-plane turn over as the new base, folded into
+    // ±half a turn, so leaving a spun pose eases back instead of snapping.
+    const turn = Math.PI * 2;
+    const rz = this.group.rotation.z;
+    this.rzBase = rz - Math.round(rz / turn) * turn;
+    this.spinShown = 0;
+
+    if (next.assemble && !reduced) {
+      if (this.assembling?.shape !== next.shape && this.current !== next.shape) {
+        this.morph('halo', 'out', duration * 0.37);
+        this.assembling = { shape: next.shape, flow: next.flow ?? 'out', range: next.assemble };
+        this.scrubbing = false;
+        this.formShown = 0;
+      }
+    } else {
+      this.assembling = null;
+      this.scrubbing = false;
+      this.formShown = 1;
+      if (next.shape !== this.current) {
+        this.morph(next.shape, next.flow ?? 'down', reduced ? 0 : duration);
+      }
     }
     this.pose = target;
+    // Measured on the next frame, once this section's progress has come in.
+    this.ryCarryPending = true;
     this.progressValue = 0;
+    // Every section starts from where the visitor actually is; the turn they
+    // would otherwise sweep through is carried over and faded instead (ryCarry).
+    this.snapProgress = true;
     // A pose that doesn't spin should face the viewer: unwind to the nearest full turn.
     if (target.spin === 0) {
       const turn = Math.PI * 2;
@@ -307,6 +426,26 @@ export class Stage {
   /** 0..1 position inside the current section. */
   progress(value: number) {
     this.progressValue = value;
+    // A scroll-driven pose starts where the visitor actually is, not where the
+    // last section left off; otherwise it would sweep through itself on entry.
+    if (this.snapProgress) {
+      this.progressShown = value;
+      this.snapProgress = false;
+    }
+  }
+
+  /**
+   * Reports, every frame, where these points of the shape (in the shape's own
+   * units, before the pose moves it) land on screen. With `twist`, the points
+   * turn with the shape's twisting particles (Pose.twist). Any number may
+   * listen at once; the returned function stops this one.
+   */
+  watch(points: [number, number, number][], listener: (frame: StageFrame) => void, twist = false): () => void {
+    const watcher = { points: points.map(([x, y, z]) => new Vector3(x, y, z)), listener, twist };
+    this.watchers.add(watcher);
+    return () => {
+      this.watchers.delete(watcher);
+    };
   }
 
   /** Glow, ink or pixels. */
@@ -338,11 +477,15 @@ export class Stage {
 
   /* ---------------------------------------------------------------- inside */
 
-  private morph(name: ShapeName, flow: NonNullable<Pose['flow']>, duration: number) {
+  /** `scrub`: the mix is left at 0 for tick() to drive from the scroll. */
+  private morph(name: ShapeName, flow: NonNullable<Pose['flow']>, duration: number, scrub = false) {
     const u = this.material.uniforms;
     const mixNow = u.uMix.value as number;
     const spread = u.uSpread.value as number;
     const n = this.count;
+
+    // A twisted target is drawn turned: bake that turn in, so the hand-over is seamless.
+    if (this.twistAngle !== 0) this.bakeTwist();
 
     // Freeze where every particle is right now, so a transition can start mid-flight.
     if (mixNow < 1) {
@@ -372,6 +515,8 @@ export class Stage {
     const cloud = shape(name, n);
     this.to.set(cloud.pos);
     this.colTo.set(cloud.col);
+    if (cloud.twist) this.twistTo.set(cloud.twist);
+    else this.twistTo.fill(0);
 
     // The leaders: whoever is nearest the side the stream comes from goes first.
     let lo = Infinity, hi = -Infinity;
@@ -386,6 +531,10 @@ export class Stage {
           return this.to[k];
         case 'out':
           return Math.hypot(this.to[k], this.to[k + 1], this.to[k + 2]);
+        case 'sweep': {
+          const a = Math.atan2(-this.to[k], this.to[k + 1]);
+          return a < 0 ? a + Math.PI * 2 : a;
+        }
         default:
           // down: the top of the shape fills first
           return -this.to[k + 1];
@@ -402,16 +551,44 @@ export class Stage {
       this.delay[i] = ((this.delay[i] - lo) / span) * 0.78 + this.seeds[i] * 0.22;
     }
 
-    for (const name of ['aFrom', 'aTo', 'aColFrom', 'aColTo', 'aDelay']) {
+    for (const name of ['aFrom', 'aTo', 'aColFrom', 'aColTo', 'aDelay', 'aTwist']) {
       (this.geometry.getAttribute(name) as BufferAttribute).needsUpdate = true;
     }
     this.current = name;
 
+    if (scrub) {
+      this.tweens.delete('mix');
+      u.uMix.value = 0;
+      return;
+    }
     if (duration <= 0) {
       u.uMix.value = 1;
       return;
     }
     this.fade('mix', 0, 1, duration, (v) => (u.uMix.value = v));
+  }
+
+  /**
+   * Turns the twisting particles' targets by the current twist for real, then
+   * zeroes the twist: what the shader drew a moment ago is now plain positions.
+   */
+  private bakeTwist() {
+    const a = this.twistAngle;
+    const cs = Math.cos(a), sn = Math.sin(a);
+    const { x: kx, y: ky, z: kz } = this.twistAxis;
+    for (let i = 0; i < this.count; i += 1) {
+      if (!this.twistTo[i]) continue;
+      const k = i * 3;
+      const vx = this.to[k], vy = this.to[k + 1], vz = this.to[k + 2];
+      const dot = (kx * vx + ky * vy + kz * vz) * (1 - cs);
+      this.to[k] = vx * cs + (ky * vz - kz * vy) * sn + kx * dot;
+      this.to[k + 1] = vy * cs + (kz * vx - kx * vz) * sn + ky * dot;
+      this.to[k + 2] = vz * cs + (kx * vy - ky * vx) * sn + kz * dot;
+      this.twistTo[i] = 0;
+    }
+    this.twistAngle = 0;
+    this.twistIdle = 0;
+    this.material.uniforms.uTwist.value = 0;
   }
 
   private layout(duration: number) {
@@ -420,7 +597,7 @@ export class Stage {
     // On phones the shape sits centred behind the text, smaller and dimmer.
     const x = this.narrow ? 0 : p.x;
     const y = this.narrow ? (p.y ?? 0) * 0.5 + 0.4 : p.y;
-    const scale = this.narrow ? p.scale * 0.72 : p.scale;
+    const scale = this.narrow ? p.scale * (p.narrowScale ?? 0.72) : p.scale;
     const dim = this.narrow ? p.dim * 0.55 : p.dim;
     const ease = (key: string, from: number, to: number, apply: (v: number) => void) =>
       duration <= 0 ? apply(to) : this.fade(key, from, to, duration, apply);
@@ -430,7 +607,7 @@ export class Stage {
     ease('z', g.position.z, p.z, (v) => (g.position.z = v));
     ease('s', g.scale.x, scale, (v) => g.scale.set(v, v * this.stretch(), v));
     ease('rx', g.rotation.x, p.rotX, (v) => (g.rotation.x = v));
-    ease('rz', g.rotation.z, p.rotZ, (v) => (g.rotation.z = v));
+    ease('rz', this.rzBase, p.rotZ, (v) => (this.rzBase = v));
     ease('dim', this.material.uniforms.uOpacity.value as number, dim, (v) => (this.material.uniforms.uOpacity.value = v));
     const view = p.view ?? [0, 0, 0];
     this.camTarget.set(this.camBase.x + view[0], this.camBase.y + view[1], this.camBase.z + view[2]);
@@ -469,8 +646,65 @@ export class Stage {
     this.progressShown += (this.progressValue - this.progressShown) * Math.min(1, dt * 4);
     if (!this.options.reduced && !this.tweens.has('spin')) this.spinAngle += this.pose.spin * dt;
     const g = this.group;
-    g.rotation.y = this.pose.rotY + this.spinAngle + this.pose.scrollTurn * this.progressShown;
+    const ry = this.pose.rotY + this.spinAngle + this.pose.scrollTurn * this.progressShown;
+    if (this.ryCarryPending) {
+      this.ryCarry = g.rotation.y - ry;
+      this.ryCarryPending = false;
+    }
+    this.ryCarry *= Math.exp(-dt * 2.6);
+    if (Math.abs(this.ryCarry) < 1e-4) this.ryCarry = 0;
+    g.rotation.y = ry + this.ryCarry;
     if (this.pose.scrollStretch && !this.tweens.has('s')) g.scale.y = g.scale.x * this.stretch();
+
+    // Gathering with the scroll: once the halo has settled round the edges and the
+    // section reaches the start of its range, the halo flows into the shape and
+    // the scroll decides how far.
+    // Capped in speed, so a fast fling or an entry from below still reads as a gathering.
+    if (this.assembling) {
+      const [a, b] = this.assembling.range;
+      const goal = clamp01((this.progressShown - a) / (b - a));
+      if (!this.scrubbing && goal > 0 && !this.tweens.has('mix')) {
+        this.morph(this.assembling.shape, this.assembling.flow, 0, true);
+        this.scrubbing = true;
+        this.formShown = 0;
+      }
+      if (this.scrubbing) {
+        const step = dt * 1.7;
+        this.formShown += Math.max(-step, Math.min(step, goal - this.formShown));
+        u.uMix.value = this.formShown;
+      }
+    }
+
+    // The screen-plane turn, eased the same way so the whole shape rolls rather than jumps.
+    const spin = this.pose.scrollSpin;
+    const spinGoal = spin && !this.options.reduced ? spin.turn * easeInOutCubic(clamp01((this.progressShown - spin.range[0]) / (spin.range[1] - spin.range[0]))) : 0;
+    this.spinShown += (spinGoal - this.spinShown) * Math.min(1, dt * 5);
+    g.rotation.z = this.rzBase + this.spinShown;
+
+    // Twist: a slow turn of its own, plus the scroll's share.
+    const twist = this.pose.twist;
+    if (twist && !this.options.reduced) {
+      this.twistAxis.set(...twist.axis).normalize();
+      this.twistIdle += twist.idle * dt;
+      this.twistAngle = this.twistIdle + twist.scroll * this.progressShown;
+      u.uTwist.value = this.twistAngle;
+    }
+
+    // A moving shape is redrawn every frame from how far down the page the visitor is.
+    const anim = this.pose.animate;
+    if (anim && !this.options.reduced && this.current === this.pose.shape) {
+      const move = animator(this.current, this.count);
+      if (move) {
+        this.animEvolve += (anim.evolve - this.animEvolve) * Math.min(1, dt * 1.5);
+        const at =
+          anim.perSection !== undefined
+            ? this.progressShown * anim.perSection
+            : (window.scrollY / Math.max(window.innerHeight, 1)) * (anim.perScreen ?? 1);
+        this.animMarks = move(this.to, this.colTo, at, this.animEvolve) ?? [];
+        (this.geometry.getAttribute('aTo') as BufferAttribute).needsUpdate = true;
+        (this.geometry.getAttribute('aColTo') as BufferAttribute).needsUpdate = true;
+      }
+    }
 
     // Pointer: particles near it lean away, then settle.
     this.pushTarget *= 0.96;
@@ -489,6 +723,29 @@ export class Stage {
     this.camera.lookAt(this.camLook);
 
     this.renderer.render(this.scene, this.camera);
+
+    // After render, so the matrices are this frame's.
+    if (this.watchers.size) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const v = this.projected;
+      const markers = (this.pose.animate && this.current === this.pose.shape ? this.animMarks : []).map(([x, y, z]) => {
+        v.set(x, y, z).applyMatrix4(g.matrixWorld).project(this.camera);
+        return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, z };
+      });
+      const form = this.assembling ? (this.scrubbing ? this.formShown : 0) : 1;
+      const shape = this.assembling?.shape ?? this.current;
+      for (const watcher of this.watchers) {
+        const turn = watcher.twist ? this.twistAngle : 0;
+        const points = watcher.points.map((point) => {
+          const p = turn ? this.turned.copy(point).applyAxisAngle(this.twistAxis, turn) : point;
+          const z = p.z;
+          v.copy(p).applyMatrix4(g.matrixWorld).project(this.camera);
+          return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, z };
+        });
+        watcher.listener({ points, markers, form, shape });
+      }
+    }
   };
 
   private resize = () => {

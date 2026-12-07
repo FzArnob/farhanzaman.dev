@@ -213,7 +213,7 @@ class Insights
     /** How far down the home story visitors get, as a share of home visits. */
     private function sections(): array
     {
-        $order = array('HERO', 'THESIS', 'FOCUS', 'LAYERS', 'WORK', 'LOOP', 'CAREER', 'BEYOND', 'ASK', 'CONTACT');
+        $order = array('HERO', 'THESIS', 'FOCUS', 'CAREER', 'WORK', 'LOOP', 'BEYOND', 'ASK', 'CONTACT');
         $homes = $this->one(
             "SELECT COUNT(*) FROM visitor_tracking WHERE {$this->scope()} AND page_tag = 'HOME' AND activity_tag = 'PAGE_VIEW'",
             'sss',

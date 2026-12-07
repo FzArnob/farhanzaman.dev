@@ -38,7 +38,7 @@ npm run build    # -> dist/
 
 | Route | Page |
 | --- | --- |
-| `/` | The story in eleven scenes: arrival, thesis, approach, what I do, how I build, selected work, the loop, career, beyond code, ask my AI, contact |
+| `/` | The story in nine scenes: arrival, thesis and numbers, what I do and how I work, career, selected work, the loop, beyond code, ask my AI, contact |
 | `/work`, `/work/:slug` | All projects with filters; a case study per project |
 | `/about` | Story, principles, career, education, certifications, toolbox |
 | `/hobbies` | Art gallery and the gaming channel (`/art`, `/gaming`, `/hobbies` from 1.07 redirect here) |

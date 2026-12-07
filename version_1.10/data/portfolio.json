@@ -113,29 +113,45 @@
       "basis": "Since September 2021 (Doodle Inc.)"
     },
     {
-      "value": 4,
+      "value": 6,
       "suffix": "",
-      "label": "enterprise systems for Japanese companies",
-      "basis": "Pocketalk Ventana, data integration platform, patent system, IR meeting assistant"
+      "label": "enterprise projects",
+      "basis": "IR meeting assistant, data integration platform, patent cost system, Pocketalk Ventana, Tribel, Clothelo"
     },
     {
-      "value": 270,
-      "suffix": "K",
-      "label": "lines of legacy PowerBuilder rebuilt for the web",
-      "basis": "Data integration and access platform, 2025 to 2026"
+      "value": 9,
+      "suffix": "",
+      "label": "AI-infused products",
+      "basis": "3D Explainer Studio, Golpo Studio, AI Ink Studio, SyncBot, ADIT, Silicon Agent, Simba, IR meeting assistant, Clothelo"
     },
     {
-      "value": 4,
-      "suffix": "",
-      "label": "living tools in daily use",
-      "basis": "3D Explainer Studio, Golpo Studio, AI Ink Studio, SyncBot"
+      "value": 1.36,
+      "suffix": "M",
+      "label": "lines of code written, generated and reviewed",
+      "basis": "About 865,600 lines reviewed at work since 2022 (400 a day, rising by 200 a year) plus about 495,000 from personal projects; grows every working day",
+      "growth": {
+        "since": "2026-12-07",
+        "base": 1360000,
+        "per_workday": 1200,
+        "yearly_step": 200,
+        "workdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "utc_offset": 6,
+        "unit": 1000000,
+        "decimals": 2
+      }
     }
   ],
   "focus": [
     {
       "id": "solution-architecture",
       "title": "Solution architecture",
-      "line": "I start from the problem's story and the people in it, then design the whole system: data, services, AI, screens and rollout.",
+      "line": "I design the whole system, starting from the people and their problem.",
       "points": [
         "Problem and user discovery",
         "End-to-end system design",
@@ -146,7 +162,7 @@
     {
       "id": "ai-engineering",
       "title": "AI engineering",
-      "line": "I put AI into real workflows: meetings, documents, video and support, with the checks and controls a business needs.",
+      "line": "I put AI into real business workflows, with the checks they need.",
       "points": [
         "Speech-to-text and LLM document pipelines",
         "Claude Code and the Claude API",
@@ -157,7 +173,7 @@
     {
       "id": "model-work",
       "title": "Model work",
-      "line": "I fine-tune and train models, clone voices, and run image, speech and vision models on my own GPU.",
+      "line": "I fine-tune models, clone voices and run vision models cost-effectively on GPUs.",
       "points": [
         "Fine-tuning language models",
         "Vision models trained on synthetic data",
@@ -235,7 +251,7 @@
     }
   ],
   "approach": {
-    "title": "How I take on a problem",
+    "title": "How I work",
     "line": "The same six steps, whether it's an enterprise migration, an AI platform or a tool for myself.",
     "steps": [
       {
@@ -272,7 +288,7 @@
   },
   "loop": {
     "title": "How a living tool works",
-    "line": "The same four steps run inside every tool I build. The tool keeps going round until the work is right.",
+    "line": "Every tool I build goes round this loop until the work is right.",
     "steps": [
       {
         "id": "plan",
@@ -296,6 +312,12 @@
       }
     ]
   },
+  "work_agents": [
+    "Max Coder",
+    "Test Ninja",
+    "Regression Master",
+    "Black Hacker"
+  ],
   "projects": [
     {
       "slug": "3d-explainer-studio",
@@ -2655,7 +2677,26 @@
   ],
   "toolbox": [
     {
-      "name": "Claude (Code and API)",
+      "name": "Claude Code",
+      "group": "Coding agents",
+      "since": 2025,
+      "used_in": [
+        "3d-explainer-studio",
+        "golpo-studio"
+      ]
+    },
+    {
+      "name": "Codex",
+      "group": "Coding agents",
+      "used_in": []
+    },
+    {
+      "name": "GitHub Copilot",
+      "group": "Coding agents",
+      "used_in": []
+    },
+    {
+      "name": "Claude API",
       "group": "AI",
       "since": 2025,
       "used_in": [
@@ -2777,6 +2818,31 @@
       ]
     },
     {
+      "name": "Real-ESRGAN",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "ai-ink-studio",
+        "adit"
+      ]
+    },
+    {
+      "name": "OpenCV",
+      "group": "AI",
+      "since": 2025,
+      "used_in": [
+        "adit"
+      ]
+    },
+    {
+      "name": "DWPose and BiRefNet",
+      "group": "AI",
+      "since": 2026,
+      "used_in": [
+        "ai-ink-studio"
+      ]
+    },
+    {
       "name": "Three.js",
       "group": "3D and media",
       "since": 2026,
@@ -2812,6 +2878,22 @@
         "golpo-studio",
         "patent-cost-system",
         "3d-explainer-studio"
+      ]
+    },
+    {
+      "name": "PyAV and librosa",
+      "group": "3D and media",
+      "since": 2025,
+      "used_in": [
+        "adit"
+      ]
+    },
+    {
+      "name": "yt-dlp",
+      "group": "3D and media",
+      "since": 2026,
+      "used_in": [
+        "cutetube"
       ]
     },
     {
@@ -2897,6 +2979,69 @@
       ]
     },
     {
+      "name": "Hibernate and JPA",
+      "group": "Backend",
+      "since": 2022,
+      "used_in": [
+        "data-integration-platform",
+        "c-academy-tms",
+        "pocketalk-ventana"
+      ]
+    },
+    {
+      "name": "JWT and OAuth",
+      "group": "Backend",
+      "since": 2022,
+      "used_in": [
+        "pocketalk-ventana",
+        "patent-cost-system",
+        "c-academy-tms"
+      ]
+    },
+    {
+      "name": "Express",
+      "group": "Backend",
+      "since": 2022,
+      "used_in": [
+        "cors-proxy"
+      ]
+    },
+    {
+      "name": "SQLAlchemy",
+      "group": "Backend",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant"
+      ]
+    },
+    {
+      "name": "Gradle and Maven",
+      "group": "Backend",
+      "since": 2025,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system",
+        "evento"
+      ]
+    },
+    {
+      "name": "Apache POI",
+      "group": "Backend",
+      "since": 2025,
+      "used_in": [
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "PowerBuilder (legacy migration)",
+      "group": "Backend",
+      "since": 2026,
+      "used_in": [
+        "patent-cost-system"
+      ]
+    },
+    {
       "name": "TypeScript",
       "group": "Apps",
       "since": 2023,
@@ -2962,6 +3107,93 @@
       "used_in": [
         "data-integration-platform",
         "patent-cost-system"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "group": "Apps",
+      "since": 2020,
+      "used_in": [
+        "3d-explainer-studio",
+        "golpo-studio",
+        "ir-meeting-assistant",
+        "clothelo",
+        "covidease",
+        "examiner",
+        "space-ninja",
+        "qr-queen"
+      ]
+    },
+    {
+      "name": "HTML and CSS",
+      "group": "Apps",
+      "since": 2020,
+      "used_in": [
+        "ir-meeting-assistant",
+        "clothelo",
+        "covidease",
+        "examiner",
+        "qr-queen",
+        "tribel",
+        "evento",
+        "tally"
+      ]
+    },
+    {
+      "name": "Vite",
+      "group": "Apps",
+      "since": 2025,
+      "used_in": [
+        "syncbot",
+        "cutetube",
+        "tally",
+        "data-integration-platform",
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "Redux",
+      "group": "Apps",
+      "since": 2021,
+      "used_in": [
+        "tribel",
+        "c-academy-tms"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "group": "Apps",
+      "since": 2026,
+      "used_in": [
+        "cutetube"
+      ]
+    },
+    {
+      "name": "jQuery",
+      "group": "Apps",
+      "since": 2020,
+      "used_in": [
+        "examiner",
+        "space-ninja"
+      ]
+    },
+    {
+      "name": "WebView2",
+      "group": "Apps",
+      "since": 2026,
+      "used_in": [
+        "ai-ink-studio",
+        "cutetube"
+      ]
+    },
+    {
+      "name": "PyInstaller and Inno Setup",
+      "group": "Apps",
+      "since": 2025,
+      "used_in": [
+        "adit",
+        "cutetube",
+        "cutemute"
       ]
     },
     {
@@ -3059,6 +3291,32 @@
       ]
     },
     {
+      "name": "pandas and NumPy",
+      "group": "Cloud and data",
+      "since": 2021,
+      "used_in": [
+        "simba-csa",
+        "ir-meeting-assistant",
+        "adit"
+      ]
+    },
+    {
+      "name": "Firebase",
+      "group": "Cloud and data",
+      "since": 2021,
+      "used_in": [
+        "covidease"
+      ]
+    },
+    {
+      "name": "Vercel",
+      "group": "Cloud and data",
+      "since": 2022,
+      "used_in": [
+        "cors-proxy"
+      ]
+    },
+    {
       "name": "JUnit and Mockito",
       "group": "Quality",
       "since": 2022,
@@ -3083,6 +3341,47 @@
       "used_in": [
         "patent-cost-system",
         "data-integration-platform"
+      ]
+    },
+    {
+      "name": "Selenium",
+      "group": "Quality",
+      "since": 2023,
+      "used_in": [
+        "c-academy-tms"
+      ]
+    },
+    {
+      "name": "ESLint and Prettier",
+      "group": "Quality",
+      "since": 2025,
+      "used_in": [
+        "data-integration-platform"
+      ]
+    },
+    {
+      "name": "JaCoCo",
+      "group": "Quality",
+      "since": 2026,
+      "used_in": [
+        "patent-cost-system"
+      ]
+    },
+    {
+      "name": "Sigstore",
+      "group": "Quality",
+      "since": 2026,
+      "used_in": [
+        "cutemute"
+      ]
+    },
+    {
+      "name": "GitLab and Gerrit",
+      "group": "Quality",
+      "since": 2026,
+      "used_in": [
+        "ir-meeting-assistant",
+        "patent-cost-system"
       ]
     },
     {

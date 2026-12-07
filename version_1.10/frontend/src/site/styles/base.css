@@ -20,6 +20,9 @@
   --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --pad: clamp(20px, 5.2vw, 76px);
+  /* The two things in the bottom corners (scroll cue, SyncBot) share one line. */
+  --dock-size: 60px;
+  --dock-bottom: max(26px, env(safe-area-inset-bottom));
   --max: 1320px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -356,26 +359,6 @@ a.chip:hover {
   transform-origin: left;
 }
 
-.nav-ask {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  height: 40px;
-  padding: 0 16px 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 211, 180, 0.35);
-  background: rgba(0, 211, 180, 0.07);
-  font-size: 14px;
-  font-weight: 500;
-  transition:
-    background 0.3s,
-    border-color 0.3s;
-}
-.nav-ask:hover {
-  background: rgba(0, 211, 180, 0.16);
-  border-color: var(--signal);
-}
-
 .nav-menu {
   display: none;
   width: 44px;
@@ -419,10 +402,6 @@ a.chip:hover {
   }
   .nav-menu {
     display: grid;
-  }
-  .nav-ask {
-    padding: 0 12px;
-    font-size: 13px;
   }
 }
 @media (max-width: 420px) {

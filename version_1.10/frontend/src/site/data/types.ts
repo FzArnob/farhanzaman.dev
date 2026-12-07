@@ -110,11 +110,13 @@ export interface Portfolio {
     principles: { title: string; text: string }[];
     availability: { open: boolean; looking_for: string[]; line: string };
   };
-  numbers: { value: number; suffix: string; label: string; basis: string }[];
+  numbers: { value: number; suffix: string; label: string; basis: string; growth?: Growth }[];
   focus: { id: string; title: string; line: string; points: string[] }[];
   build_layers: { id: string; title: string; line: string; tools: string[] }[];
   approach: { title: string; line: string; steps: Step[] };
   loop: { title: string; line: string; steps: Step[] };
+  /** The agents' names on the threads behind Selected work, in thread order. Symbolic. */
+  work_agents?: string[];
   projects: Project[];
   career: CareerEntry[];
   education: EducationEntry[];
@@ -130,7 +132,8 @@ export interface Portfolio {
   certifications: { name: string; issuer: string; date: string; url: string | null }[];
   problem_solving: { line: string; profiles: { site: string; url: string }[]; source: string };
   activities: { year: number; text: string }[];
-  toolbox: { name: string; group: string; since: number; used_in: string[] }[];
+  /** `since` is the year first used; left out where it isn't known. Group "Coding agents" is shown apart. */
+  toolbox: { name: string; group: string; since?: number; used_in: string[] }[];
   art: { line: string; items: { title: string; medium: string; image: string; thumb: string }[] };
   gaming: {
     channel: string;
@@ -169,6 +172,16 @@ export function formatPeriod(period: Period | undefined): string {
   return `${formatMonth(period.start)} – ${formatMonth(period.end)}`;
 }
 
+/** Roles newest first (by start), so the oldest comes last. */
+export function newestFirst<T extends { period: Period }>(roles: T[]): T[] {
+  return [...roles].sort((a, b) => b.period.start.localeCompare(a.period.start));
+}
+
+/** Still going: no end date. */
+export function isCurrent(period: Period | undefined): boolean {
+  return !!period && !period.end;
+}
+
 export function yearOf(project: Project): string {
   if (project.year) return String(project.year);
   return project.period.start.slice(0, 4);
@@ -177,4 +190,51 @@ export function yearOf(project: Project): string {
 /** A grouped stack as one flat list, in order. */
 export function flatStack(stack: Project['stack']): string[] {
   return Array.isArray(stack) ? stack : Object.values(stack).flat();
+}
+
+/**
+ * A number that keeps growing on its own, e.g. lines of code. From `since`
+ * (midnight, local time at `utc_offset`) it adds `per_workday` on every working
+ * day (`workdays`: 0 = Sunday), spread across the day so it creeps up rather
+ * than jumping at midnight. The daily amount rises by `yearly_step` each
+ * January after the start year. Shown divided by `unit`, to `decimals` places.
+ */
+export interface Growth {
+  since: string;
+  base: number;
+  per_workday: number;
+  yearly_step: number;
+  workdays: number[];
+  utc_offset: number;
+  unit: number;
+  decimals: number;
+}
+
+const DAY = 86_400_000;
+
+/** The running total at `now`, as a whole number. */
+export function grownTotal(growth: Growth, now = Date.now()): number {
+  const shift = growth.utc_offset * 3_600_000;
+  // Both in "local time as if it were UTC", so getUTC* reads local calendar days.
+  const start = Date.parse(`${growth.since}T00:00:00Z`);
+  const here = now + shift;
+  let total = growth.base;
+  if (!Number.isFinite(start) || here <= start) return total;
+  const firstYear = new Date(start).getUTCFullYear();
+  for (let day = start; day < here; day += DAY) {
+    const date = new Date(day);
+    if (!growth.workdays.includes(date.getUTCDay())) continue;
+    const rate = growth.per_workday + growth.yearly_step * (date.getUTCFullYear() - firstYear);
+    total += rate * Math.min(1, (here - day) / DAY);
+  }
+  return Math.floor(total);
+}
+
+/** What a number shows: its value (grown, if it grows) and how many decimals. */
+export function numberShown(item: Portfolio['numbers'][number], now = Date.now()): { value: number; decimals: number; total?: number } {
+  if (!item.growth) return { value: item.value, decimals: 0 };
+  const total = grownTotal(item.growth, now);
+  const factor = 10 ** item.growth.decimals;
+  // Rounded down, so the headline never claims more than the running total.
+  return { value: Math.floor((total / item.growth.unit) * factor) / factor, decimals: item.growth.decimals, total };
 }

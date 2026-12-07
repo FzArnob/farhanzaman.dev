@@ -452,10 +452,15 @@ export function Agent() {
             track('AGENT', 'CLICK', 'OPEN');
             setMode('panel');
           }}
-          aria-label="Open SyncBot"
+          aria-label="Ask SyncBot"
         >
-          <span className="agent-launcher-glow" />
-          <BotMark size={34} />
+          <span className="agent-launcher-label" aria-hidden="true">
+            Ask SyncBot
+          </span>
+          <span className="agent-launcher-orb">
+            <span className="agent-launcher-glow" />
+            <BotMark size={32} />
+          </span>
         </button>
       </div>
     );

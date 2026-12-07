@@ -43,22 +43,23 @@
 
 .agent-dock {
   position: fixed;
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  right: var(--pad);
+  bottom: var(--dock-bottom);
   z-index: 60;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
 }
+/* A pill: the orb on the right, and a label that slides out to its left on hover. */
 .agent-launcher {
   position: relative;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 35% 30%, #1b2433, #0b0f16 70%);
+  display: inline-flex;
+  align-items: center;
+  height: var(--dock-size);
+  padding: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 85% 30%, #1b2433, #0b0f16 70%);
   border: 1px solid rgba(0, 211, 180, 0.4);
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.55),
@@ -66,14 +67,62 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition:
     transform 0.5s var(--ease),
-    box-shadow 0.4s;
+    box-shadow 0.4s,
+    border-color 0.4s;
 }
-.agent-launcher:hover {
-  transform: translateY(-3px) scale(1.05);
+.agent-launcher-orb {
+  position: relative;
+  flex: none;
+  width: calc(var(--dock-size) - 2px);
+  height: calc(var(--dock-size) - 2px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.agent-launcher-label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  padding-left: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, var(--text) 30%, var(--signal-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition:
+    max-width 0.55s var(--ease),
+    padding 0.55s var(--ease),
+    opacity 0.3s ease;
+}
+.agent-launcher:hover,
+.agent-launcher:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--signal);
   box-shadow:
     0 22px 50px rgba(0, 0, 0, 0.6),
     0 0 0 8px rgba(0, 211, 180, 0.12),
+    0 0 28px rgba(0, 211, 180, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.agent-launcher:hover .agent-launcher-label,
+.agent-launcher:focus-visible .agent-launcher-label {
+  max-width: 160px;
+  padding-left: 22px;
+  opacity: 1;
+  transition:
+    max-width 0.55s var(--ease),
+    padding 0.55s var(--ease),
+    opacity 0.35s ease 0.12s;
+}
+.agent-launcher:hover .botmark,
+.agent-launcher:focus-visible .botmark {
+  transform: rotate(-12deg);
+}
+.agent-launcher .botmark {
+  transition: transform 0.5s var(--ease);
 }
 .agent-launcher-glow {
   position: absolute;
@@ -82,6 +131,10 @@
   border: 1px solid rgba(0, 211, 180, 0.6);
   animation: glow 3s var(--ease) infinite;
   pointer-events: none;
+}
+.agent-launcher:hover .agent-launcher-glow {
+  animation: none;
+  opacity: 0;
 }
 @keyframes glow {
   0% {
@@ -982,12 +1035,8 @@
   .agent-is-full .agent-suggest {
     grid-template-columns: 1fr;
   }
-  .agent-dock {
-    right: 16px;
-    bottom: 16px;
-  }
-  .agent-launcher {
-    width: 58px;
-    height: 58px;
+  /* Smaller on phones, for both bottom corners, so they stay level. */
+  :root {
+    --dock-size: 56px;
   }
 }

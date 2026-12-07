@@ -15,6 +15,7 @@ import type { Experience, Profile } from '../../frontend/src/types/profile';
 import {
   flatStack,
   formatPeriod,
+  numberShown,
   type Portfolio,
   type Project,
 } from '../../frontend/src/site/data/types';
@@ -237,7 +238,14 @@ export function portfolioDossier(data: Portfolio): Dossier {
     chunk(
       'numbers',
       'NUMBERS',
-      data.numbers.map((item) => `${item.value}${item.suffix} ${item.label} (${item.basis}).`).join('\n'),
+      data.numbers
+        .map((item) => {
+          // Growing numbers (lines of code) are worked out for today, as on the site.
+          const shown = numberShown(item);
+          const exact = shown.total ? `, about ${shown.total.toLocaleString('en')} exactly` : '';
+          return `${shown.value}${item.suffix} ${item.label}${exact} (${item.basis}).`;
+        })
+        .join('\n'),
       70,
       'how many numbers stats count'
     )
@@ -300,7 +308,7 @@ export function portfolioDossier(data: Portfolio): Dossier {
       'TOOLBOX / TECHNOLOGIES',
       Object.entries(
         data.toolbox.reduce<Record<string, string[]>>((groups, tool) => {
-          (groups[tool.group] ??= []).push(`${tool.name} (since ${tool.since})`);
+          (groups[tool.group] ??= []).push(tool.since ? `${tool.name} (since ${tool.since})` : tool.name);
           return groups;
         }, {})
       )
