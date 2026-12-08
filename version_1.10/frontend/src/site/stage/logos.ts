@@ -51,22 +51,53 @@ const dot = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, col
 
 const LOGOS: Record<string, LogoSpec> = {
   '3d-explainer-studio': {
-    color: '#ff8a3d',
+    color: '#5a4fb0',
     draw: (ctx) => {
-      // an isometric cube with a play button on its front face
-      const top: [number, number][] = [[C, 30], [C + 82, 72], [C, 114], [C - 82, 72]];
-      ctx.fillStyle = '#ffb27a';
-      line(ctx, top, true);
-      ctx.fill();
-      ctx.fillStyle = '#ff8a3d';
-      line(ctx, [[C - 82, 72], [C, 114], [C, 210], [C - 82, 168]], true);
-      ctx.fill();
-      ctx.fillStyle = '#c75a1c';
-      line(ctx, [[C, 114], [C + 82, 72], [C + 82, 168], [C, 210]], true);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      line(ctx, [[C - 56, 120], [C - 56, 172], [C - 18, 150]], true);
-      ctx.fill();
+      // an isometric cube frame: three faces, each with a square window, in
+      // gold-to-teal light on top and right and deep indigo on the left
+      const a = 92;
+      const h = a * Math.cos(Math.PI / 6);
+      const T: [number, number] = [C, C - a];
+      const UL: [number, number] = [C - h, C - a / 2];
+      const UR: [number, number] = [C + h, C - a / 2];
+      const M: [number, number] = [C, C];
+      const LL: [number, number] = [C - h, C + a / 2];
+      const LR: [number, number] = [C + h, C + a / 2];
+      const B: [number, number] = [C, C + a];
+      const shrink = (face: [number, number][], k: number): [number, number][] => {
+        const cx = face.reduce((sum, p) => sum + p[0], 0) / face.length;
+        const cy = face.reduce((sum, p) => sum + p[1], 0) / face.length;
+        return face.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+      };
+      const fill = (pts: [number, number][], style: string | CanvasGradient) => {
+        ctx.fillStyle = style;
+        line(ctx, pts, true);
+        ctx.fill();
+      };
+      const grad = (x0: number, y0: number, x1: number, y1: number, from: string, to: string) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, from);
+        g.addColorStop(1, to);
+        return g;
+      };
+      const top: [number, number][] = [T, UR, M, UL];
+      const left: [number, number][] = [UL, M, B, LL];
+      const right: [number, number][] = [M, UR, LR, B];
+      fill(top, grad(UL[0], 0, UR[0], 0, '#e0b964', '#79c9bf'));
+      fill(left, grad(0, UL[1], 0, B[1], '#2a2350', '#1f1a3d'));
+      fill(right, grad(0, UR[1], 0, B[1], '#48c8d8', '#d8ad55'));
+      fill(shrink(top, 0.46), '#ad6d3b');
+      fill(shrink(left, 0.46), grad(0, C - 10, 0, C + 70, '#5cc6d2', '#d6b05c'));
+      fill(shrink(right, 0.46), '#231c43');
+      // thin gaps along every edge, so the frame's beams read in particles
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      pen(ctx, '#000', 4);
+      [top, left, right, shrink(top, 0.46), shrink(left, 0.46), shrink(right, 0.46)].forEach((face) => {
+        line(ctx, face, true);
+        ctx.stroke();
+      });
+      ctx.restore();
     },
   },
   'golpo-studio': {
@@ -93,59 +124,112 @@ const LOGOS: Record<string, LogoSpec> = {
     },
   },
   'ai-ink-studio': {
-    color: '#ffc800',
+    color: '#f5b42a',
     draw: (ctx) => {
-      // a pen nib, its slit and breather hole
-      ctx.fillStyle = '#ffc800';
+      // AI Ink Studio's mark: a fat yellow brush stroke arching up and down to
+      // a fine point, where a pen nib touches it. (Its app tile is dark, so on
+      // this dark page it is left out and the stroke and nib fill the box.)
+      // Drawn in the source picture's coordinates, centred and enlarged.
+      ctx.save();
+      ctx.translate(C, C);
+      ctx.scale(1.45, 1.45);
+      ctx.translate(-137, -118);
+      const ink = ctx.createLinearGradient(66, 70, 165, 150);
+      ink.addColorStop(0, '#ffcd3c');
+      ink.addColorStop(1, '#f2a21e');
+      ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.moveTo(C, 214);
-      ctx.bezierCurveTo(C - 30, 160, C - 70, 120, C - 58, 58);
-      ctx.lineTo(C - 30, 26);
-      ctx.lineTo(C + 30, 26);
-      ctx.lineTo(C + 58, 58);
-      ctx.bezierCurveTo(C + 70, 120, C + 30, 160, C, 214);
+      ctx.moveTo(66, 170);
+      ctx.quadraticCurveTo(80, 100, 112, 76);
+      ctx.quadraticCurveTo(132, 62, 146, 84);
+      ctx.quadraticCurveTo(156, 108, 164, 147);
+      ctx.lineTo(160, 149);
+      ctx.quadraticCurveTo(146, 116, 132, 104);
+      ctx.quadraticCurveTo(118, 94, 106, 112);
+      ctx.quadraticCurveTo(96, 132, 96, 172);
+      ctx.closePath();
       ctx.fill();
+      // the nib, tip on the stroke's end
+      ctx.fillStyle = '#f3f3f3';
+      line(ctx, [[162, 150], [169, 120], [205, 99], [192, 136]], true);
+      ctx.fill();
+      // its slit and ink hole, cut through
+      ctx.save();
       ctx.globalCompositeOperation = 'destination-out';
-      dot(ctx, C, 104, 13, '#000');
-      pen(ctx, '#000', 6);
-      line(ctx, [[C, 116], [C, 204]]);
+      pen(ctx, '#000', 3);
+      line(ctx, [[163, 148], [178, 128]]);
       ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
+      dot(ctx, 180, 126, 4.5, '#000');
+      ctx.restore();
+      ctx.restore();
     },
   },
   syncbot: {
     color: '#00d3b4',
     draw: (ctx) => {
-      pen(ctx, '#00d3b4', 18);
-      ctx.beginPath();
-      ctx.arc(C, C, 86, -Math.PI / 2, 0.15);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(C, C, 86, Math.PI / 2, Math.PI + 0.15);
-      ctx.stroke();
-      pen(ctx, '#fd2155', 18);
-      ctx.beginPath();
-      ctx.arc(C, C, 58, 0.4, Math.PI / 2 + 0.6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(C, C, 58, Math.PI + 0.4, Math.PI * 1.5 + 0.6);
-      ctx.stroke();
-      dot(ctx, C, C, 26, '#7cf5e2');
+      // SyncBot itself, as in BotMark (styles/agent.css): drawn in its own
+      // units (16 x 19.5, 1 unit = 10 of its picture's pixels), fitted to the box.
+      ctx.save();
+      ctx.translate(38, 20);
+      ctx.scale(10.26, 10.26);
+      const ink = '#e9edf3';
+      const block = (color: string, x: number, y: number, w: number, h: number, r = 0) => {
+        ctx.fillStyle = color;
+        rr(ctx, x, y, w, h, r);
+        ctx.fill();
+      };
+      block(ink, 6.6, 0, 2.7, 2.4, 0.5); // antenna
+      block(ink, 0, 2, 15.8, 12.2, 3); // head
+      block('#00d3b4', 2, 4, 11.8, 8.2, 1.3); // the screen's glow
+      // the screen itself, cut out so it stays dark
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      block('#000', 4, 4, 9.8, 7.5, 1);
+      ctx.restore();
+      block('#00d3b4', 5.8, 5.3, 2, 4.2, 1); // eyes
+      block('#00d3b4', 10.5, 5.3, 2, 4.2, 1);
+      block(ink, 4.3, 14, 7.2, 3); // body
+      block(ink, 4.6, 16, 2.5, 3.5, 0.4); // legs
+      block(ink, 8.8, 16, 2.5, 3.5, 0.4);
+      block('#fd2155', 1.1, 15, 2.7, 3.8, 0.4); // arms, the right one raised in a wave
+      ctx.translate(12.1, 16.1);
+      ctx.rotate(-0.55);
+      block('#fd2155', 0, -1.1, 3.9, 2.2, 0.4);
+      ctx.restore();
     },
   },
   adit: {
-    color: '#ff4655',
+    color: '#1fb5f0',
     draw: (ctx) => {
-      // a crosshair with a hit marker
-      pen(ctx, '#ff4655', 12);
+      // Adit's mark: a thick triangular frame, and inside it, clear of it, a
+      // bold A with a notch between its legs.
+      // Drawn in the source picture's coordinates (about 265 x 240), fitted to the box.
+      ctx.save();
+      ctx.translate(20, 29.5);
+      ctx.scale(0.755, 0.755);
+      ctx.translate(-20, -25);
+      ctx.fillStyle = '#1fb5f0';
       ctx.beginPath();
-      ctx.arc(C, C, 74, 0, Math.PI * 2);
-      ctx.stroke();
-      [[C, 22, C, 72], [C, 168, C, 218], [22, C, 72, C], [168, C, 218, C]].forEach(([a, b, c, d]) => {
-        line(ctx, [[a, b], [c, d]]);
-        ctx.stroke();
-      });
-      dot(ctx, C, C, 12, '#ffffff');
+      ctx.moveTo(150, 25);
+      ctx.lineTo(285, 265);
+      ctx.lineTo(20, 265);
+      ctx.closePath();
+      ctx.moveTo(150, 80);
+      ctx.lineTo(62, 240);
+      ctx.lineTo(240, 240);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      ctx.beginPath();
+      ctx.moveTo(150, 112);
+      ctx.lineTo(212, 230);
+      ctx.lineTo(88, 230);
+      ctx.closePath();
+      ctx.moveTo(150, 168);
+      ctx.lineTo(120, 230);
+      ctx.lineTo(180, 230);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      ctx.restore();
     },
   },
   'silicon-agent': {
@@ -178,23 +262,51 @@ const LOGOS: Record<string, LogoSpec> = {
     },
   },
   cutemute: {
-    color: '#2f7ce8',
+    color: '#ff5a5f',
     draw: (ctx) => {
-      // a microphone, struck through
-      ctx.fillStyle = '#2f7ce8';
-      rr(ctx, C - 30, 26, 60, 110, 30);
+      // CuteMute's mark: a red rounded tile with a dark red rim, a white
+      // microphone, and a white slash rimmed in dark red across it.
+      // Drawn in the source picture's coordinates (512 x 512), fitted to the box.
+      ctx.save();
+      ctx.translate(20, 20);
+      ctx.scale(0.39, 0.39);
+      ctx.fillStyle = '#ff5a5f';
+      rr(ctx, 12, 12, 488, 488, 110);
       ctx.fill();
-      pen(ctx, '#2f7ce8', 12);
-      ctx.beginPath();
-      ctx.arc(C, 112, 56, 0.1, Math.PI - 0.1);
+      pen(ctx, '#d42a35', 22);
+      rr(ctx, 12, 12, 488, 488, 110);
       ctx.stroke();
-      line(ctx, [[C, 168], [C, 206]]);
-      ctx.stroke();
-      line(ctx, [[C - 34, 210], [C + 34, 210]]);
-      ctx.stroke();
-      pen(ctx, '#8fb8ff', 14);
-      line(ctx, [[40, 40], [200, 200]]);
-      ctx.stroke();
+      const mic = (grow: number) => {
+        rr(ctx, 200 - grow, 58 - grow, 112 + grow * 2, 250 + grow * 2, 56 + grow);
+        ctx.fill();
+        ctx.lineWidth = 40 + grow * 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(256, 222, 100, 0.05 * Math.PI, 0.95 * Math.PI);
+        ctx.stroke();
+        rr(ctx, 233 - grow, 300 - grow, 46 + grow * 2, 120 + grow * 2, 23 + grow);
+        ctx.fill();
+      };
+      const slash = (width: number) => {
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        line(ctx, [[72, 402], [442, 100]]);
+        ctx.stroke();
+      };
+      // A thin gap round the microphone and the slash, so each reads on its own.
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = ctx.strokeStyle = '#000';
+      mic(9);
+      slash(134);
+      ctx.restore();
+      ctx.fillStyle = ctx.strokeStyle = '#ffffff';
+      mic(0);
+      ctx.strokeStyle = '#d42a35';
+      slash(112);
+      ctx.strokeStyle = '#ffffff';
+      slash(54);
+      ctx.restore();
     },
   },
   tally: {
@@ -211,77 +323,162 @@ const LOGOS: Record<string, LogoSpec> = {
     },
   },
   'ir-meeting-assistant': {
-    color: '#6c7bff',
+    color: '#6f9be0',
     draw: (ctx) => {
-      // a microphone and the questions sorted into rising bars
-      ctx.fillStyle = '#6c7bff';
-      rr(ctx, 44, 40, 48, 92, 24);
+      // investor relations: a microphone (the meetings it listens to) beside a
+      // zigzag line rising to a big arrowhead (the numbers going up).
+      // Drawn in the source picture's coordinates (about 270 x 140), fitted to the box.
+      ctx.save();
+      ctx.translate(20, 68);
+      ctx.scale(0.74, 0.74);
+      ctx.translate(-20, -45);
+      ctx.strokeStyle = '#6f9be0';
+      ctx.lineWidth = 24;
+      ctx.lineJoin = 'miter';
+      ctx.lineCap = 'butt';
+      line(ctx, [[30, 185], [95, 125], [130, 155], [175, 100], [205, 140], [262, 80]]);
+      ctx.stroke();
+      ctx.fillStyle = '#6f9be0';
+      line(ctx, [[222, 48], [292, 48], [292, 118]], true);
       ctx.fill();
-      pen(ctx, '#6c7bff', 10);
+      // the microphone
+      ctx.fillStyle = '#cfe0ff';
+      rr(ctx, 33, 50, 24, 50, 12);
+      ctx.fill();
+      pen(ctx, '#cfe0ff', 6);
       ctx.beginPath();
-      ctx.arc(68, 112, 42, 0.15, Math.PI - 0.15);
+      ctx.arc(45, 86, 21, 0, Math.PI);
       ctx.stroke();
-      line(ctx, [[68, 156], [68, 196]]);
+      line(ctx, [[45, 107], [45, 122]]);
       ctx.stroke();
-      ctx.fillStyle = '#f6c453';
-      [[124, 150, 54], [156, 116, 88], [188, 76, 128]].forEach(([x, y, h]) => {
-        rr(ctx, x, y, 24, h, 6);
+      line(ctx, [[32, 123], [58, 123]]);
+      ctx.stroke();
+      ctx.restore();
+    },
+  },
+  'pocketalk-ventana': {
+    color: '#f5a10b',
+    draw: (ctx) => {
+      // Pocketalk's mark: a white disc with two orange triangles, like a pair of eyes
+      dot(ctx, C, C, 95, '#e2e2e2');
+      const eyes: [number, number][][] = [
+        [[63, 128], [96, 90], [119, 163]],
+        [[157, 85], [191, 113], [131, 134]],
+      ];
+      // A thin gap round each triangle gives it an outline of its own, so its
+      // edges gather particles and read clearly against the disc.
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      pen(ctx, '#000', 10);
+      eyes.forEach((eye) => {
+        line(ctx, eye, true);
+        ctx.stroke();
+      });
+      ctx.restore();
+      ctx.fillStyle = '#ffab1a';
+      eyes.forEach((eye) => {
+        line(ctx, eye, true);
         ctx.fill();
       });
     },
   },
   'data-integration-platform': {
-    color: '#3b82f6',
+    color: '#bdb6f2',
     draw: (ctx) => {
-      // a shield guarding three linked nodes
-      pen(ctx, '#3b82f6', 12);
-      ctx.beginPath();
-      ctx.moveTo(C, 22);
-      ctx.lineTo(C + 86, 52);
-      ctx.bezierCurveTo(C + 86, 140, C + 40, 190, C, 216);
-      ctx.bezierCurveTo(C - 40, 190, C - 86, 140, C - 86, 52);
-      ctx.closePath();
-      ctx.stroke();
-      const nodes: [number, number][] = [[C, 84], [C - 38, 150], [C + 38, 150]];
-      pen(ctx, '#7dd3fc', 8);
-      line(ctx, [...nodes, nodes[0]]);
-      ctx.stroke();
-      nodes.forEach(([x, y]) => dot(ctx, x, y, 15, '#7dd3fc'));
+      // four coloured arcs fanning out of a silver capsule with a gold stripe
+      ctx.save();
+      ctx.translate(C, C);
+      ctx.scale(1.3, 1.3);
+      ctx.translate(-121, -110);
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 10;
+      const arc = (color: string, from: [number, number], via: [number, number], to: [number, number]) => {
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(...from);
+        ctx.quadraticCurveTo(...via, ...to);
+        ctx.stroke();
+      };
+      arc('#e2582f', [56, 74], [88, 30], [121, 70]); // orange, top left
+      arc('#bdb6f2', [124, 70], [155, 35], [186, 72]); // lavender, top right
+      arc('#4f86e6', [121, 82], [84, 84], [80, 126]); // blue, falling left
+      arc('#b2ecb2', [130, 82], [166, 84], [168, 126]); // green, falling right
+      // the capsule: brushed silver, lighter in its lower half
+      const silver = ctx.createLinearGradient(105, 0, 143, 0);
+      silver.addColorStop(0, '#5f6066');
+      silver.addColorStop(0.4, '#a9abb1');
+      silver.addColorStop(0.62, '#c9cbcf');
+      silver.addColorStop(1, '#66676d');
+      ctx.fillStyle = silver;
+      rr(ctx, 105, 89, 38, 91, 12);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      rr(ctx, 109, 142, 30, 34, 9);
+      ctx.fill();
+      // the gold stripe down its upper half
+      const gold = ctx.createLinearGradient(0, 82, 0, 139);
+      gold.addColorStop(0, '#f6bd0c');
+      gold.addColorStop(1, '#c68a1c');
+      ctx.fillStyle = gold;
+      ctx.fillRect(117, 82, 11, 57);
+      ctx.restore();
     },
   },
   'patent-cost-system': {
-    color: '#9f7aea',
+    color: '#c3c9d2',
     draw: (ctx) => {
-      // a document with a folded corner and a yen seal
-      pen(ctx, '#9f7aea', 11);
-      line(ctx, [[48, 26], [140, 26], [180, 66], [180, 214], [48, 214]], true);
+      // the copyright mark in brushed silver: a ring, and a bold C open to the right
+      const silver = ctx.createLinearGradient(30, 30, 210, 210);
+      silver.addColorStop(0, '#f5f7fa');
+      silver.addColorStop(0.3, '#b4bcc6');
+      silver.addColorStop(0.5, '#eef1f4');
+      silver.addColorStop(0.75, '#959fab');
+      silver.addColorStop(1, '#dde2e8');
+      ctx.strokeStyle = silver;
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 15;
+      ctx.beginPath();
+      ctx.arc(C, C, 90, 0, Math.PI * 2);
       ctx.stroke();
-      line(ctx, [[140, 26], [140, 66], [180, 66]]);
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.arc(C, C, 45, Math.PI * 0.23, Math.PI * 1.77);
       ctx.stroke();
-      pen(ctx, '#c4b5fd', 8);
-      [92, 118, 144].forEach((y) => {
-        line(ctx, [[72, y], [126, y]]);
-        ctx.stroke();
-      });
-      dot(ctx, 160, 176, 40, '#f6c453');
-      ctx.fillStyle = '#3b2a63';
-      ctx.font = '700 50px Geist, Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('¥', 160, 179);
+      // the bevel's bright edge on both
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(C, C, 85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(C, C, 54, Math.PI * 0.26, Math.PI * 1.74);
+      ctx.stroke();
     },
   },
   clothelo: {
-    color: '#e11d74',
+    color: '#b98a42',
     draw: (ctx) => {
-      // a clothes hanger
-      pen(ctx, '#e11d74', 13);
-      ctx.beginPath();
-      ctx.arc(C, 62, 24, Math.PI, Math.PI * 2.35);
+      // Clothelo's mark: a folded garment in two halves, light beige and
+      // golden brown, with a thread drawn across from a needle's eye.
+      // Drawn in the source picture's coordinates (about 170 x 120), fitted to the box.
+      ctx.save();
+      ctx.translate(20, 49.5);
+      ctx.scale(1.176, 1.176);
+      ctx.translate(-30, -30);
+      const piece = (color: string, pts: [number, number][]) => {
+        ctx.fillStyle = color;
+        line(ctx, pts, true);
+        ctx.fill();
+      };
+      piece('#b39b6c', [[36, 62], [52, 50], [70, 92], [42, 120]]); // left side panel
+      piece('#cdb88b', [[52, 50], [104, 32], [118, 42], [92, 90], [86, 147], [70, 92]]); // left half
+      piece('#b98a42', [[126, 32], [180, 52], [163, 96], [128, 148], [96, 94]]); // right half
+      piece('#a57631', [[180, 52], [198, 98], [180, 122], [163, 96]]); // right side panel
+      pen(ctx, '#fbf6ec', 4.5);
+      line(ctx, [[98, 93], [152, 93]]);
       ctx.stroke();
-      line(ctx, [[C + 6, 84], [C, 104], [26, 178], [214, 178], [C, 104]]);
-      ctx.stroke();
-      dot(ctx, C, 104, 9, '#ffd1e3');
+      dot(ctx, 98, 93, 6.5, '#fbf6ec');
+      ctx.restore();
     },
   },
   'space-ninja': {
@@ -351,7 +548,6 @@ const LOGOS: Record<string, LogoSpec> = {
     },
   },
   // Real logos from the projects themselves (plain backgrounds are removed when sampled).
-  'pocketalk-ventana': { color: '#ffd400', image: 'https://live.staticflickr.com/65535/53020376333_2b5719fc2e.jpg' },
   tribel: { color: '#2b85cf', image: 'https://live.staticflickr.com/65535/53020285535_915ef0dc8d.jpg' },
   'simba-csa': { color: '#f0a020', image: 'https://live.staticflickr.com/65535/53012612530_3747ce77e1.jpg' },
   covidease: { color: '#e04050', image: 'https://live.staticflickr.com/65535/53012710548_c1b97d9f48.jpg' },
