@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Md. Farhan Zaman - Resume</title>
+<meta name="author" content="Md. Farhan Zaman" />
+<meta name="description" content="Solution Architect, AI Engineer and Senior Software Engineer. Java, Spring Boot, Python, React, Claude, Azure, GCP, AWS." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@600;700&display=swap" rel="stylesheet" />
+<!--
+  The resume, in the same look as the 2023 one: boxed sections with
+  EB Garamond headings, Times body, blue links.
+  Built for applicant tracking systems: one column in reading order, real
+  text and no images (no photo either), standard section names, dates on
+  every entry, and links written out in full. Render with build.py.
+-->
+<style>
+  @page {
+    size: A4;
+    margin: 11mm 0 10mm;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    margin: 0;
+    padding: 0 13mm;
+    font: 10.1pt/1.26 'Times New Roman', Times, serif;
+    color: #111;
+  }
+  a {
+    color: #3d78b8;
+    text-decoration: none;
+  }
+  h1,
+  h2 {
+    font-family: 'EB Garamond', Garamond, 'Times New Roman', serif;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  /* --- header: name, title, contact */
+  .head {
+    margin: 0 0 4.5mm;
+  }
+  h1 {
+    font-size: 25pt;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+  .title {
+    margin: 2mm 0 2.4mm;
+    font-weight: 700;
+    font-size: 11.2pt;
+  }
+  .contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .contact + .contact {
+    margin-top: 0.6mm;
+  }
+  .contact li + li::before {
+    content: '|';
+    margin: 0 2.2mm;
+    color: #888;
+  }
+
+  /* --- boxed sections, as before */
+  section {
+    border: 1px solid #dcdcdc;
+    margin-top: -1px;
+  }
+  h2 {
+    font-size: 14.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    padding: 1.6mm 2.6mm 1.2mm;
+    border-bottom: 1px solid #dcdcdc;
+    break-after: avoid;
+  }
+  .body {
+    padding: 2.2mm 2.6mm 2.6mm;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 0.8mm 0 0;
+    padding-left: 5mm;
+  }
+  li + li {
+    margin-top: 0.5mm;
+  }
+
+  /* A job may run across pages; its heading stays with its first lines. */
+  .row {
+    break-after: avoid;
+  }
+  .project {
+    break-inside: avoid;
+  }
+  .entry + .entry {
+    margin-top: 2.2mm;
+  }
+  .edu .entry + .entry {
+    margin-top: 0.8mm;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+  }
+  .row b {
+    font-weight: 700;
+  }
+  .when {
+    flex: none;
+    white-space: nowrap;
+  }
+  .sub {
+    font-style: italic;
+  }
+  .tech {
+    color: #333;
+  }
+  .tech b,
+  .skills b {
+    color: #111;
+  }
+  .skills p + p {
+    margin-top: 0.6mm;
+  }
+  .more {
+    margin-top: 2.4mm;
+  }
+  /* Never break inside these: a wrapped hyphen reads as a missing one to an ATS. */
+  .nb,
+  a {
+    white-space: nowrap;
+  }
+  .page-break {
+    break-before: page;
+  }
+</style>
+</head>
+<body>
+  <header class="head">
+    <div>
+      <h1>MD. FARHAN ZAMAN</h1>
+      <p class="title">Solution Architect | AI Engineer | Senior Software Engineer</p>
+      <ul class="contact">
+        <li>Dhaka, Bangladesh</li>
+        <li><a href="tel:+8801521581368">+880 1521-581368</a></li>
+        <li><a href="mailto:farhanzamanarnob@gmail.com">farhanzamanarnob@gmail.com</a></li>
+      </ul>
+      <ul class="contact">
+        <li>Portfolio: <a href="https://fzarnob.com">fzarnob.com</a></li>
+        <li>GitHub: <a href="https://github.com/FzArnob">github.com/FzArnob</a></li>
+        <li>LinkedIn: <a href="https://www.linkedin.com/in/md-farhan-zaman/">linkedin.com/in/md-farhan-zaman</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <div class="body">
+      <p>
+        Senior Software Engineer at BJIT Group with 5+ years of professional experience, working as a solution architect and AI engineer.
+        I start with the problem's story, then design and build the whole solution: enterprise backends on Java and Spring Boot, legacy
+        PowerBuilder systems rebuilt for the web rule for rule, and AI workflows (speech-to-text, LLM pipelines, agents) that companies can
+        trust. On my own I build living tools: AI software that plans the work, checks its own result and fixes it.
+      </p>
+    </div>
+  </section>
+
+  <section class="skills">
+    <h2>Skills</h2>
+    <div class="body">
+      <p><b>Languages:</b> Java, Python, TypeScript, JavaScript, SQL, PHP, Dart</p>
+      <p><b>Backend:</b> Spring Boot, Spring Security, Spring AOP, JPA, Hibernate, JdbcTemplate, FastAPI, SQLAlchemy, Node.js, Express, GraphQL, REST APIs, JWT, OAuth</p>
+      <p><b>Frontend and apps:</b> React, Redux Toolkit, Ant Design, Vite, HTML, CSS, Electron, Flutter, JavaFX, Android</p>
+      <p><b>AI and ML:</b> Claude API, Claude Code, LLM agents with JSON-schema output, Azure Speech, Azure OpenAI, Vertex AI, Gemini, PyTorch, Transformers fine-tuning, ONNX Runtime, OpenCV, voice cloning and TTS, local LLMs (Gemma, Qwen), WebLLM</p>
+      <p><b>Cloud and data:</b> GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (Lambda, AppSync, DynamoDB, Cognito, S3, SES, SQS), Cloudflare Workers, Docker, Kubernetes, nginx, Oracle, PostgreSQL, MySQL, SQLite, Firebase</p>
+      <p><b>Quality and delivery:</b> JUnit 5, Mockito, AssertJ, JaCoCo, Playwright, Selenium, OWASP Dependency-Check, <span class="nb">OSV-Scanner</span>, GitHub Actions, GitLab, Gerrit, Gradle, Maven</p>
+      <p><b>Design:</b> Photoshop, Illustrator</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Professional Experience</h2>
+    <div class="body">
+      <div class="entry">
+        <div class="row"><span><b><a href="https://bjitgroup.com/">BJIT Group</a></b>, Senior Software Engineer (Full-time)</span><span class="when">Apr 2022 – Present</span></div>
+        <p class="sub">Enterprise systems and AI tools for Japanese companies.</p>
+        <ul>
+          <li><b>IR Meeting Assistant (2026):</b> built an AI platform for an investor relations team in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes with Claude, with Azure OpenAI as a fallback. Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.</li>
+          <li><b>Data Integration and Access Platform (2025–2026):</b> lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.</li>
+          <li><b>Patent Cost and Inventor Compensation System (2026–present):</b> make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.</li>
+          <li><b>Pocketalk Ventana (2022–2025):</b> core backend engineer on Sourcenext's device-management console: dashboards, groups, remote settings, reports and role-based access changed at runtime, on Spring Boot, GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (S3, SES, SQS) and Kubernetes.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b>Independent</b>, AI Products and Tools</span><span class="when">May 2025 – Present</span></div>
+        <p>Design, build and release my own AI tools and apps: three AI video and art studios in daily use, SyncBot, and two Windows apps (CuteTube, CuteMute). Details under Selected Projects.</p>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b><a href="https://www.thedoodleinc.com/">Doodle Inc.</a></b>, Full Stack Engineer, MERN (Full-time)</span><span class="when">Sep 2021 – Feb 2022</span></div>
+        <ul>
+          <li>Built feeds, search, profiles, groups and connections for <a href="https://www.tribel.com/">Tribel</a>, a social network that ranks posts by quality (React, Redux, GraphQL).</li>
+          <li>Helped move the backend to serverless on AWS Lambda, AppSync, DynamoDB, Cognito and S3.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b>Forecast</b>, Lecturer, Mathematics and Physics (Part-time)</span><span class="when">Apr 2018 – Mar 2021</span></div>
+        <ul>
+          <li>Taught higher mathematics and coordinated physics.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Selected Projects</h2>
+    <div class="body">
+      <div class="entry project">
+        <div class="row"><b>3D Explainer Studio</b><span class="when">2026</span></div>
+        <p>Makes 3D-animated explainer videos, Shorts and long form. Claude researches the topic, writes the narration and plans each shot; Claude Code writes every shot as a Three.js scene, renders a contact sheet, reviews it and fixes it. Its sister, Golpo Studio, makes Bangla story videos in my cloned voice.</p>
+        <p class="tech"><b>Tech:</b> Python, JavaScript, Three.js, Claude Opus, Claude Code, Blender, Playwright, ffmpeg</p>
+      </div>
+      <div class="entry project">
+        <div class="row"><b>AI Ink Studio</b><span class="when">2026</span></div>
+        <p>Turns an idea, a sketch or a photo into a reel of a hand drawing it, then plans a month of posts with Claude and schedules them on YouTube, TikTok, Instagram and Facebook.</p>
+        <p class="tech"><b>Tech:</b> Python, FastAPI, PyTorch, Electron, Claude, Z-Image-Turbo, DWPose, Playwright, ffmpeg</p>
+      </div>
+      <div class="entry project">
+        <div class="row"><span><b>SyncBot</b>, <a href="https://fzarnob.com/syncbot">fzarnob.com/syncbot</a></span><span class="when">2025</span></div>
+        <p>Portfolio assistant that answers anything, and answers about me only from my profile. Tracks every provider's daily and <span class="nb">per-minute</span> limits, cites live web sources, and falls back to a model running in the visitor's browser.</p>
+        <p class="tech"><b>Tech:</b> Cloudflare Workers, Durable Objects, Gemini, Groq, OpenRouter, WebLLM, React, TypeScript</p>
+      </div>
+      <div class="entry project">
+        <div class="row"><span><b>CuteTube</b>, <a href="https://github.com/FzArnob/cutetube">github.com/FzArnob/cutetube</a></span><span class="when">2026</span></div>
+        <p>Windows app that opens YouTube, Instagram, Facebook and TikTok with ads and trackers blocked, and saves a video, a playlist or a whole channel in one click.</p>
+        <p class="tech"><b>Tech:</b> Python, WebView2, React, Vite, yt-dlp, adblock-rust, PyInstaller, GitHub Actions</p>
+      </div>
+      <div class="entry project">
+        <div class="row"><span><b>Simba</b>, <a href="https://github.com/FzArnob/Chatbot-Simba">github.com/FzArnob/Chatbot-Simba</a></span><span class="when">2021</span></div>
+        <p>Fine-tuned Microsoft DialoGPT-large on real e-commerce support conversations to answer customers the way a support agent would.</p>
+        <p class="tech"><b>Tech:</b> Python, PyTorch, Transformers, pandas</p>
+      </div>
+      <p class="more">All 24 projects, with full case studies: <a href="https://fzarnob.com/work">fzarnob.com/work</a></p>
+    </div>
+  </section>
+
+  <section class="edu">
+    <h2>Education</h2>
+    <div class="body">
+      <div class="entry">
+        <div class="row"><span><b>MBA, Operations Management</b>, BRAC University</span><span class="when">2022 – 2024</span></div>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b>BSc in Computer Science and Engineering</b>, BRAC University; CGPA 3.76/4.00</span><span class="when">2017 – 2022</span></div>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b>HSC, Science</b>, Dhaka College; GPA 5.00/5.00</span><span class="when">2016</span></div>
+      </div>
+      <div class="entry">
+        <div class="row"><span><b>SSC, Science</b>, Ideal School and College; GPA 5.00/5.00</span><span class="when">2014</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Certifications</h2>
+    <div class="body">
+      <p><a href="https://www.hackerrank.com/certificates/46b43016daff">SQL (Advanced)</a>, HackerRank, 2023 | <a href="https://www.testdome.com/certificates/550c055c41aa429a88d9ea52f93f2228">Java with Selenium</a>, TestDome, 2022 | IELTS, band 7.0, British Council, 2022 | <a href="https://www.hackerrank.com/certificates/ed1793e0e97a">JavaScript (Intermediate)</a>, HackerRank, 2022 | <a href="https://www.hackerrank.com/certificates/3859fe77dc98">Python (Basic)</a>, HackerRank, 2021 | <a href="https://www.hackerrank.com/certificates/62b3d263cda5">CSS</a>, HackerRank, 2021</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Academic Research</h2>
+    <div class="body">
+      <p><b>"Execution of Coordinate Based Classifier System to Predict Specific Criminal Behavior using Regional Multi Person Pose Estimator"</b>, undergraduate thesis, BRAC University, 2021; supervisor Dr. Md. Khalilur Rhaman. Finds each person's pose in a frame, turns the joints into coordinates and classifies behaviour from them. Source: <a href="https://github.com/FzArnob/Pose-Estimation-with-YOLOv3-Model">github.com/FzArnob/Pose-Estimation-with-YOLOv3-Model</a></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Activities and Achievements</h2>
+    <div class="body">
+      <ul>
+        <li>Competitive programming on <a href="https://leetcode.com/u/farhanzamanarnob/">LeetCode</a>, <a href="https://codeforces.com/profile/farhanzamanarnob">Codeforces</a> and <a href="https://www.beecrowd.com.br/judge/en/profile/151481">Beecrowd</a>; solutions at <a href="https://github.com/FzArnob/problem_solving">github.com/FzArnob/problem_solving</a></li>
+        <li>Directed the National Science Fair as General Secretary of Dhaka College Science Club, 2015</li>
+        <li>Senior Executive, BRAC University Community Service Club; ran 3 campaigns, 2018–2019</li>
+        <li>Volunteered at the International Nutrition Olympiad, Dhaka, 2018; three-month training in animated film making, 2017</li>
+        <li>Government scholarship, Junior School Certificate exam, 2011</li>
+        <li>Outside work: drawing, painting and photography; Valorant clips on YouTube as <a href="https://www.youtube.com/@runfzrun">Run Fz Run</a> (600k+ views)</li>
+      </ul>
+    </div>
+  </section>
+
+  </body>
+</html>
