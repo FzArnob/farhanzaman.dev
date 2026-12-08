@@ -1,4 +1,4 @@
-import { useTheme, type Theme } from '../theme';
+import type { Theme } from '../theme';
 
 /** Line icons on a 24 grid, drawn with currentColor. */
 
@@ -95,43 +95,29 @@ export function ThemeIcon({ theme }: { theme: Theme }) {
   );
 }
 
-/** SyncBot as a pixel robot, for the retro look. */
-function PixelBot({ size }: { size: number }) {
-  const rows = ['0011111100', '0100000010', '1011001101', '1011001101', '1000000001', '1001111001', '0100000010', '0011111100', '0001001000', '0011001100'];
-  const color = (y: number) => (y === 2 || y === 3 ? '#73EFF7' : y >= 8 ? '#FFCD75' : '#F4F4F4');
-  return (
-    <svg className="botmark botmark-pixel" width={size} height={size} viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
-      {rows.flatMap((row, y) => [...row].map((c, x) => (c === '1' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={color(y)} /> : null)))}
-    </svg>
-  );
-}
-
 /**
- * SyncBot's own mark: two arcs that orbit a core, one teal and one crimson,
- * turning against each other. `busy` speeds them up while it thinks.
- * In the retro look it becomes a pixel robot.
+ * SyncBot: a little robot, built in CSS (styles/agent.css, .bot) from its
+ * picture's own proportions. Antenna, a rimmed head whose screen has a strip
+ * down its left and along its bottom, two eyes, a body on two legs, and two
+ * arms in the look's accent; the right one waves. `size` is its height.
+ * `busy`: its eyes glance about while it thinks. `waving`: it waves twice.
  */
-export function BotMark({ size = 28, busy = false }: { size?: number; busy?: boolean }) {
-  const theme = useTheme();
-  if (theme === 'retro') return <PixelBot size={size} />;
+export function BotMark({ size = 28, busy = false, waving = false }: { size?: number; busy?: boolean; waving?: boolean }) {
   return (
-    <svg className={`botmark${busy ? ' is-busy' : ''}`} width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <defs>
-        <radialGradient id="bm-core" cx="50%" cy="45%" r="55%">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset=".45" stopColor="#7CF5E2" />
-          <stop offset="1" stopColor="#00D3B4" />
-        </radialGradient>
-      </defs>
-      <g className="botmark-a">
-        <path d="M20 4a16 16 0 0115.2 11" fill="none" stroke="#00D3B4" strokeWidth="3" strokeLinecap="round" />
-        <path d="M20 36A16 16 0 014.8 25" fill="none" stroke="#00D3B4" strokeWidth="3" strokeLinecap="round" opacity=".55" />
-      </g>
-      <g className="botmark-b">
-        <path d="M33 26a14 14 0 01-11 9.8" fill="none" stroke="#FD2155" strokeWidth="3" strokeLinecap="round" />
-        <path d="M7 14a14 14 0 0111-9.8" fill="none" stroke="#FD2155" strokeWidth="3" strokeLinecap="round" opacity=".55" />
-      </g>
-      <circle className="botmark-core" cx="20" cy="20" r="6.2" fill="url(#bm-core)" />
-    </svg>
+    <span
+      className={`bot${busy ? ' is-busy' : ''}${waving ? ' is-waving' : ''}`}
+      style={{ fontSize: `${size / 19.5}px` }}
+      aria-hidden="true"
+    >
+      <i className="bot-antenna" />
+      <i className="bot-head" />
+      <i className="bot-eye l" />
+      <i className="bot-eye r" />
+      <i className="bot-arm l" />
+      <i className="bot-arm r" />
+      <i className="bot-torso" />
+      <i className="bot-leg l" />
+      <i className="bot-leg r" />
+    </span>
   );
 }

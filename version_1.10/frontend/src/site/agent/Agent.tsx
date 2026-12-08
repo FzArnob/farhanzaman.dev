@@ -173,7 +173,14 @@ function ModelPicker({
 
   return (
     <div className={`picker${compact ? ' is-compact' : ''}`} ref={ref}>
-      <button type="button" className="picker-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        type="button"
+        className="picker-button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        title={current ? current.label : 'Auto'}
+      >
+        {compact && <i className="live" />}
         <span className="picker-name">{current ? current.label : 'Auto'}</span>
         <Icon name="chevron" size={14} />
       </button>
@@ -323,6 +330,7 @@ export function Agent() {
   const [listening, setListening] = useState(false);
   const [levels, setLevels] = useState<number[]>([]);
   const [greeting, setGreeting] = useState(false);
+  const [waving, setWaving] = useState(false);
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760);
   const abortRef = useRef<AbortController | null>(null);
   const listenRef = useRef<ListenSession | null>(null);
@@ -366,16 +374,18 @@ export function Agent() {
     return () => lockScroll(false);
   }, [mode]);
 
-  // A one-time hello, a few seconds after the first page of a visit.
+  // Every visit: SyncBot waves twice from its corner and says hello in a
+  // bubble, which goes after a few seconds (or when closed, or the chat opens).
   useEffect(() => {
-    if (sessionStorage.getItem('syncbot.greeted')) return;
-    const timer = window.setTimeout(() => {
-      if (sessionStorage.getItem('syncbot.greeted')) return;
-      setGreeting(true);
-      sessionStorage.setItem('syncbot.greeted', '1');
-      window.setTimeout(() => setGreeting(false), 14000);
-    }, 6500);
-    return () => window.clearTimeout(timer);
+    const timers = [
+      window.setTimeout(() => {
+        setWaving(true);
+        setGreeting(true);
+      }, 800),
+      window.setTimeout(() => setWaving(false), 800 + 3300),
+      window.setTimeout(() => setGreeting(false), 800 + 7000),
+    ];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
   // Keep the newest words in view while they stream, unless the visitor scrolled up.
@@ -526,7 +536,7 @@ export function Agent() {
             <button type="button" className="agent-hello-close" onClick={() => setGreeting(false)} aria-label="Dismiss">
               <Icon name="close" size={13} />
             </button>
-            <b>Hi, I'm SyncBot.</b> Ask me about {first}'s work, or anything at all.
+            Hi, I'm <b>SyncBot</b> 👋
           </div>
         )}
         <button
@@ -544,7 +554,7 @@ export function Agent() {
           </span>
           <span className="agent-launcher-orb">
             <span className="agent-launcher-glow" />
-            <BotMark size={32} />
+            <BotMark size={36} waving={waving} />
           </span>
         </button>
       </div>
@@ -607,17 +617,19 @@ export function Agent() {
               <Icon name="sidebar" size={18} />
             </button>
           ) : (
+            // The model sits under the name, so even the longest one has the whole width.
             <div className="agent-id">
               <BotMark size={30} busy={busy} />
-              <div>
-                <b>SyncBot</b>
-                <small>
-                  <i className="live" /> {first}'s AI agent
-                </small>
+              <div className="agent-id-text">
+                <div className="agent-id-name">
+                  <b>SyncBot</b>
+                  <small>{first}'s AI agent</small>
+                </div>
+                <ModelPicker options={options} value={model} you={known ? limits?.you : undefined} compact />
               </div>
             </div>
           )}
-          <ModelPicker options={options} value={model} you={known ? limits?.you : undefined} compact={!full} />
+          {full && <ModelPicker options={options} value={model} you={known ? limits?.you : undefined} />}
           <div className="agent-actions">
             {!full && (
               <button
@@ -675,8 +687,8 @@ export function Agent() {
                   <>
                     <h3>How can I help?</h3>
                     <p>
-                      I know {first}'s work end to end: his projects, how he builds, his career. I can help with anything else too: code,
-                      maths, writing, or a live web search.
+                      I’m SyncBot, an AI agent created by {first}. I know his projects, work, development process, and career inside out. I
+                      can also help with coding, maths, writing, and live web searches.
                     </p>
                   </>
                 )}
