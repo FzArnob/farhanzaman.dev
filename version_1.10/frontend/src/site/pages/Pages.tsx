@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import type { GamingVideo } from '../../types/gaming';
 import { loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatMonth, formatPeriod, isCurrent, newestFirst, type Portfolio } from '../data/types';
-import { lockScroll, scrollToElement } from '../motion/motion';
+import { scrollToElement } from '../motion/motion';
 import { pixelsPerUnit, stage, usePictureScene, useScene, worldAt } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+import { PhotoViewer } from '../ui/PhotoViewer';
 
 /* ------------------------------------------------------------- tool cloud */
 
@@ -451,21 +452,6 @@ export function HobbiesPage() {
       .catch(() => setVideos([]));
   }, []);
 
-  useEffect(() => {
-    lockScroll(open !== null);
-    if (open === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null);
-      if (event.key === 'ArrowRight') setOpen((index) => (index === null ? null : (index + 1) % items.length));
-      if (event.key === 'ArrowLeft') setOpen((index) => (index === null ? null : (index - 1 + items.length) % items.length));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      lockScroll(false);
-    };
-  }, [open, items.length]);
-
   const sorted = useMemo(
     () =>
       [...videos].sort((a, b) =>
@@ -573,15 +559,12 @@ export function HobbiesPage() {
       </section>
 
       {open !== null && (
-        <div className="lightbox" role="dialog" aria-label={items[open].title} onClick={() => setOpen(null)}>
-          <img src={items[open].image} alt={items[open].title} onClick={(event) => event.stopPropagation()} />
-          <p>
-            {items[open].title} <small>{items[open].medium}</small>
-          </p>
-          <button type="button" className="lightbox-x" aria-label="Close">
-            <Icon name="close" size={22} />
-          </button>
-        </div>
+        <PhotoViewer
+          photos={items.map((item) => ({ src: item.image, thumb: item.thumb, title: item.title, caption: item.medium }))}
+          index={open}
+          onIndex={setOpen}
+          onClose={() => setOpen(null)}
+        />
       )}
     </main>
   );

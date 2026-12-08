@@ -5,7 +5,8 @@
  *   data-split="chars"   characters rise out of a mask (headlines)
  *   data-split="words"   words rise, one after another
  *   data-split="lines"   lines unmask from below (paragraphs)
- *   data-reveal          fades up; data-reveal="stagger" does its children in turn
+ *   data-reveal          fades up; data-reveal="stagger" does its children in turn;
+ *                        data-reveal="row" lifts a row of cards together, fading left to right
  *   data-count="42"      counts up from zero (data-decimals="2" for 1.36)
  *   data-scrub           words light up as you scroll past (the thesis);
  *                        inside data-scrub-zone, across that whole block
@@ -142,15 +143,20 @@ export function reveal(root: HTMLElement): () => void {
     });
 
     root.querySelectorAll<HTMLElement>('[data-reveal]').forEach((element) => {
-      const stagger = element.dataset.reveal === 'stagger';
+      // "row": a row of cards side by side. They rise together and only the
+      // fade runs left to right, so the row never looks like a staircase.
+      const row = element.dataset.reveal === 'row';
+      const stagger = row || element.dataset.reveal === 'stagger';
       const targets = stagger ? element.children : element;
       const common = { delay: Number(element.dataset.delay ?? 0), scrollTrigger: { trigger: element, ...once } };
+      const each = (gap: number) => (row ? { each: gap, ease: 'none' } : stagger ? gap : 0);
+      if (row && style !== 'retro') gsap.from(targets, { y: 18, duration: style === 'classic' ? 1.3 : 1, ease: 'power3.out', ...common });
       if (style === 'retro') {
-        gsap.from(targets, { y: 24, autoAlpha: 0, duration: 0.5, ease: 'steps(4)', stagger: stagger ? 0.12 : 0, ...common });
+        gsap.from(targets, { y: row ? 0 : 24, autoAlpha: 0, duration: 0.5, ease: 'steps(4)', stagger: each(0.12), ...common });
       } else if (style === 'classic') {
-        gsap.from(targets, { y: 16, autoAlpha: 0, filter: 'blur(6px)', duration: 1.3, ease: 'power2.out', stagger: stagger ? 0.1 : 0, ...common });
+        gsap.from(targets, { ...(row ? {} : { y: 16 }), autoAlpha: 0, filter: 'blur(6px)', duration: 1.3, ease: 'power2.out', stagger: each(0.1), ...common });
       } else {
-        gsap.from(targets, { y: 28, autoAlpha: 0, duration: 1, ease: 'power3.out', stagger: stagger ? 0.08 : 0, ...common });
+        gsap.from(targets, { ...(row ? {} : { y: 28 }), autoAlpha: 0, duration: 1, ease: 'power3.out', stagger: each(0.08), ...common });
       }
     });
 

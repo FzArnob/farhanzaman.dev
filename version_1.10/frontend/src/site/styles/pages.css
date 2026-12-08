@@ -899,7 +899,7 @@
   cursor: zoom-in;
   transition:
     border-color 0.3s,
-    transform 0.5s var(--ease),
+    translate 0.5s var(--ease),
     box-shadow 0.4s;
 }
 .case-shot img {
@@ -910,92 +910,19 @@
 }
 .case-shot:is(:hover, :focus-visible) {
   border-color: color-mix(in srgb, var(--signal) 60%, transparent);
-  transform: translateY(-3px);
+  translate: 0 -3px;
   box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--signal) 45%, transparent);
 }
 .case-shot:is(:hover, :focus-visible) img {
   transform: scale(1.05);
-}
-.lightbox-step {
-  position: absolute;
-  top: 50%;
-  width: 48px;
-  height: 48px;
-  margin-top: -24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line-2);
-  background: color-mix(in srgb, var(--night) 60%, transparent);
-  color: var(--text);
-  transition:
-    border-color 0.3s,
-    color 0.3s;
-}
-.lightbox-step:hover {
-  border-color: var(--signal);
-  color: var(--signal);
-}
-.lightbox-step.is-prev {
-  left: 22px;
-}
-.lightbox-step.is-prev svg {
-  transform: rotate(180deg);
-}
-.lightbox-step.is-next {
-  right: 22px;
 }
 @media (max-width: 640px) {
   .case-shots {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .lightbox-step {
-    top: auto;
-    bottom: 22px;
-    margin-top: 0;
-  }
 }
 
-.lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 60px 24px;
-  background: color-mix(in srgb, rgb(4, 6, 9) var(--glass-tint), transparent);
-  backdrop-filter: blur(12px);
-  animation: fade 0.4s var(--ease);
-}
-.lightbox img {
-  max-height: 80vh;
-  max-width: 92vw;
-  border-radius: 12px;
-  object-fit: contain;
-}
-.lightbox p {
-  font-weight: 500;
-}
-.lightbox small {
-  color: var(--dim);
-  font: 12px var(--mono);
-  margin-left: 8px;
-}
-.lightbox-x {
-  position: absolute;
-  top: 22px;
-  right: 22px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line-2);
-}
 @keyframes fade {
   from {
     opacity: 0;
@@ -1316,5 +1243,264 @@
   }
   .case-block .story-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------------------- viewer */
+
+/*
+ * The photo viewer (ui/PhotoViewer.tsx): a dark room whatever the theme, so
+ * the pictures keep their own colours. Controls fade away while zoomed in, or
+ * on a tap on the picture, and come back on the next tap.
+ */
+.viewer {
+  --v-bg: rgba(5, 7, 10, 0.94);
+  --v-fg: #eef2f7;
+  --v-dim: rgba(238, 242, 247, 0.66);
+  --v-line: rgba(238, 242, 247, 0.16);
+  --v-chip: rgba(18, 22, 30, 0.72);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--v-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--v-fg);
+  animation: fade 0.35s var(--ease);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewer-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(14px, env(safe-area-inset-top)) 18px 10px;
+}
+.viewer-count {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--v-dim);
+}
+.viewer-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--v-chip);
+  border: 1px solid var(--v-line);
+}
+.viewer-tools :is(button, a) {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--v-fg);
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.viewer-tools :is(button, a):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--signal) 22%, transparent);
+  color: var(--signal);
+}
+.viewer-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.viewer-zoom {
+  font: 500 13px var(--mono);
+  min-width: 58px !important;
+}
+/* The stage is the whole screen, so a zoomed picture fills it; the padding
+   keeps the fitted picture clear of the bar above and the strip below. */
+.viewer-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 72px 16px 140px;
+  cursor: grab;
+}
+.viewer.is-zoomed .viewer-stage {
+  cursor: move;
+}
+.viewer-stage:active {
+  cursor: grabbing;
+}
+.viewer-img,
+.viewer-blur {
+  grid-area: 1 / 1;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 212px);
+  object-fit: contain;
+  border-radius: 6px;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+@media (min-width: 900px) {
+  .viewer-img,
+  .viewer-blur {
+    max-width: calc(100vw - 200px);
+  }
+}
+.viewer-img {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.viewer-img.is-loaded {
+  opacity: 1;
+}
+.viewer-blur {
+  width: min(70vw, 70vh);
+  filter: blur(14px);
+  opacity: 0.6;
+}
+.viewer-spin {
+  grid-area: 1 / 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--v-line);
+  border-top-color: var(--signal);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.viewer-step {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--v-fg);
+  background: var(--v-chip);
+  border: 1px solid var(--v-line);
+  transition:
+    border-color 0.25s,
+    color 0.25s,
+    opacity 0.3s,
+    transform 0.25s var(--ease);
+}
+.viewer-step:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+.viewer-step.is-prev {
+  left: 24px;
+}
+.viewer-step.is-next {
+  right: 24px;
+}
+.viewer-step.is-prev:hover {
+  transform: translateX(-3px);
+}
+.viewer-step.is-next:hover {
+  transform: translateX(3px);
+}
+.viewer-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 10px 18px max(16px, env(safe-area-inset-bottom));
+}
+.viewer-caption {
+  font-weight: 500;
+  text-align: center;
+}
+.viewer-caption small {
+  margin-left: 8px;
+  font: 12px var(--mono);
+  color: var(--v-dim);
+}
+.viewer-strip {
+  display: flex;
+  gap: 8px;
+  max-width: min(100%, 860px);
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: none;
+}
+.viewer-strip::-webkit-scrollbar {
+  display: none;
+}
+.viewer-strip button {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  overflow: hidden;
+  opacity: 0.5;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition:
+    opacity 0.25s,
+    outline-color 0.25s;
+}
+.viewer-strip button:hover {
+  opacity: 0.85;
+}
+.viewer-strip button.is-on {
+  opacity: 1;
+  outline-color: var(--signal);
+}
+.viewer-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Out of the way while looking closely; a tap on the picture brings them back. */
+.viewer :is(.viewer-bar, .viewer-foot, .viewer-step) {
+  transition: opacity 0.3s;
+}
+.viewer:is(.is-bare, .is-zoomed) :is(.viewer-foot, .viewer-step) {
+  opacity: 0;
+  pointer-events: none;
+}
+.viewer.is-bare .viewer-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .viewer-stage {
+    padding: 64px 8px 124px;
+  }
+  .viewer-img,
+  .viewer-blur {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 188px);
+  }
+  .viewer-step {
+    display: none;
+  }
+  .viewer-strip button {
+    width: 46px;
+    height: 46px;
+  }
+  .viewer-tools :is(button, a) {
+    min-width: 38px;
+    height: 38px;
   }
 }

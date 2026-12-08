@@ -463,18 +463,17 @@ html[data-theme='classic'] {
   text-transform: none;
 }
 
-[data-theme='classic'] .strip-item,
 [data-theme='classic'] .masonry-item,
 [data-theme='classic'] .video-thumb {
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line-2);
 }
-[data-theme='classic'] .strip-item img,
 [data-theme='classic'] .masonry-item img,
-[data-theme='classic'] .video-thumb img {
+[data-theme='classic'] .video-thumb img,
+[data-theme='classic'] .wall-item img,
+[data-theme='classic'] .beyond-clip-thumb img {
   filter: sepia(0.18) contrast(1.02);
 }
-[data-theme='classic'] .strip-item span,
 [data-theme='classic'] .masonry-item span {
   position: static;
   background: none;
@@ -482,13 +481,55 @@ html[data-theme='classic'] {
   font: italic 17px var(--serif);
   color: var(--text);
 }
-[data-theme='classic'] .strip-item,
 [data-theme='classic'] .masonry-item {
   aspect-ratio: auto;
   background: transparent;
 }
-[data-theme='classic'] .strip-item img {
-  aspect-ratio: 4 / 5;
+
+/* Home's wall and gaming card, on paper: square corners, ink rules, serif. */
+[data-theme='classic'] :is(.wall-item, .beyond-clip-thumb) {
+  border-radius: 0;
+}
+[data-theme='classic'] .wall-item:is(:hover, :focus-visible) {
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.14);
+}
+[data-theme='classic'] .wall-item span {
+  font: italic 17px var(--serif);
+  background: linear-gradient(to top, rgba(27, 25, 22, 0.82), transparent);
+}
+[data-theme='classic'] .beyond-more .btn {
+  background: var(--night);
+}
+[data-theme='classic'] .beyond-play {
+  border-radius: 0;
+  border-color: var(--text);
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--signal) 7%, transparent), transparent 45%, color-mix(in srgb, var(--accent) 7%, transparent)),
+    #f7f3ea;
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='classic'] .beyond-play-tag {
+  font: italic 16px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-theme='classic'] .beyond-play h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+[data-theme='classic'] .beyond-play-stats b {
+  font: 400 26px var(--serif);
+}
+[data-theme='classic'] .beyond-clip-title {
+  font: 16px/1.35 var(--sans);
+}
+[data-theme='classic'] .beyond-clip-thumb i {
+  border-radius: 0;
+}
+[data-theme='classic'] .beyond-clip:is(:hover, :focus-visible) .beyond-clip-title {
+  color: var(--accent);
 }
 
 [data-theme='classic'] .contact-mail {
@@ -1060,7 +1101,7 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .steps li:hover {
   box-shadow: var(--px-on);
-  transform: none;
+  translate: none;
 }
 [data-theme='retro'] .steps b {
   color: var(--gold);
@@ -1154,13 +1195,48 @@ html[data-theme='retro'] {
 }
 
 /* --- pictures */
-[data-theme='retro'] :is(.strip-item, .masonry-item, .video-thumb) {
+[data-theme='retro'] :is(.masonry-item, .video-thumb) {
   border-radius: 0;
   box-shadow: var(--px);
   margin: 3px;
 }
-[data-theme='retro'] :is(.strip-item, .masonry-item, .video-thumb) img {
+[data-theme='retro'] :is(.masonry-item, .video-thumb, .wall-item, .beyond-clip-thumb) img {
   transition: none;
+}
+[data-theme='retro'] :is(.wall-item, .beyond-clip-thumb, .beyond-clip-thumb i, .beyond-play) {
+  border-radius: 0;
+}
+[data-theme='retro'] .wall-item {
+  transition: none;
+}
+[data-theme='retro'] .beyond-wall {
+  padding: 6px;
+  margin: -6px;
+}
+[data-theme='retro'] :is(.wall-item, .beyond-clip-thumb) {
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .wall-item:is(:hover, :focus-visible) {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .beyond-play {
+  border: 0;
+  background: var(--ink);
+  box-shadow:
+    var(--px),
+    6px 6px 0 3px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='retro'] :is(.beyond-play-tag, .beyond-play h3, .beyond-play-stats b) {
+  font-family: var(--display);
+}
+[data-theme='retro'] .beyond-play-tag {
+  color: var(--gold);
+}
+[data-theme='retro'] .beyond-clip-thumb i {
+  color: var(--ink);
+  background: var(--gold);
 }
 
 /* --- contact */
@@ -1406,4 +1482,48 @@ html[data-theme='retro'] {
     border: 0;
     box-shadow: var(--px);
   }
+}
+
+/* --- photo viewer: ink room for paper, square pixel chips for retro */
+[data-theme='classic'] .viewer {
+  --v-bg: rgba(27, 25, 22, 0.95);
+  --v-fg: #f3eee4;
+  --v-dim: rgba(243, 238, 228, 0.7);
+  --v-line: rgba(243, 238, 228, 0.22);
+  --v-chip: rgba(27, 25, 22, 0.8);
+}
+[data-theme='classic'] .viewer :is(.viewer-tools, .viewer-step, .viewer-strip button, .viewer-img) {
+  border-radius: 0;
+}
+[data-theme='classic'] .viewer-tools :is(button, a) {
+  border-radius: 0;
+}
+[data-theme='classic'] .viewer-caption {
+  font: italic 19px var(--serif);
+}
+[data-theme='classic'] .viewer :is(.viewer-tools :is(button, a):hover:not(:disabled), .viewer-step:hover) {
+  color: #e8a4ae;
+  border-color: #e8a4ae;
+}
+[data-theme='classic'] .viewer-strip button.is-on {
+  outline-color: #e8a4ae;
+}
+[data-theme='retro'] .viewer {
+  --v-bg: rgba(18, 19, 31, 0.97);
+  --v-chip: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='retro'] .viewer :is(.viewer-tools, .viewer-tools :is(button, a), .viewer-step, .viewer-strip button, .viewer-img) {
+  border-radius: 0;
+}
+[data-theme='retro'] .viewer :is(.viewer-tools, .viewer-step) {
+  border: 0;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .viewer-step:hover {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] :is(.viewer-count, .viewer-zoom, .viewer-caption) {
+  font-family: var(--display);
 }

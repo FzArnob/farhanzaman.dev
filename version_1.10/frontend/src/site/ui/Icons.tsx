@@ -8,6 +8,7 @@ const PATHS = {
   'arrow-up': 'M12 19V5M6 11l6-6 6 6',
   'arrow-left': 'M19 12H5M11 18l-6-6 6-6',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
   expand: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
   collapse: 'M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7',

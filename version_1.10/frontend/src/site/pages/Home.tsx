@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { sendDirectMessage } from '../../lib/api';
 import { openAgent } from '../agent/store';
-import { featured, usePortfolio } from '../data/portfolio';
+import { featured, loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatPeriod, grownTotal, isCurrent, newestFirst, numberShown, yearOf, type Growth, type Portfolio } from '../data/types';
 import { gsap, reducedMotion, SplitText } from '../motion/motion';
 import { stage, useScene } from '../stage/director';
@@ -12,6 +12,8 @@ import { useTheme } from '../theme';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+import { PhotoViewer } from '../ui/PhotoViewer';
+import type { GamingVideo } from '../../types/gaming';
 
 /* --------------------------------------------------------------- poses */
 
@@ -62,6 +64,7 @@ const LOOP: Pose = {
   narrowScale: 0.52,
 };
 const BEYOND: Pose = { shape: 'gamepad', x: 3, y: 0.9, scale: 0.6, rotX: -0.35, rotY: -0.4, spin: 0, scrollTurn: 0.8, dim: 0.7, flow: 'left' };
+const BEYOND_HALO: Pose = { shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' };
 const ASK: Pose = { shape: 'chat', x: -2.7, scale: 0.85, rotY: 0.35, spin: 0, scrollTurn: 0.6, flow: 'out' };
 const CONTACT: Pose = { shape: 'plane', x: 3, y: 1.2, scale: 0.7, rotY: -0.25, spin: 0, scrollTurn: 0.5, dim: 0.6, flow: 'right' };
 
@@ -437,9 +440,48 @@ function ContactForm({ email }: { email: string }) {
 
 /* ----------------------------------------------------------------- page */
 
+
+
+/** 605259 → "605K", 1250000 → "1.3M". */
+function shortCount(value: number): string {
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
+  if (value >= 1e3) return `${Math.round(value / 1e3)}K`;
+  return String(value);
+}
+
+/**
+ * The channel's three most watched videos and its totals, for the gaming card.
+ * Fetched only when the section is near, so the first screen doesn't pay for it.
+ */
+function useGamingClips(section: RefObject<HTMLElement | null>) {
+  const [clips, setClips] = useState<{ top: GamingVideo[]; count: number; views: number }>({ top: [], count: 0, views: 0 });
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        loadGamingVideos()
+          .then((data) => {
+            const videos = data.pages.flatMap((page) => page.videos);
+            setClips({
+              top: [...videos].sort((a, b) => b.video_view_count - a.video_view_count).slice(0, 3),
+              count: videos.length,
+              views: videos.reduce((sum, video) => sum + video.video_view_count, 0),
+            });
+          })
+          .catch(() => undefined);
+      },
+      { rootMargin: '900px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [section]);
+  return clips;
+}
 export function HomePage() {
   const data = usePortfolio();
-  const navigate = useNavigate();
   const root = useRef<HTMLElement>(null);
   const refs = {
     hero: useRef<HTMLElement>(null),
@@ -450,6 +492,7 @@ export function HomePage() {
     loop: useRef<HTMLElement>(null),
     career: useRef<HTMLElement>(null),
     beyond: useRef<HTMLElement>(null),
+    beyondBody: useRef<HTMLDivElement>(null),
     ask: useRef<HTMLElement>(null),
     contact: useRef<HTMLElement>(null),
   };
@@ -466,6 +509,9 @@ export function HomePage() {
   useScene(refs.work, WORK);
   useScene(refs.loop, LOOP);
   useScene(refs.beyond, BEYOND);
+  // Once the pictures come up the gamepad breaks into a loose halo round the
+  // edges, so it never sits over the art or the gaming card.
+  useScene(refs.beyondBody, BEYOND_HALO, true, 'top 70%');
   useScene(refs.ask, ASK);
   useScene(refs.contact, CONTACT);
 
@@ -522,8 +568,11 @@ export function HomePage() {
     };
   }, [arrived, refs.hero]);
 
+  const [viewing, setViewing] = useState<number | null>(null);
+  const clips = useGamingClips(refs.beyond);
   const picks = featured(data);
   const workAgents = data.work_agents ?? [];
+  const art = data.art.items;
   const careerRoles = newestFirst(data.career);
 
   return (
@@ -597,7 +646,7 @@ export function HomePage() {
             <ThesisWords text={pos.thesis} highlights={pos.thesis_highlights} />
           </div>
         </div>
-        <div ref={refs.numbers} className="wrap numbers" data-reveal="stagger">
+        <div ref={refs.numbers} className="wrap numbers" data-reveal="row">
           {data.numbers.map((item) => {
             const shown = numberShown(item);
             return (
@@ -630,7 +679,7 @@ export function HomePage() {
             ))}
           </div>
           <p className="kicker steps-kicker" data-reveal>{data.approach.title}</p>
-          <ol className="steps" data-reveal="stagger">
+          <ol className="steps" data-reveal="row">
             {data.approach.steps.map((step, index) => (
               <li key={step.id}>
                 <span className="steps-n">0{index + 1}</span>
@@ -713,33 +762,86 @@ export function HomePage() {
           <p className="kicker" data-reveal>Beyond code</p>
           <h2 data-split="words">I draw, paint, take photos and play.</h2>
         </div>
-        <div className="strip" data-reveal>
-          {data.art.items.slice(0, 8).map((item) => (
-            <button
-              key={item.title}
-              type="button"
-              className="strip-item"
-              onClick={() => {
-                track('ART_ITEM', 'CLICK', `HOME:${item.title}`);
-                navigate('/hobbies#art');
-              }}
-            >
-              <img src={item.thumb} alt={item.title} loading="lazy" />
-              <span>
-                {item.title}
-                <small>{item.medium}</small>
-              </span>
-            </button>
-          ))}
+        <div ref={refs.beyondBody}>
+          <div className="wrap beyond-art">
+            <div className="beyond-wall" data-reveal="row">
+              {art.slice(0, 8).map((item, index) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  className="wall-item"
+                  onClick={() => {
+                    track('ART_ITEM', 'CLICK', `HOME:${item.title}`);
+                    setViewing(index);
+                  }}
+                  aria-label={`View ${item.title}`}
+                >
+                  <img src={item.thumb} alt={item.title} loading="lazy" />
+                  <span>
+                    {item.title}
+                    <small>{item.medium}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="beyond-more">
+              <Link to="/hobbies#art" className="btn btn-ghost">
+                All {art.length} artworks <Icon name="arrow" size={16} />
+              </Link>
+            </div>
+          </div>
+          <div className="wrap">
+            <div className="beyond-play" data-reveal>
+              <div className="beyond-play-text">
+                <p className="beyond-play-tag">
+                  <Icon name="play" size={12} /> Gaming
+                </p>
+                <h3>{data.gaming.channel}</h3>
+                <p className="beyond-play-line">{data.gaming.line}</p>
+                <p className="beyond-play-stats">
+                  <span>
+                    <b>{clips.count || data.gaming.stats.videos}</b> videos
+                  </span>
+                  <span>
+                    <b>{shortCount(clips.views || data.gaming.stats.views)}</b> views
+                  </span>
+                </p>
+                <Link to="/hobbies#gaming" className="btn btn-ghost">
+                  The gaming videos <Icon name="arrow" size={16} />
+                </Link>
+              </div>
+              <div className="beyond-clips">
+                {clips.top.map((video) => (
+                  <a
+                    key={video.video_url}
+                    href={video.video_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="beyond-clip"
+                    onClick={() => track('GAMING_VIDEO', 'CLICK', `HOME:${video.video_title}`)}
+                  >
+                    <span className="beyond-clip-thumb">
+                      <img src={video.video_thumbnail} alt="" loading="lazy" />
+                      <i>
+                        <Icon name="play" size={14} />
+                      </i>
+                    </span>
+                    <span className="beyond-clip-title">{video.video_title}</span>
+                    <small>{shortCount(video.video_view_count)} views</small>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="wrap beyond-links" data-reveal>
-          <Link to="/hobbies#art" className="btn btn-ghost">
-            The gallery <Icon name="arrow" size={16} />
-          </Link>
-          <Link to="/hobbies#gaming" className="btn btn-ghost">
-            {data.gaming.channel}: {Math.round(data.gaming.stats.views / 1000)}K views <Icon name="arrow" size={16} />
-          </Link>
-        </div>
+        {viewing !== null && (
+          <PhotoViewer
+            photos={art.map((item) => ({ src: item.image, thumb: item.thumb, title: item.title, caption: item.medium }))}
+            index={viewing}
+            onIndex={setViewing}
+            onClose={() => setViewing(null)}
+          />
+        )}
       </section>
 
       {/* ----------------------------------------------------------------- ask */}
