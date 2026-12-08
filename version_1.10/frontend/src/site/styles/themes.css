@@ -609,8 +609,12 @@ html[data-theme='classic'] {
   box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.12);
   backdrop-filter: none;
 }
+/* Plain paper, the same as the full view: no ruled lines behind the chat. */
+[data-theme='classic'] .agent-is-panel {
+  background: #f3eee4;
+}
 [data-theme='classic'] .agent-is-panel::before {
-  background: repeating-linear-gradient(transparent 0 31px, rgba(15, 107, 99, 0.07) 31px 32px);
+  display: none;
 }
 [data-theme='classic'] .agent-is-full {
   background: rgba(243, 238, 228, 0.97);
