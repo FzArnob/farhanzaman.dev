@@ -54,7 +54,11 @@ export interface Project {
   method?: string;
   results?: { value: string; label: string }[];
   links: Link;
-  media: { cover?: string | null; video?: string | null };
+  /**
+   * cover: the logo image; video: a Vimeo/YouTube link or a video file;
+   * images: screenshots shown in the case study's gallery, in order.
+   */
+  media: { cover?: string | null; video?: string | null; images?: string[] };
 }
 
 export interface CareerEntry {
