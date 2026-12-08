@@ -347,6 +347,16 @@ html[data-theme='classic'] {
   background: var(--accent);
   box-shadow: none;
 }
+[data-theme='classic'] .swipe-hand {
+  stroke: var(--accent);
+  filter: none;
+}
+[data-theme='classic'] .swipe-touch {
+  border-color: var(--accent);
+}
+[data-theme='classic'] .swipe-trail {
+  background: linear-gradient(to top, var(--accent), transparent);
+}
 [data-theme='classic'] .scroll-label {
   background: none;
   color: var(--text);
@@ -983,6 +993,21 @@ html[data-theme='retro'] {
   background: var(--gold);
   box-shadow: none;
   animation-timing-function: steps(3);
+}
+[data-theme='retro'] .swipe-hand {
+  stroke: var(--gold);
+  stroke-width: 2.2;
+  stroke-linejoin: miter;
+  filter: none;
+  animation-timing-function: steps(4);
+}
+[data-theme='retro'] .swipe-touch {
+  border-radius: 0;
+  border-color: var(--gold);
+}
+[data-theme='retro'] .swipe-trail {
+  border-radius: 0;
+  background: var(--gold);
 }
 [data-theme='retro'] .scroll-label {
   background: none;

@@ -243,10 +243,133 @@
     transform: translateY(5px);
   }
 }
+/*
+ * On touch screens: a finger that presses (a ripple at its tip) and swipes
+ * up, leaving a fading trail. 26 x 40, the mouse's own box.
+ */
+.scroll-swipe,
+.scroll-label .for-touch {
+  display: none;
+}
+.scroll-swipe {
+  position: relative;
+  width: 26px;
+  height: 40px;
+}
+.swipe-hand {
+  position: absolute;
+  left: 2px;
+  top: 12px;
+  width: 22px;
+  height: 26px;
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--signal) 45%, transparent));
+  animation: swipe-hand 2.2s var(--ease) infinite;
+}
+/* The fingertip is at (11, 13) in the hand's box: the press ripples there. */
+.swipe-touch {
+  position: absolute;
+  left: 7px;
+  top: 10px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--signal);
+  opacity: 0;
+  animation: swipe-touch 2.2s var(--ease) infinite;
+}
+.swipe-trail {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(to top, var(--signal), transparent);
+  transform-origin: bottom;
+  opacity: 0;
+  animation: swipe-trail 2.2s var(--ease) infinite;
+}
+@keyframes swipe-hand {
+  0%,
+  15% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  25% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(-8px);
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes swipe-touch {
+  0%,
+  22% {
+    transform: translateY(6px) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(6px) scale(1);
+    opacity: 0.9;
+  }
+  45% {
+    transform: translateY(2px) scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes swipe-trail {
+  0%,
+  30% {
+    transform: translateY(14px) scaleY(0);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(0) scaleY(1);
+    opacity: 0.9;
+  }
+  85%,
+  100% {
+    transform: translateY(-4px) scaleY(1);
+    opacity: 0;
+  }
+}
+@media (max-width: 900px) {
+  .scroll-mouse,
+  .scroll-label .for-mouse {
+    display: none;
+  }
+  .scroll-swipe {
+    display: block;
+  }
+  .scroll-label .for-touch {
+    display: inline;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .scroll-mouse,
-  .scroll-mouse i {
+  .scroll-mouse i,
+  .swipe-hand,
+  .swipe-touch,
+  .swipe-trail {
     animation: none;
+  }
+  .swipe-hand {
+    opacity: 1;
   }
 }
 
