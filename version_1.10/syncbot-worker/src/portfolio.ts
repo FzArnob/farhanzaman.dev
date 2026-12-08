@@ -226,14 +226,17 @@ export function portfolioDossier(data: Portfolio): Dossier {
     ),
     chunk(
       'living-tools',
-      'LIVING TOOLS / HIS OWN AI STUDIOS',
+      'LIVING TOOLS',
       lines(
-        `${data.loop.title}: ${data.loop.line}`,
-        ...data.loop.steps.map((step) => `${step.title}: ${step.text}`),
-        `His living tools: ${data.projects.filter((project) => project.group === 'living-tools').map((project) => project.name).join(', ')}, plus SyncBot.`
+        data.loop.what ?? `${data.loop.title}: ${data.loop.line}`,
+        `${data.loop.title}: ${data.loop.steps.map((step) => `${step.title}: ${step.text}`).join(' ')}`,
+        `Living tools he has built: ${(data.loop.tools ?? data.projects.filter((project) => project.group === 'living-tools').map((project) => project.slug))
+          .map((slug) => data.projects.find((project) => project.slug === slug)?.name)
+          .filter(Boolean)
+          .join(', ')}.`
       ),
       88,
-      'living tool studio claude agent loop plan make look fix'
+      'living tool tools what is ai thinking automate background self check verify fix agent loop plan make look fix'
     ),
     chunk(
       'numbers',

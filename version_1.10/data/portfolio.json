@@ -10,7 +10,7 @@
     "groups": {
       "living-tools": {
         "title": "Living tools",
-        "line": "Software where AI plans the work, does it, checks it and fixes it."
+        "line": "Software where AI does the thinking: it plans the work, does it, checks its own result and fixes it, and keeps running on its own."
       },
       "models-agents": {
         "title": "Models and agents",
@@ -56,10 +56,10 @@
       "Solution Architect",
       "AI Engineer",
       "Product Architect",
-      "Senior Software Engineer at BJIT Group"
+      "Senior Software Engineer"
     ],
     "short_intro": "I'm Farhan, a solution architect and AI engineer in Dhaka. I learn the problem's story, then design and build the whole solution, with AI where it earns its place.",
-    "intro": "I'm Farhan, a software engineer and solution architect in Dhaka. I start with the problem's story: who has it, what they do today, and what they really need. Then I design and build the whole solution end to end, with AI where it earns its place. At BJIT Group that means enterprise systems and AI tools for Japanese companies. On my own, it means living tools that plan, make and check their own work.",
+    "intro": "I'm Farhan, a software engineer and solution architect in Dhaka. I start with the problem's story: who has it, what they do today, and what they really need. Then I design and build the whole solution end to end, with AI where it earns its place. At BJIT Group that means enterprise systems and AI tools for Japanese companies. On my own, it means living tools: software that thinks the work through, checks its own result, fixes it, and keeps running on its own.",
     "thesis": "With the right AI tools, I can take almost any software idea from a rough sketch to something people use. My part is understanding the problem and the people in it, designing how the pieces fit together, and knowing when it's ready to ship.",
     "thesis_highlights": [
       "right AI tools",
@@ -69,7 +69,7 @@
       "I've liked maths and machines since school. At Dhaka College I ran the science club and organised a national science fair. At BRAC University I studied computer science and wrote my thesis on pose estimation: teaching a model to read behaviour from the way people stand and move.",
       "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of a 270k-line PowerBuilder system rebuilt for the web, and now make a patent system behave exactly like the one it replaces.",
       "The work I enjoy most is where a real business problem meets AI. For an investor relations team I helped build a platform that listens to their meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
-      "On my own time I build living tools: studios where Claude and local models write, voice, animate and check a Bangla story, a 3D explainer or a drawing reel, and fix what's wrong before I see it.",
+      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR meeting assistant I built for an investor relations team is one too.",
       "Whatever the project, I start the same way. I learn the problem's story from the people who live it, work out what they need rather than only what they ask for, and design the whole solution around that, from the data to the screen they use every day.",
       "Away from the keyboard I draw, paint and take photos. I also play Valorant and post the best moments on my channel, Run Fz Run."
     ],
@@ -288,27 +288,29 @@
   },
   "loop": {
     "title": "How a living tool works",
-    "line": "Every tool I build goes round this loop until the work is right.",
+    "line": "Software where AI does the thinking, checks its own work and fixes it, on its own.",
+    "what": "A living tool is software where AI does the thinking work. It plans the job, does it, checks its own result against what was asked, and fixes what's wrong, round and round until the result is right. It can automate a whole job and keep running in the background. Making videos is just what some of Farhan's living tools do; others answer questions, sort and summarise, or run a channel.",
+    "tools": ["3d-explainer-studio", "golpo-studio", "ai-ink-studio", "ir-meeting-assistant", "syncbot"],
     "steps": [
       {
         "id": "plan",
         "title": "Plan",
-        "text": "Read the idea, research it, and write down what the result must have."
+        "text": "It reads the goal, thinks it through and plans the work."
       },
       {
         "id": "make",
         "title": "Make",
-        "text": "Write the script, the scene, the voice or the post."
+        "text": "It does the work: drafts, decides, builds or runs the job."
       },
       {
         "id": "look",
         "title": "Look",
-        "text": "Render it, listen to it, compare it with the plan."
+        "text": "It checks its own result against what was asked."
       },
       {
         "id": "fix",
         "title": "Fix",
-        "text": "Redo what's wrong and look again, before I ever see it."
+        "text": "It fixes what's wrong and checks again, until it's right."
       }
     ]
   },
