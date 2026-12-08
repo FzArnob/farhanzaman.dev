@@ -42,7 +42,34 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: #283142 transparent;
+}
+
+/*
+ * The page's scrollbar, as on 1.07: a slim thumb in a gradient from the
+ * look's signal colour to its accent (cyan to red in dark). Chrome draws it
+ * only while no scrollbar-color is set, so the looks leave that alone.
+ * Firefox cannot draw a gradient there: it gets a thin bar in the signal colour.
+ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  border-radius: 9px;
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9px;
+  background-image: linear-gradient(125deg, var(--signal) 0%, var(--accent) 100%);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(125deg, var(--signal-2) 0%, var(--accent) 100%);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--signal) transparent;
+  }
 }
 
 html.lenis,

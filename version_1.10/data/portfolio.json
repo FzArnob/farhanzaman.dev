@@ -10,7 +10,7 @@
     "groups": {
       "living-tools": {
         "title": "Living tools",
-        "line": "Software where AI plans the work, does it, checks it and fixes it."
+        "line": "Software where AI does the thinking: it plans the work, does it, checks its own result and fixes it, and keeps running on its own."
       },
       "models-agents": {
         "title": "Models and agents",
@@ -56,10 +56,10 @@
       "Solution Architect",
       "AI Engineer",
       "Product Architect",
-      "Senior Software Engineer at BJIT Group"
+      "Senior Software Engineer"
     ],
     "short_intro": "I'm Farhan, a solution architect and AI engineer in Dhaka. I learn the problem's story, then design and build the whole solution, with AI where it earns its place.",
-    "intro": "I'm Farhan, a software engineer and solution architect in Dhaka. I start with the problem's story: who has it, what they do today, and what they really need. Then I design and build the whole solution end to end, with AI where it earns its place. At BJIT Group that means enterprise systems and AI tools for Japanese companies. On my own, it means living tools that plan, make and check their own work.",
+    "intro": "I'm Farhan, a software engineer and solution architect in Dhaka. I start with the problem's story: who has it, what they do today, and what they really need. Then I design and build the whole solution end to end, with AI where it earns its place. At BJIT Group that means enterprise systems and AI tools for Japanese companies. On my own, it means living tools: software that thinks the work through, checks its own result, fixes it, and keeps running on its own.",
     "thesis": "With the right AI tools, I can take almost any software idea from a rough sketch to something people use. My part is understanding the problem and the people in it, designing how the pieces fit together, and knowing when it's ready to ship.",
     "thesis_highlights": [
       "right AI tools",
@@ -69,7 +69,7 @@
       "I've liked maths and machines since school. At Dhaka College I ran the science club and organised a national science fair. At BRAC University I studied computer science and wrote my thesis on pose estimation: teaching a model to read behaviour from the way people stand and move.",
       "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of a 270k-line PowerBuilder system rebuilt for the web, and now make a patent system behave exactly like the one it replaces.",
       "The work I enjoy most is where a real business problem meets AI. For an investor relations team I helped build a platform that listens to their meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
-      "On my own time I build living tools: studios where Claude and local models write, voice, animate and check a Bangla story, a 3D explainer or a drawing reel, and fix what's wrong before I see it.",
+      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR meeting assistant I built for an investor relations team is one too.",
       "Whatever the project, I start the same way. I learn the problem's story from the people who live it, work out what they need rather than only what they ask for, and design the whole solution around that, from the data to the screen they use every day.",
       "Away from the keyboard I draw, paint and take photos. I also play Valorant and post the best moments on my channel, Run Fz Run."
     ],
@@ -288,27 +288,35 @@
   },
   "loop": {
     "title": "How a living tool works",
-    "line": "Every tool I build goes round this loop until the work is right.",
+    "line": "Software where AI does the thinking, checks its own work and fixes it, on its own.",
+    "what": "A living tool is software where AI does the thinking work. It plans the job, does it, checks its own result against what was asked, and fixes what's wrong, round and round until the result is right. It can automate a whole job and keep running in the background. Making videos is just what some of Farhan's living tools do; others answer questions, sort and summarise, or run a channel.",
+    "tools": [
+      "3d-explainer-studio",
+      "golpo-studio",
+      "ai-ink-studio",
+      "ir-meeting-assistant",
+      "syncbot"
+    ],
     "steps": [
       {
         "id": "plan",
         "title": "Plan",
-        "text": "Read the idea, research it, and write down what the result must have."
+        "text": "Read the goal, think it through and plan the work."
       },
       {
         "id": "make",
         "title": "Make",
-        "text": "Write the script, the scene, the voice or the post."
+        "text": "Do the work: make the scripts and drafts, then decide, build or run the job."
       },
       {
         "id": "look",
         "title": "Look",
-        "text": "Render it, listen to it, compare it with the plan."
+        "text": "Check the results against what was asked."
       },
       {
         "id": "fix",
         "title": "Fix",
-        "text": "Redo what's wrong and look again, before I ever see it."
+        "text": "Fix what's wrong and check again, until it's right."
       }
     ]
   },
@@ -432,7 +440,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -555,7 +564,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -684,7 +694,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -800,7 +811,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -910,7 +922,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -999,7 +1012,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1060,7 +1074,11 @@
       },
       "media": {
         "cover": "https://live.staticflickr.com/65535/53012612530_3747ce77e1.jpg",
-        "video": null
+        "video": null,
+        "images": [
+          "https://live.staticflickr.com/65535/53012399104_3f8662c960_o.png",
+          "https://live.staticflickr.com/65535/53352915259_21828b6a56_o.jpg"
+        ]
       }
     },
     {
@@ -1159,7 +1177,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1249,7 +1268,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1330,7 +1350,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1487,7 +1508,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1640,7 +1662,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1823,7 +1846,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -1922,7 +1946,8 @@
       },
       "media": {
         "cover": "https://live.staticflickr.com/65535/53020376333_2b5719fc2e.jpg",
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -2035,7 +2060,13 @@
       },
       "media": {
         "cover": "https://live.staticflickr.com/65535/53020285535_915ef0dc8d.jpg",
-        "video": null
+        "video": null,
+        "images": [
+          "https://www.searchlogistics.com/wp-content/uploads/2023/05/tribel-social-app.png",
+          "https://a.fsdn.com/con/app/proj/tribel.s/screenshots/Screen%20Shot%202022-10-27%20at%2012.18.45%20PM.png/1000/auto/1",
+          "https://assets-global.website-files.com/6503827bcc02f7772d249bf0/650ac6c1b4c46618d7137faa_2.png",
+          "https://live.staticflickr.com/65535/53307126345_e4cd895199_c.jpg"
+        ]
       }
     },
     {
@@ -2123,7 +2154,8 @@
       },
       "media": {
         "cover": null,
-        "video": null
+        "video": null,
+        "images": []
       }
     },
     {
@@ -2171,7 +2203,15 @@
         "download": "https://github.com/FzArnob/Covidease/blob/main/release/CovidEaseV1_2107.apk"
       },
       "media": {
-        "cover": "https://live.staticflickr.com/65535/53012710548_c1b97d9f48.jpg"
+        "cover": "https://live.staticflickr.com/65535/53012710548_c1b97d9f48.jpg",
+        "video": "https://player.vimeo.com/video/879670605",
+        "images": [
+          "https://live.staticflickr.com/65535/53012615880_faf739ba72_h.jpg",
+          "https://live.staticflickr.com/65535/53012615835_d860723031_h.jpg",
+          "https://live.staticflickr.com/65535/53011648862_2b908e4f52_h.jpg",
+          "https://live.staticflickr.com/65535/53323030189_51ada478c3_h.jpg",
+          "https://live.staticflickr.com/65535/53323030179_0cc2065caf_h.jpg"
+        ]
       }
     },
     {
@@ -2220,7 +2260,30 @@
         "source": "https://github.com/FzArnob/Training-Management-System"
       },
       "media": {
-        "cover": "https://live.staticflickr.com/65535/53324609719_205bc13f8b_w.jpg"
+        "cover": "https://live.staticflickr.com/65535/53324609719_205bc13f8b_w.jpg",
+        "video": null,
+        "images": [
+          "https://live.staticflickr.com/65535/53348141401_0398b1eea0_o.png",
+          "https://live.staticflickr.com/65535/53348590390_76746b2982_o.png",
+          "https://live.staticflickr.com/65535/53348462934_ed083875df_o.png",
+          "https://live.staticflickr.com/65535/53348462944_c6d87f262d_o.png",
+          "https://live.staticflickr.com/65535/53347265247_6ab0f068f9_o.png",
+          "https://live.staticflickr.com/65535/53348141406_f5ee3ef84b_o.png",
+          "https://live.staticflickr.com/65535/53347265262_c7a7f25a53_o.png",
+          "https://live.staticflickr.com/65535/53347265287_698e6ee68a_o.png",
+          "https://live.staticflickr.com/65535/53348371643_e87f02de81_o.png",
+          "https://live.staticflickr.com/65535/53348371653_c568c87be4_o.png",
+          "https://live.staticflickr.com/65535/53348141456_b75bc62227_o.png",
+          "https://live.staticflickr.com/65535/53348590485_0184a1d27f_o.png",
+          "https://live.staticflickr.com/65535/53348463024_b87afd60da_o.png",
+          "https://live.staticflickr.com/65535/53348590475_f25e66456d_o.png",
+          "https://live.staticflickr.com/65535/53347265347_70d55dc7ab_o.png",
+          "https://live.staticflickr.com/65535/53347265342_dab057333a_o.png",
+          "https://live.staticflickr.com/65535/53348371718_9024fa914c_o.png",
+          "https://live.staticflickr.com/65535/53348590510_6aa9db24d9_o.png",
+          "https://live.staticflickr.com/65535/53348141506_c26ba73f56_o.png",
+          "https://live.staticflickr.com/65535/53347265372_63a94c2cdb_o.png"
+        ]
       }
     },
     {
@@ -2264,7 +2327,16 @@
         "source": "https://github.com/FzArnob/Examiner"
       },
       "media": {
-        "cover": "https://live.staticflickr.com/65535/53012612545_7553f6762f.jpg"
+        "cover": "https://live.staticflickr.com/65535/53012612545_7553f6762f.jpg",
+        "video": null,
+        "images": [
+          "https://live.staticflickr.com/65535/53348016786_b3316a30b8_o.jpg",
+          "https://live.staticflickr.com/65535/53348339129_f571100eeb_o.jpg",
+          "https://live.staticflickr.com/65535/53348246893_9fc4ec5c0c_o.jpg",
+          "https://live.staticflickr.com/65535/53348339099_8bf914415a_o.jpg",
+          "https://live.staticflickr.com/65535/53347140942_f121331f20_o.jpg",
+          "https://live.staticflickr.com/65535/53347140952_a469c8a4a2_o.jpg"
+        ]
       }
     },
     {
@@ -2301,7 +2373,14 @@
         "source": "https://github.com/FzArnob/SpaceNinja"
       },
       "media": {
-        "cover": "https://live.staticflickr.com/65535/53012233046_5d91731867.jpg"
+        "cover": "https://live.staticflickr.com/65535/53012233046_5d91731867.jpg",
+        "video": null,
+        "images": [
+          "https://live.staticflickr.com/65535/53361526621_67f11b5823_o.png",
+          "https://live.staticflickr.com/65535/53361848914_200a5c11d4_o.png",
+          "https://live.staticflickr.com/65535/53360644942_f6dd5b8984_o.png",
+          "https://live.staticflickr.com/65535/53361526626_dcc6ac814b_o.png"
+        ]
       }
     },
     {
@@ -2344,7 +2423,15 @@
         "download": "https://github.com/FzArnob/QRQueen/blob/main/release/com.fzs.lab.qr.queen.apk"
       },
       "media": {
-        "cover": "https://live.staticflickr.com/65535/53012396049_ce14507917.jpg"
+        "cover": "https://live.staticflickr.com/65535/53012396049_ce14507917.jpg",
+        "video": null,
+        "images": [
+          "https://live.staticflickr.com/65535/53345791837_5a002ec296_o.png",
+          "https://live.staticflickr.com/65535/53346988424_1dc668ae5a_o.png",
+          "https://live.staticflickr.com/65535/53346988404_b397bc88df_o.png",
+          "https://live.staticflickr.com/65535/53346988449_eff7b675b4_o.png",
+          "https://live.staticflickr.com/65535/53012615945_43b55b922c_o.png"
+        ]
       }
     },
     {
@@ -2388,7 +2475,11 @@
       "links": {
         "source": "https://github.com/FzArnob/evento"
       },
-      "media": {}
+      "media": {
+        "cover": null,
+        "video": null,
+        "images": []
+      }
     },
     {
       "slug": "cors-proxy",
@@ -2422,7 +2513,11 @@
         "live": "https://cors-server-wheat.vercel.app",
         "source": "https://github.com/FzArnob/Cors-Proxy-Server---Node-Js"
       },
-      "media": {}
+      "media": {
+        "cover": null,
+        "video": null,
+        "images": []
+      }
     },
     {
       "slug": "n-queen-ga",
@@ -2453,7 +2548,11 @@
       "links": {
         "source": "https://github.com/FzArnob/n-queen-solver-GA"
       },
-      "media": {}
+      "media": {
+        "cover": null,
+        "video": null,
+        "images": []
+      }
     }
   ],
   "career": [

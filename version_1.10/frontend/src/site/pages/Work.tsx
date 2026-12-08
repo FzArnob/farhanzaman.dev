@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { openAgent } from '../agent/store';
 import { usePortfolio } from '../data/portfolio';
@@ -188,6 +189,116 @@ export function WorkPage() {
 
 /* ------------------------------------------------------------ case study */
 
+/** A video link as something a page can play: an embed for Vimeo and YouTube, a file otherwise. */
+function playable(url: string): { embed: string } | { file: string } {
+  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo) return { embed: `https://player.vimeo.com/video/${vimeo[1]}?dnt=1` };
+  const youtube = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
+  if (youtube) return { embed: `https://www.youtube-nocookie.com/embed/${youtube[1]}` };
+  return { file: url };
+}
+
+/**
+ * The project's video and screenshots (media.video, media.images). Click a
+ * picture to see it large; the arrows (or the left and right keys) move
+ * through them, Esc closes.
+ */
+function CaseGallery({ project }: { project: Project }) {
+  const images = project.media.images ?? [];
+  const video = project.media.video ? playable(project.media.video) : null;
+  const [open, setOpen] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(null);
+      if (event.key === 'ArrowRight') setOpen((index) => (index === null ? index : (index + 1) % images.length));
+      if (event.key === 'ArrowLeft') setOpen((index) => (index === null ? index : (index - 1 + images.length) % images.length));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, images.length]);
+
+  if (!images.length && !video) return null;
+  const step = (by: number) => (event: MouseEvent) => {
+    event.stopPropagation();
+    setOpen((index) => (index === null ? index : (index + by + images.length) % images.length));
+  };
+
+  return (
+    <section id="gallery" className="case-block" data-track="GALLERY">
+      <h2 className="case-h" data-reveal>
+        Gallery
+      </h2>
+      {video && (
+        <div className="case-video" data-reveal>
+          {'embed' in video ? (
+            <iframe
+              src={video.embed}
+              title={`${project.name}: video`}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              loading="lazy"
+            />
+          ) : (
+            <video src={video.file} controls preload="metadata" playsInline />
+          )}
+        </div>
+      )}
+      {images.length > 0 && (
+        <div className="case-shots" data-reveal="stagger">
+          {images.map((src, index) => (
+            <button
+              key={src}
+              type="button"
+              className="case-shot"
+              onClick={() => {
+                setOpen(index);
+                track('PROJECT', 'CLICK', `GALLERY:${project.slug}:${index + 1}`);
+              }}
+              aria-label={`Open picture ${index + 1} of ${images.length}`}
+            >
+              <img src={src} alt={`${project.name}, picture ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+            </button>
+          ))}
+        </div>
+      )}
+      {/* On <body>: on phones the section is a pane of glass, which would hold a fixed overlay inside it. */}
+      {open !== null &&
+        createPortal(
+          <div className="lightbox" role="dialog" aria-label={`${project.name}, picture ${open + 1}`} onClick={() => setOpen(null)}>
+            <img
+              src={images[open]}
+              alt={`${project.name}, picture ${open + 1}`}
+              referrerPolicy="no-referrer"
+              onClick={(event) => event.stopPropagation()}
+            />
+            <p>
+              {project.name}{' '}
+              <small>
+                {open + 1} / {images.length}
+              </small>
+            </p>
+            {images.length > 1 && (
+              <>
+                <button type="button" className="lightbox-step is-prev" onClick={step(-1)} aria-label="Previous picture">
+                  <Icon name="arrow" size={20} />
+                </button>
+                <button type="button" className="lightbox-step is-next" onClick={step(1)} aria-label="Next picture">
+                  <Icon name="arrow" size={20} />
+                </button>
+              </>
+            )}
+            <button type="button" className="lightbox-x" aria-label="Close">
+              <Icon name="close" size={22} />
+            </button>
+          </div>,
+          document.body,
+        )}
+    </section>
+  );
+}
+
 export function CaseStudyPage() {
   const { slug } = useParams();
   const data = usePortfolio();
@@ -240,6 +351,7 @@ function CaseStudy({ project }: { project: Project }) {
   const sections = [
     project.story && ['story', 'Story'],
     ['what', 'What it is'],
+    (project.media.images?.length || project.media.video) && ['gallery', 'Gallery'],
     project.features?.length && ['does', 'What it does'],
     project.contributions?.length && ['built', 'What I built'],
     (project.architecture?.length || project.ai || project.loop) && ['how', 'How it works'],
@@ -328,10 +440,6 @@ function CaseStudy({ project }: { project: Project }) {
               {project.visibility === 'client' ? 'Client work under confidentiality: no source code is shared.' : 'A private project: the source is not public.'}
             </p>
           )}
-          <button type="button" className="more-cue" onClick={() => goTo(sections[0][0])} aria-label="Scroll to the details">
-            <span>Details below</span>
-            <i />
-          </button>
         </div>
       </section>
 
@@ -372,6 +480,8 @@ function CaseStudy({ project }: { project: Project }) {
           <h2 className="case-h" data-reveal>What it is</h2>
           <p className="case-lede" data-reveal>{project.summary}</p>
         </section>
+
+        <CaseGallery project={project} />
 
         {project.features && project.features.length > 0 && (
           <section id="does" className="case-block" data-track="FEATURES">

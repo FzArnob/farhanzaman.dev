@@ -547,11 +547,14 @@ export function HomePage() {
               </>
             )}
           </p>
-          <h1 className="hero-title">{pos.headline}</h1>
-          <p className="hero-roles">
-            <Roles roles={pos.roles} start={arrived} />
-          </p>
-          <p className="hero-intro">{pos.short_intro ?? pos.intro}</p>
+          {/* On phones these sit on a pane of glass over the particles (mobile.css). */}
+          <div className="hero-copy">
+            <h1 className="hero-title">{pos.headline}</h1>
+            <p className="hero-roles">
+              <Roles roles={pos.roles} start={arrived} />
+            </p>
+            <p className="hero-intro">{pos.short_intro ?? pos.intro}</p>
+          </div>
           <div className="hero-actions">
             {/* These two stay put: no pointer drift, so they always sit level. */}
             <Link to="/work" className="btn btn-solid" onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
@@ -568,10 +571,21 @@ export function HomePage() {
           </div>
         </div>
         <div className="scroll-cue" aria-hidden="true">
+          {/* A mouse on desktop; on touch screens a finger that presses and swipes up. */}
           <span className="scroll-mouse">
             <i />
           </span>
-          <span className="scroll-label">{theme === 'retro' ? '▼ PRESS DOWN' : theme === 'classic' ? 'Continue reading' : 'Scroll to explore'}</span>
+          <span className="scroll-swipe">
+            <i className="swipe-trail" />
+            <i className="swipe-touch" />
+            <svg className="swipe-hand" viewBox="0 0 24 28" aria-hidden="true">
+              <path d="M9 13V4.5a2 2 0 0 1 4 0V12m0-1.5a2 2 0 0 1 4 0V13m0-1a2 2 0 0 1 4 0v5.5a8.5 8.5 0 0 1-8.5 8.5h-1.2a7 7 0 0 1-5.4-2.6L2.6 18.6a2 2 0 0 1 3-2.6L9 19.5" />
+            </svg>
+          </span>
+          <span className="scroll-label">
+            <span className="for-mouse">Scroll</span>
+            <span className="for-touch">Swipe up</span>
+          </span>
         </div>
       </section>
 

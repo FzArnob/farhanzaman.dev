@@ -39,7 +39,7 @@ main,
    * text sits on panes of tinted glass: a logo forming behind them shows as a
    * soft glow instead of crossing the letters.
    */
-  :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video),
+  :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video, .hero-copy),
   .case-block:not(#story) {
     background: var(--glass);
     -webkit-backdrop-filter: var(--glass-blur);
@@ -52,6 +52,10 @@ main,
   }
   :is(.about-text, .research) {
     padding: 20px 18px;
+  }
+  .hero-copy {
+    margin-top: 16px;
+    padding: 20px 18px 22px;
   }
   .principles ol {
     padding: 4px 18px;

@@ -54,7 +54,11 @@ export interface Project {
   method?: string;
   results?: { value: string; label: string }[];
   links: Link;
-  media: { cover?: string | null; video?: string | null };
+  /**
+   * cover: the logo image; video: a Vimeo/YouTube link or a video file;
+   * images: screenshots shown in the case study's gallery, in order.
+   */
+  media: { cover?: string | null; video?: string | null; images?: string[] };
 }
 
 export interface CareerEntry {
@@ -114,7 +118,15 @@ export interface Portfolio {
   focus: { id: string; title: string; line: string; points: string[] }[];
   build_layers: { id: string; title: string; line: string; tools: string[] }[];
   approach: { title: string; line: string; steps: Step[] };
-  loop: { title: string; line: string; steps: Step[] };
+  loop: {
+    title: string;
+    line: string;
+    steps: Step[];
+    /** What a living tool is, in full (SyncBot's answer to "what is a living tool?"). */
+    what?: string;
+    /** Projects that are living tools, whatever group they are listed under. */
+    tools?: string[];
+  };
   /** The agents' names on the threads behind Selected work, in thread order. Symbolic. */
   work_agents?: string[];
   projects: Project[];
