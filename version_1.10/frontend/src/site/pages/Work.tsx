@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { openAgent } from '../agent/store';
 import { usePortfolio } from '../data/portfolio';
@@ -9,6 +8,7 @@ import { stage, useProjectScene, worldAt } from '../stage/director';
 import { track } from '../track';
 import { BotMark, Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+import { PhotoViewer } from '../ui/PhotoViewer';
 
 /** Client work first, then my own tools and models, then products, then the early years. */
 const ORDER: GroupId[] = ['client-work', 'living-tools', 'models-agents', 'products', 'archive'];
@@ -200,30 +200,14 @@ function playable(url: string): { embed: string } | { file: string } {
 
 /**
  * The project's video and screenshots (media.video, media.images). Click a
- * picture to see it large; the arrows (or the left and right keys) move
- * through them, Esc closes.
+ * picture to open it in the photo viewer (zoom, pan, swipe, thumbnails).
  */
 function CaseGallery({ project }: { project: Project }) {
   const images = project.media.images ?? [];
   const video = project.media.video ? playable(project.media.video) : null;
   const [open, setOpen] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (open === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null);
-      if (event.key === 'ArrowRight') setOpen((index) => (index === null ? index : (index + 1) % images.length));
-      if (event.key === 'ArrowLeft') setOpen((index) => (index === null ? index : (index - 1 + images.length) % images.length));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, images.length]);
-
   if (!images.length && !video) return null;
-  const step = (by: number) => (event: MouseEvent) => {
-    event.stopPropagation();
-    setOpen((index) => (index === null ? index : (index + by + images.length) % images.length));
-  };
 
   return (
     <section id="gallery" className="case-block" data-track="GALLERY">
@@ -246,7 +230,7 @@ function CaseGallery({ project }: { project: Project }) {
         </div>
       )}
       {images.length > 0 && (
-        <div className="case-shots" data-reveal="stagger">
+        <div className="case-shots" data-reveal="row">
           {images.map((src, index) => (
             <button
               key={src}
@@ -263,38 +247,15 @@ function CaseGallery({ project }: { project: Project }) {
           ))}
         </div>
       )}
-      {/* On <body>: on phones the section is a pane of glass, which would hold a fixed overlay inside it. */}
-      {open !== null &&
-        createPortal(
-          <div className="lightbox" role="dialog" aria-label={`${project.name}, picture ${open + 1}`} onClick={() => setOpen(null)}>
-            <img
-              src={images[open]}
-              alt={`${project.name}, picture ${open + 1}`}
-              referrerPolicy="no-referrer"
-              onClick={(event) => event.stopPropagation()}
-            />
-            <p>
-              {project.name}{' '}
-              <small>
-                {open + 1} / {images.length}
-              </small>
-            </p>
-            {images.length > 1 && (
-              <>
-                <button type="button" className="lightbox-step is-prev" onClick={step(-1)} aria-label="Previous picture">
-                  <Icon name="arrow" size={20} />
-                </button>
-                <button type="button" className="lightbox-step is-next" onClick={step(1)} aria-label="Next picture">
-                  <Icon name="arrow" size={20} />
-                </button>
-              </>
-            )}
-            <button type="button" className="lightbox-x" aria-label="Close">
-              <Icon name="close" size={22} />
-            </button>
-          </div>,
-          document.body,
-        )}
+      {open !== null && (
+        <PhotoViewer
+          photos={images.map((src, index) => ({ src, title: project.name, caption: `picture ${index + 1}` }))}
+          index={open}
+          onIndex={setOpen}
+          onClose={() => setOpen(null)}
+          noReferrer
+        />
+      )}
     </section>
   );
 }
@@ -565,7 +526,7 @@ function CaseStudy({ project }: { project: Project }) {
         {project.results && project.results.length > 0 && (
           <section id="results" className="case-block" data-track="RESULTS">
             <h2 className="case-h" data-reveal>Results</h2>
-            <div className="results" data-reveal="stagger">
+            <div className="results" data-reveal="row">
               {project.results.map((result) => (
                 <div key={result.label} className="result">
                   <b>{result.value}</b>

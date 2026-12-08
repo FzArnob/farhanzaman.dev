@@ -1,6 +1,6 @@
 /**
- * Assembles the prompt for each turn. Shared by the on-device model and the
- * cloud Worker (syncbot-worker/), so it must stay free of browser APIs.
+ * The chat turn type and prompt helpers, shared with the cloud Worker
+ * (syncbot-worker/), so it must stay free of browser APIs.
  */
 
 import { formatContext, retrieve, type Dossier } from './knowledge';

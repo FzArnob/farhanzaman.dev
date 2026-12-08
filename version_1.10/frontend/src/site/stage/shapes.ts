@@ -9,16 +9,12 @@ export type ShapeName =
   | 'dust'
   | 'logo'
   | 'chip'
-  | 'engineer'
   | 'agents'
   | 'ring'
-  | 'climb'
-  | 'code'
   | 'grid'
   | 'wave'
   | 'chat'
   | 'plane'
-  | 'bars'
   | 'gamepad'
   | 'scatter'
   | 'halo'
@@ -290,90 +286,6 @@ function chip(count: number): Cloud {
   }, 0.35);
 }
 
-/**
- * Climbing the stairs: a walking figure on a four-step staircase, drawn as
- * filled limbs like a pictogram. Laid out from a 540px sketch (y down), so the
- * numbers below read like the drawing; the top step is the goal, in crimson.
- */
-function climb(count: number): Cloud {
-  const r = rng(83);
-  const b = new Builder(count);
-  const S = 1 / 72;
-  const at = (x: number, y: number, z = 0): V3 => [(x - 268) * S, (268 - y) * S, z];
-  // A filled capsule from a to c: every point lands inside the limb, not on its edge.
-  const limb = (n: number, a: [number, number], c: [number, number], radius: number, color: RGB) => {
-    const pa = at(a[0], a[1]);
-    const pc = at(c[0], c[1]);
-    const rad = radius * S;
-    for (let i = 0; i < n; i += 1) {
-      const t = r();
-      const ang = r() * Math.PI * 2;
-      const rr = rad * Math.sqrt(r());
-      b.add(
-        pa[0] + (pc[0] - pa[0]) * t + Math.cos(ang) * rr,
-        pa[1] + (pc[1] - pa[1]) * t + Math.sin(ang) * rr,
-        gauss(r) * 0.07,
-        color
-      );
-    }
-  };
-  const body = mix(TEAL, WHITE, 0.55);
-  const lit = mix(TEAL, WHITE, 0.8);
-
-  // The staircase: a base, then four risers and treads, with depth so it holds up as it turns.
-  const stairs: [number, number][] = [
-    [120, 440], [178, 440], [178, 396], [236, 396], [236, 352], [294, 352], [294, 308], [352, 308], [352, 266],
-  ];
-  for (const z of [-0.32, 0, 0.32]) {
-    polyline(b, r, b.share(0.1), stairs.map(([x, y]) => at(x, y, z)), mix(TEAL, DEEP, Math.abs(z) * 1.6), 0.058);
-  }
-  // The landing at the top: where he's headed.
-  for (const z of [-0.32, 0, 0.32]) stroke(b, r, b.share(0.03), at(352, 266, z), at(416, 266, z), CRIMSON, 0.058);
-  // Tread edges across the depth, so each step reads as a step.
-  stairs.slice(1).forEach(([x, y], i) => {
-    if (i % 2 === 1) stroke(b, r, b.share(0.006), at(x, y, -0.32), at(x, y, 0.32), mix(TEAL, WHITE, 0.3), 0.03);
-  });
-
-  // The figure, leaning into the climb.
-  const head: [number, number] = [222, 112];
-  const headR = 27 * S;
-  for (let i = 0, n = b.share(0.08); i < n; i += 1) {
-    const ang = r() * Math.PI * 2;
-    const rr = headR * Math.sqrt(r());
-    const c = at(head[0], head[1]);
-    b.add(c[0] + Math.cos(ang) * rr, c[1] + Math.sin(ang) * rr, gauss(r) * 0.08, lit);
-  }
-  limb(b.share(0.13), [214, 160], [222, 245], 22, body); // torso
-  limb(b.share(0.05), [204, 172], [176, 212], 11, body); // back arm, upper
-  limb(b.share(0.04), [176, 212], [156, 244], 10, body); // back arm, lower
-  limb(b.share(0.06), [228, 180], [296, 212], 11, body); // front arm, reaching ahead
-  limb(b.share(0.06), [226, 244], [262, 270], 13, body); // front thigh, raised
-  limb(b.share(0.05), [262, 270], [262, 340], 12, body); // front shin, foot on the next step
-  limb(b.share(0.09), [214, 248], [194, 384], 13, body); // back leg, pushing off the step below
-
-  // A little dust around it, like every other shape.
-  return b.done((bb) => {
-    const [x, y, z] = onSphere(r, 2.7 + r() * 0.9);
-    bb.add(x, y * 0.9, z * 0.4, mix(MIST, DEEP, r()));
-  }, 0.35);
-}
-
-/** </> in three dimensions. */
-function code(count: number): Cloud {
-  const r = rng(91);
-  const b = new Builder(count);
-  const depth = (n: number, pts: V3[], color: RGB) => {
-    for (const z of [-0.16, 0, 0.16]) polyline(b, r, Math.round(n / 3), pts.map((p) => [p[0], p[1], z] as V3), color, 0.035);
-  };
-  depth(b.share(0.3), [[-1.0, 1.15, 0], [-2.2, 0, 0], [-1.0, -1.15, 0]], TEAL);
-  depth(b.share(0.3), [[1.0, 1.15, 0], [2.2, 0, 0], [1.0, -1.15, 0]], TEAL);
-  depth(b.share(0.22), [[0.5, 1.5, 0], [-0.5, -1.5, 0]], CRIMSON);
-  return b.done((bb) => {
-    const [x, y, z] = onSphere(r, 2.7 + r() * 0.7);
-    bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  }, 0.35);
-}
-
 /** A speech bubble with three dots: SyncBot is typing. */
 function chat(count: number): Cloud {
   const r = rng(121);
@@ -429,32 +341,6 @@ function plane(count: number): Cloud {
   }, 0.35);
 }
 
-/** Results: bars that rise, and the trend over them. */
-function bars(count: number): Cloud {
-  const r = rng(141);
-  const b = new Builder(count);
-  const heights = [0.9, 1.5, 1.25, 2.1, 2.9];
-  const w = 0.5, d = 0.5, gap = 0.82;
-  heights.forEach((h, i) => {
-    const x = (i - 2) * gap;
-    const n = b.share(0.13);
-    const color = i === heights.length - 1 ? CRIMSON : mix(TEAL, WHITE, i * 0.08);
-    for (let k = 0; k < n; k += 1) {
-      const face = Math.floor(r() * 3);
-      const y = -1.5 + r() * h;
-      if (face === 0) b.add(x + (r() - 0.5) * w, y, d / 2, color);
-      else if (face === 1) b.add(x + (r() < 0.5 ? -w / 2 : w / 2), y, (r() - 0.5) * d, mix(color, DEEP, 0.4));
-      else b.add(x + (r() - 0.5) * w, -1.5 + h, (r() - 0.5) * d, mix(color, WHITE, 0.4));
-    }
-  });
-  polyline(b, r, b.share(0.1), heights.map((h, i) => [(i - 2) * gap, -1.5 + h + 0.35, 0] as V3), WHITE, 0.015);
-  stroke(b, r, b.share(0.06), [-2.2, -1.5, 0], [2.2, -1.5, 0], MIST, 0.01);
-  return b.done((bb) => {
-    const [x, y, z] = onSphere(r, 2.8 + r() * 0.8);
-    bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  }, 0.35);
-}
-
 /** A game controller: body, d-pad, four buttons, two sticks. */
 function gamepad(count: number): Cloud {
   const r = rng(151);
@@ -487,106 +373,6 @@ function gamepad(count: number): Cloud {
   return b.done((bb) => {
     const [x, y, z] = onSphere(r, 2.8 + r() * 0.8);
     bb.add(x, y, z * 0.5, mix(MIST, DEEP, r()));
-  }, 0.35);
-}
-
-/**
- * An engineer at a laptop, with an AI icon beside them (half a brain joined to
- * a chip, with circuit traces): the "what I do" pictogram, drawn as line strokes
- * like a line icon. Laid out from a 612px sketch (y down)
- * so the numbers read like the drawing; a little depth so it holds as it turns.
- */
-function engineer(count: number): Cloud {
-  const r = rng(43);
-  const b = new Builder(count);
-  const S = 1 / 70;
-  const at = (x: number, y: number, z = 0): V3 => [(x - 300) * S, (300 - y) * S, z];
-  const line = mix(TEAL, WHITE, 0.55);
-  const W = 0.035;
-  const layers = [-0.1, 0.1];
-  const trace = (share: number, pts: [number, number][], color: RGB, width = W) => {
-    for (const z of layers) polyline(b, r, Math.round(b.share(share) / layers.length), pts.map(([x, y]) => at(x, y, z)), color, width);
-  };
-  /** A circle's outline as points. */
-  const loop = (cx: number, cy: number, rad: number, steps = 48): [number, number][] => {
-    const out: [number, number][] = [];
-    for (let i = 0; i <= steps; i += 1) {
-      const a = (i / steps) * Math.PI * 2;
-      out.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
-    }
-    return out;
-  };
-
-  // Head and shoulders, with the V of the collar.
-  trace(0.12, loop(262, 190, 36), line);
-  // The right shoulder stops where the AI chip begins, as the gear covered it in the icon.
-  trace(0.16, [[184, 372], [179, 302], [196, 262], [236, 246], [262, 290], [288, 246], [322, 259]], line);
-  // The laptop: a slanted screen, its top edge, and the desk line.
-  trace(0.07, [[306, 318], [210, 318], [222, 388]], line);
-  trace(0.08, [[160, 390], [300, 390]], line);
-  blob(b, r, b.share(0.025), at(262, 355), 0.07, mix(TEAL, WHITE, 0.8));
-  // The AI icon: half a brain joined to a chip, with circuit traces. Laid out from
-  // its own 960px drawing (y down) and set where it sits beside the laptop.
-  const ai = (x: number, y: number): [number, number] => [412 + (x - 515) * 0.3, 362 + (y - 488) * 0.3];
-  const fine = 0.024; // finer than the figure, so small rings read as rings
-  const path = (pts: [number, number][]) => pts.map(([x, y]) => ai(x, y));
-  /** An arc of the drawing's circle (cx, cy, r) from a0 to a1 degrees, y down. */
-  const arc = (cx: number, cy: number, rad: number, a0: number, a1: number, steps = 14): [number, number][] =>
-    Array.from({ length: steps + 1 }, (_, i) => {
-      const t = ((a0 + ((a1 - a0) * i) / steps) * Math.PI) / 180;
-      return [cx + Math.cos(t) * rad, cy + Math.sin(t) * rad] as [number, number];
-    });
-  const brainLine = line;
-  const accent = mix(CRIMSON, WHITE, 0.15);
-  const wire = mix(TEAL, WHITE, 0.35);
-
-  // The brain: its straight right edge, then the lobes round the outside, top to
-  // bottom, with a notch between each pair so every lobe reads on its own.
-  trace(0.035, path([[462, 745], [462, 250]]), brainLine, fine);
-  trace(0.12, path([
-    ...arc(400, 250, 62, 0, -180, 10), // top lobe
-    [326, 272],
-    ...arc(300, 345, 70, -80, -200, 12), // upper left lobe
-    [238, 410],
-    ...arc(255, 495, 78, -110, -235, 12), // middle left lobe
-    [222, 585],
-    ...arc(285, 640, 68, -160, -275, 10), // lower left lobe
-    [300, 705],
-    ...arc(372, 712, 78, 170, 75, 12), // bottom lobe
-    [440, 785],
-    [462, 745],
-  ]), brainLine, fine);
-  // The folds inside.
-  trace(0.01, path(arc(380, 278, 32, -40, 70, 8)), brainLine, fine);
-  trace(0.01, path(arc(335, 370, 40, -110, -220, 8)), brainLine, fine);
-  trace(0.012, path([[330, 410], [355, 440], [400, 445], [455, 440]]), brainLine, fine);
-  trace(0.01, path(arc(278, 492, 32, -100, -250, 8)), brainLine, fine);
-  trace(0.008, path([[330, 540], [400, 535]]), brainLine, fine);
-  trace(0.008, path([[380, 578], [440, 615]]), brainLine, fine);
-  trace(0.01, path(arc(370, 690, 40, 30, 150, 8)), brainLine, fine);
-
-  // The chip: an outer bracket open to the brain, and one inside it.
-  trace(0.045, path([[505, 322], [655, 322], [655, 655], [505, 655]]), accent, fine);
-  trace(0.03, path([[525, 370], [600, 370], [600, 605], [525, 605]]), accent, fine);
-
-  // Seven traces, each to a round terminal.
-  const traces: [number, number][][] = [
-    [[550, 275], [550, 238]],
-    [[625, 278], [625, 248], [678, 205]],
-    [[695, 378], [728, 378], [748, 342], [788, 342]],
-    [[695, 490], [762, 490]],
-    [[695, 598], [728, 598], [748, 635], [788, 635]],
-    [[550, 700], [550, 742]],
-    [[625, 700], [625, 730], [678, 772]],
-  ];
-  const ends: [number, number][] = [[550, 210], [697, 185], [815, 342], [790, 490], [815, 635], [550, 770], [697, 790]];
-  traces.forEach((pts) => trace(0.0085, path(pts), wire, fine));
-  ends.forEach(([x, y]) => trace(0.0075, loop(...ai(x, y), 25 * 0.3, 18), mix(TEAL, WHITE, 0.7), fine));
-
-  // A little dust around it, like every other shape.
-  return b.done((bb) => {
-    const [x, y, z] = onSphere(r, 2.7 + r() * 0.9);
-    bb.add(x, y * 0.9, z * 0.4, mix(MIST, DEEP, r()));
   }, 0.35);
 }
 
@@ -1010,16 +796,12 @@ const BUILDERS: Record<ShapeName, (count: number) => Cloud> = {
   dust,
   logo,
   chip,
-  engineer,
   agents,
   ring,
-  climb,
-  code,
   grid,
   wave,
   chat,
   plane,
-  bars,
   gamepad,
   scatter,
   halo,
