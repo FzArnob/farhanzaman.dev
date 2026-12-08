@@ -49,15 +49,15 @@
   height: 7px;
   border-radius: 50%;
   background: var(--signal);
-  box-shadow: 0 0 0 0 rgba(0, 211, 180, 0.6);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 60%, transparent);
   animation: beat 2.4s infinite;
 }
 @keyframes beat {
   70% {
-    box-shadow: 0 0 0 10px rgba(0, 211, 180, 0);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--signal) 0%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 211, 180, 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 0%, transparent);
   }
 }
 
@@ -183,10 +183,10 @@
   width: 26px;
   height: 40px;
   border-radius: 14px;
-  border: 1.5px solid rgba(0, 211, 180, 0.75);
+  border: 1.5px solid color-mix(in srgb, var(--signal) 75%, transparent);
   box-shadow:
-    0 0 18px rgba(0, 211, 180, 0.28),
-    inset 0 0 10px rgba(0, 211, 180, 0.1);
+    0 0 18px color-mix(in srgb, var(--signal) 28%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--signal) 10%, transparent);
   animation: cue-bob 2.4s var(--ease) infinite;
 }
 .scroll-mouse i {
@@ -259,7 +259,8 @@
   font-weight: 600;
 }
 .thesis-text .w {
-  color: #1d2533;
+  /* Readable before the scroll lights it up. */
+  color: #4a5568;
   transition: color 0.45s var(--ease);
 }
 .thesis-text .w.lit {
@@ -372,7 +373,7 @@
     transform 0.5s var(--ease);
 }
 .steps li:hover {
-  border-color: rgba(0, 211, 180, 0.45);
+  border-color: color-mix(in srgb, var(--signal) 45%, transparent);
   transform: translateY(-3px);
 }
 .steps b {
@@ -390,6 +391,11 @@
 .row-n {
   font: 500 12.5px/1.9 var(--mono);
   color: var(--faint);
+}
+/* Rows: numbers in the accent, the kind of work in the signal colour. */
+.row-n {
+  color: var(--accent);
+  transition: color 0.3s;
 }
 .steps-n,
 .focus-n {
@@ -425,13 +431,32 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(0, 211, 180, 0.1), rgba(0, 211, 180, 0.02) 60%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 16%, transparent), color-mix(in srgb, var(--signal) 4%, transparent) 60%, transparent);
   transform: scaleY(0);
   transform-origin: bottom;
   transition: transform 0.55s var(--ease);
 }
 .row:hover::before {
   transform: scaleY(1);
+}
+/* An accent bar rises up the left edge of the row under the pointer. */
+.row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.45s var(--ease);
+}
+.row:hover::after {
+  transform: scaleY(1);
+}
+.row:hover .row-n {
+  color: var(--signal);
 }
 .row-main {
   display: flex;
@@ -466,8 +491,11 @@
   flex-direction: column;
   gap: 2px;
   font: 12.5px/1.5 var(--mono);
-  color: var(--faint);
+  color: var(--soft);
   text-align: right;
+}
+.row-meta > :first-child {
+  color: var(--signal);
 }
 .row-go {
   color: var(--faint);
@@ -479,8 +507,11 @@
   color: var(--signal);
   transform: translate(3px, -3px);
 }
+.row-name {
+  transition: color 0.3s;
+}
 .row:hover .row-name {
-  color: var(--text);
+  color: var(--signal);
 }
 
 .more {
@@ -928,4 +959,55 @@
   .form {
     grid-template-columns: 1fr;
   }
+}
+
+/* ------------------------------------------------ colour on interaction */
+
+/*
+ * Whatever answers the pointer lights up in the look's own colours: the
+ * signal colour (cyan in dark) for what is under the pointer or chosen, the
+ * accent (red in dark, gold in retro) for the marks that set it off.
+ */
+.nav-links a:hover {
+  color: var(--signal);
+}
+.filters button:hover,
+.tool-areas button:hover,
+.case-index button:hover {
+  color: var(--signal);
+  border-color: color-mix(in srgb, var(--signal) 55%, transparent);
+}
+.filters button.is-on small {
+  color: color-mix(in srgb, var(--night) 75%, transparent);
+}
+
+/* Cards: the border and the heading take the signal colour, the number the accent. */
+:is(.focus-item, .principles li, .steps li) {
+  transition:
+    border-color 0.3s,
+    transform 0.5s var(--ease);
+}
+:is(.focus-item, .principles li, .steps li) :is(h3, b) {
+  transition: color 0.3s;
+}
+:is(.focus-item, .principles li, .steps li):hover {
+  border-color: color-mix(in srgb, var(--signal) 55%, transparent);
+  transform: translateY(-3px);
+}
+:is(.focus-item, .principles li, .steps li):hover :is(h3, b) {
+  color: var(--signal);
+}
+.principles span {
+  color: var(--accent);
+}
+.principles li:hover span {
+  color: var(--signal);
+}
+
+/* Lists: the line under the pointer takes the signal colour. */
+:is(.timeline > li, .plain-list li) :is(h3, b) {
+  transition: color 0.3s;
+}
+:is(.timeline > li, .plain-list li):hover :is(h3, b) {
+  color: var(--signal);
 }

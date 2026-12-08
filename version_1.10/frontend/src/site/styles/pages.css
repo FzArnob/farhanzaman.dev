@@ -46,9 +46,9 @@
   border-color: var(--signal);
 }
 .filters button.is-on {
-  background: var(--text);
+  background: var(--signal);
   color: var(--night);
-  border-color: var(--text);
+  border-color: var(--signal);
 }
 .filters button.is-on small {
   color: #3a4352;
@@ -77,6 +77,10 @@
 .work-index .row-n {
   color: var(--signal);
   opacity: 0.8;
+}
+/* Room after the last project, so the footer starts well below the list. */
+.work-index {
+  padding-bottom: 32vh;
 }
 
 /* ---------------------------------------------------------- case study */
@@ -203,8 +207,8 @@
 .case-ai {
   padding: 28px;
   border-radius: 20px;
-  border: 1px solid rgba(0, 211, 180, 0.22);
-  background: linear-gradient(160deg, rgba(0, 211, 180, 0.08), color-mix(in srgb, rgb(13, 17, 24) var(--glass-tint), transparent) 55%);
+  border: 1px solid color-mix(in srgb, var(--signal) 22%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--signal) 8%, transparent), color-mix(in srgb, rgb(13, 17, 24) var(--glass-tint), transparent) 55%);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -399,32 +403,9 @@
 
 /* ---------------------------------------------------------------- about */
 
+/* The story keeps to the left; the particles draw his portrait in the open column to its right. */
 .about-story {
-  display: grid;
-  grid-template-columns: minmax(220px, 340px) 1fr;
-  gap: clamp(32px, 6vw, 90px);
-  align-items: start;
-}
-.portrait {
-  position: sticky;
-  top: 110px;
-  margin: 0;
-}
-.portrait img {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  border-radius: 22px;
-  filter: grayscale(0.25) contrast(1.05);
-  border: 1px solid var(--line);
-}
-.portrait figcaption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  font: 12px var(--mono);
-  color: var(--dim);
+  display: block;
 }
 .about-text {
   display: flex;
@@ -485,6 +466,42 @@
 }
 .timeline-full .chips {
   margin-top: 14px;
+}
+
+/*
+ * The stair climb runs behind "How I work" and the career on wide screens:
+ * each principle and the career list sit on the same light glass as the rest
+ * of the site (a 20% tint, barely blurred), so the climb shows through and the
+ * words stay clear. Phones get their reading panes from mobile.css.
+ */
+@media (min-width: 901px) {
+  .principles ol {
+    gap: 16px;
+  }
+  /* Two columns on the left, so the climb has the right side to itself. */
+  .about .principles ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 860px;
+  }
+  .principles li {
+    padding: 22px 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--glass-radius);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .about .timeline {
+    padding: 0 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--glass-radius);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .about .timeline > li:last-child {
+    border-bottom: 0;
+  }
 }
 
 .about-grid {
@@ -563,31 +580,110 @@
   color: var(--dim);
   margin-right: 6px;
 }
-.coder {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 9px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 12px;
-  background: rgba(13, 17, 24, 0.55);
-  font: 500 14px var(--mono);
-  color: var(--text);
+.coders-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.coder::before {
-  content: '>';
+/*
+ * Each agent: its logo in a badge ringed by a slowly turning band of the
+ * agent's colour and the look's accent, the logo bobbing gently. Pointed at,
+ * the pill lifts and glows in the agent's colour, the band spins up, a caret
+ * blinks after the name, and the cloud below lights up what it was used with.
+ */
+.coder {
+  --brand: var(--signal);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 18px 7px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  font: 500 14.5px var(--mono);
+  color: var(--text);
+  cursor: default;
+  outline: none;
+  transition:
+    transform 0.5s var(--ease),
+    border-color 0.3s,
+    box-shadow 0.4s;
+  animation: coder-in 0.8s var(--ease) backwards;
+  animation-delay: calc(var(--i) * 0.12s + 0.2s);
+}
+.coder:is(:hover, :focus-visible, .is-hot) {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--brand) 65%, transparent);
+  box-shadow: 0 12px 32px -10px color-mix(in srgb, var(--brand) 55%, transparent);
+}
+.coder-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  isolation: isolate;
+  animation: coder-float 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.2s);
+}
+.coder-badge::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -2;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand), transparent 30%, var(--accent) 52%, transparent 78%, var(--brand));
+  animation: coder-spin 7s linear infinite;
+}
+.coder-badge::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--night);
+}
+.coder:is(:hover, :focus-visible, .is-hot) .coder-badge::before {
+  animation-duration: 1.4s;
+}
+.coder-logo {
+  width: 21px;
+  height: 21px;
+  background: var(--brand);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+  transition: transform 0.5s var(--ease);
+}
+.coder:is(:hover, :focus-visible, .is-hot) .coder-logo {
+  transform: scale(1.15) rotate(-8deg);
+}
+.coder-prompt {
+  font: 600 16px var(--mono);
+  font-style: normal;
   color: var(--signal);
 }
+.coder-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.3s;
+}
 /* A terminal caret that blinks while you point at it. */
-.coder::after {
+.coder-name::after {
   content: '';
   width: 7px;
   height: 1em;
-  align-self: center;
   background: var(--signal);
   opacity: 0;
 }
-.coder:hover::after {
+.coder:is(:hover, :focus-visible, .is-hot) .coder-name {
+  color: var(--signal);
+}
+.coder:is(:hover, :focus-visible, .is-hot) .coder-name::after {
   animation: caret 1s steps(1) infinite;
 }
 @keyframes caret {
@@ -595,9 +691,21 @@
     opacity: 1;
   }
 }
-.coder small {
-  font-size: 11px;
-  color: var(--faint);
+@keyframes coder-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes coder-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes coder-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 .tool-areas {
   display: flex;
@@ -907,16 +1015,11 @@
   .story-grid,
   .case-body,
   .loop-row,
-  .about-story,
   .about-grid {
     grid-template-columns: 1fr;
   }
   .case-body {
     gap: 32px;
-  }
-  .portrait {
-    position: static;
-    max-width: 280px;
   }
   .arch-row,
   .stack-row {
@@ -950,12 +1053,19 @@
   color: var(--signal-2);
 }
 
+/*
+ * Under the project's logo with clear space between them. Past the end of the
+ * list the logo and this caption go (WorkPage), so they never reach the footer.
+ */
 .logo-caption {
   position: fixed;
-  right: 4vw;
-  bottom: 9vh;
+  /* Centred on the logo: Work.tsx measures where it put it (--logo-x). */
+  left: var(--logo-x, calc(50vw + 38.2vh));
+  translate: -50% 0;
+  /* The logo's lower edge is at 69% of the screen height; a small gap below it. */
+  top: calc(69vh + 24px);
   z-index: 3;
-  width: 28vw;
+  width: min(36vw, 540px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1094,8 +1204,8 @@
 }
 .case-index button.is-on {
   color: var(--night);
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--signal);
+  border-color: var(--signal);
 }
 
 .case-flow {

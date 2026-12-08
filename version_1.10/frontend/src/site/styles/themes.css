@@ -142,9 +142,9 @@ html[data-theme='classic'] {
   --line: rgba(27, 25, 22, 0.14);
   --line-2: rgba(27, 25, 22, 0.28);
   --text: #1b1916;
-  --soft: #3d3933;
-  --dim: #6b655a;
-  --faint: #9a9384;
+  --soft: #2a2622;
+  --dim: #46413a;
+  --faint: #6b6458;
   --signal: #0f6b63;
   --signal-2: #0f6b63;
   --signal-soft: rgba(15, 107, 99, 0.1);
@@ -354,7 +354,7 @@ html[data-theme='classic'] {
 }
 [data-theme='classic'] .agent-launcher-label {
   background: none;
-  color: #f3e2c8;
+  color: var(--text);
 }
 
 [data-theme='classic'] .thesis-text {
@@ -408,6 +408,14 @@ html[data-theme='classic'] {
 [data-theme='classic'] .video-meta {
   font: italic 15px var(--serif);
   color: var(--dim);
+}
+/* In ink: numbers in the red, the kind of work in the green. */
+[data-theme='classic'] .row-n {
+  color: var(--accent);
+}
+[data-theme='classic'] .row-meta > :first-child,
+[data-theme='classic'] .row:hover .row-n {
+  color: var(--signal);
 }
 
 /* What I do as a three-column page. */
@@ -476,8 +484,7 @@ html[data-theme='classic'] {
 
 [data-theme='classic'] .strip-item,
 [data-theme='classic'] .masonry-item,
-[data-theme='classic'] .video-thumb,
-[data-theme='classic'] .portrait img {
+[data-theme='classic'] .video-thumb {
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line-2);
 }
@@ -576,6 +583,13 @@ html[data-theme='classic'] {
   border-radius: 0;
   background: transparent;
 }
+/* Classic: no glow, an ink ring that turns slowly. */
+[data-theme='classic'] .coder:is(:hover, :focus-visible, .is-hot) {
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--brand) 35%, transparent);
+}
+[data-theme='classic'] .coder-badge::after {
+  background: var(--surface);
+}
 [data-theme='classic'] .cloud button {
   font-family: var(--serif);
   letter-spacing: -0.01em;
@@ -596,20 +610,14 @@ html[data-theme='classic'] {
 }
 
 /* SyncBot as a letter on paper; the launcher is a wax seal. */
+/* A paper button ringed in ink, so SyncBot shows in its own ink and red. */
 [data-theme='classic'] .agent-launcher {
-  background: radial-gradient(circle at 35% 30%, #b8384a, #7d1a28 70%);
-  border: 0;
-  box-shadow:
-    0 10px 24px rgba(80, 30, 20, 0.35),
-    inset 0 0 0 4px rgba(255, 255, 255, 0.12),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.25);
+  background: #f7f3ea;
+  border: 1.5px solid var(--text);
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
 }
 [data-theme='classic'] .agent-launcher-glow {
   display: none;
-}
-[data-theme='classic'] .agent-launcher .botmark-a path,
-[data-theme='classic'] .agent-launcher .botmark-b path {
-  stroke: #f3e2c8;
 }
 [data-theme='classic'] .agent-is-panel,
 [data-theme='classic'] .agent-hello,
@@ -711,9 +719,9 @@ html[data-theme='retro'] {
   --line: rgba(244, 244, 244, 0.14);
   --line-2: rgba(244, 244, 244, 0.28);
   --text: #f4f4f4;
-  --soft: #d6dde6;
-  --dim: #94b0c2;
-  --faint: #6c84a0;
+  --soft: #eef2f7;
+  --dim: #c4d6e2;
+  --faint: #9fb4c8;
   --signal: #73eff7;
   --signal-2: #73eff7;
   --signal-soft: rgba(115, 239, 247, 0.14);
@@ -977,7 +985,7 @@ html[data-theme='retro'] {
   line-height: 1.15;
 }
 [data-theme='retro'] .thesis-text .w {
-  color: #333c57;
+  color: #5d6a8c;
   transition: none;
 }
 [data-theme='retro'] .thesis-text .w.lit {
@@ -1131,7 +1139,7 @@ html[data-theme='retro'] {
 }
 
 /* --- pictures */
-[data-theme='retro'] :is(.strip-item, .masonry-item, .video-thumb, .portrait img) {
+[data-theme='retro'] :is(.strip-item, .masonry-item, .video-thumb) {
   border-radius: 0;
   box-shadow: var(--px);
   margin: 3px;
@@ -1200,9 +1208,17 @@ html[data-theme='retro'] {
 [data-theme='retro'] .result b {
   color: var(--signal);
 }
-[data-theme='retro'] .cloud .is-hot,
-[data-theme='retro'] .coder::before {
+[data-theme='retro'] .cloud .is-hot {
   color: var(--gold);
+}
+/* Retro: square pills, a stepped ring. */
+[data-theme='retro'] .coder-badge,
+[data-theme='retro'] .coder-badge::before,
+[data-theme='retro'] .coder-badge::after {
+  border-radius: 0;
+}
+[data-theme='retro'] .coder-badge::before {
+  animation-timing-function: steps(8);
 }
 [data-theme='retro'] .footer {
   background: var(--night);
