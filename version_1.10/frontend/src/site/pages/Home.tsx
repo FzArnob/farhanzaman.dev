@@ -547,11 +547,14 @@ export function HomePage() {
               </>
             )}
           </p>
-          <h1 className="hero-title">{pos.headline}</h1>
-          <p className="hero-roles">
-            <Roles roles={pos.roles} start={arrived} />
-          </p>
-          <p className="hero-intro">{pos.short_intro ?? pos.intro}</p>
+          {/* On phones these sit on a pane of glass over the particles (mobile.css). */}
+          <div className="hero-copy">
+            <h1 className="hero-title">{pos.headline}</h1>
+            <p className="hero-roles">
+              <Roles roles={pos.roles} start={arrived} />
+            </p>
+            <p className="hero-intro">{pos.short_intro ?? pos.intro}</p>
+          </div>
           <div className="hero-actions">
             {/* These two stay put: no pointer drift, so they always sit level. */}
             <Link to="/work" className="btn btn-solid" onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
@@ -571,7 +574,7 @@ export function HomePage() {
           <span className="scroll-mouse">
             <i />
           </span>
-          <span className="scroll-label">{theme === 'retro' ? '▼ PRESS DOWN' : theme === 'classic' ? 'Continue reading' : 'Scroll to explore'}</span>
+          <span className="scroll-label">Scroll</span>
         </div>
       </section>
 

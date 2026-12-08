@@ -162,19 +162,34 @@
   }
 }
 
-/* Level with the SyncBot launcher in the other corner: same inset, same line. */
+/*
+ * Centred at the foot of the hero: the rolling mouse, and "Scroll" under it.
+ * On phones the same stack sits at the top, under the bar, clear of SyncBot.
+ */
 .scroll-cue {
   position: absolute;
-  left: var(--pad);
-  bottom: var(--dock-bottom);
-  height: var(--dock-size);
+  left: 50%;
+  /* The foot of the first screen, even where the hero runs taller (retro). */
+  top: calc(100svh - var(--dock-bottom) - 68px);
+  translate: -50% 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  font: 500 12px var(--mono);
-  letter-spacing: 0.2em;
+  gap: 10px;
+  font: 500 11.5px var(--mono);
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--soft);
+}
+@media (max-width: 900px) {
+  .scroll-cue {
+    top: calc(76px + env(safe-area-inset-top));
+    gap: 8px;
+  }
+  .scroll-mouse {
+    width: 22px;
+    height: 34px;
+  }
 }
 /* A mouse whose wheel keeps rolling down. */
 .scroll-mouse {
@@ -916,6 +931,8 @@
   .hero {
     align-items: flex-end;
     padding-bottom: 110px;
+    /* Room at the top for the scroll cue (under the bar), then a clear gap. */
+    padding-top: calc(76px + 66px + 30px + env(safe-area-inset-top));
   }
   .numbers {
     grid-template-columns: 1fr 1fr;
