@@ -365,7 +365,7 @@ class Insights
             $host = parse_url($url, PHP_URL_HOST);
             if (!$host || $url === 'direct' || $url === 'N/A') {
                 $host = 'Direct';
-            } elseif (preg_match('/(localhost|is-best\.net|farhanzaman\.dev)$/', $host)) {
+            } elseif (preg_match('/(localhost|fzarnob\.com|farhanzaman\.dev)$/', $host)) {
                 $host = 'This site';
             } else {
                 $host = preg_replace('/^www\./', '', $host);

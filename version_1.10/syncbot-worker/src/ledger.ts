@@ -6,8 +6,12 @@
  *    average, so "answers left" is an honest estimate;
  *  - models: how many answers each model gave, and which ones are cooling down
  *    after a refusal, so no visitor waits on a request that is certain to fail;
- *  - visitors: answers and web searches per IP and per browser, in SQLite, so a
- *    restart or eviction never hands anyone a fresh allowance;
+ *  - visitors: answers and web searches per identity (device, browser, machine
+ *    on a network, and the network itself), in SQLite, so a restart or eviction
+ *    never hands anyone a fresh allowance. Rows from earlier days are deleted
+ *    the first time the ledger is touched after midnight UTC;
+ *  - the key that signs visitor passes (see session.ts), made here once so no
+ *    secret has to be configured;
  *  - the hour: answers given site-wide this hour, so a flood from many
  *    addresses cannot spend the whole day at once.
  *
@@ -69,12 +73,23 @@ export interface Visitor {
   webUsed: number;
   webLimit: number;
   resetsAt: number;
+  /** Everyone on the visitor's network together, against the network's own cap. */
+  network?: { used: number; limit: number };
 }
 
 export interface BeginInput {
-  /** Every identity the visitor has (IP, browser id). The highest count decides. */
-  ids: string[];
+  /**
+   * The visitor's own identities: device, browser, and machine on this
+   * network. The highest count of them decides, so clearing storage, a private
+   * window or a second browser on the same machine does not start a new day.
+   */
+  person: string[];
+  /** The visitor's network (IPv4 address or IPv6 /64), with its own looser cap. */
+  network: string;
+  /** Answers one person may get a day: the hard limit. */
   daily: number;
+  /** Answers one network may get a day, so many fake devices cannot add up. */
+  networkDaily: number;
   webLimit: number;
   hourly: number;
   /** The question needs a web search: reserve one if the visitor has any left. */
@@ -83,8 +98,8 @@ export interface BeginInput {
 
 export interface BeginResult {
   allowed: boolean;
-  /** Why not: this visitor's day is used up, or the site's hour is. */
-  reason?: 'visitor' | 'busy';
+  /** Why not: this visitor's day is used up, their network's is, or the site's hour is. */
+  reason?: 'visitor' | 'network' | 'busy';
   /** A web search was reserved for this question. */
   web: boolean;
   you: Visitor;
@@ -172,6 +187,7 @@ export class Ledger extends DurableObject<Env> {
     hour: { key: '', n: 0 },
   };
   private visitorDay = '';
+  private signingKey = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -229,17 +245,22 @@ export class Ledger extends DurableObject<Env> {
   async begin(input: BeginInput): Promise<BeginResult> {
     const now = Date.now();
     const day = this.today(now);
-    const { asks, webs } = this.counts(day, input.ids);
-    const you = (used: number, webUsed: number): Visitor => ({
+    const { asks, webs } = this.counts(day, input.person);
+    const shared = this.counts(day, [input.network]).asks;
+    const you = (used: number, webUsed: number, networkUsed = shared): Visitor => ({
       used,
       limit: input.daily,
       webUsed,
       webLimit: input.webLimit,
       resetsAt: nextReset('utc-day', now),
+      network: input.networkDaily > 0 ? { used: networkUsed, limit: input.networkDaily } : undefined,
     });
 
-    if (input.daily > 0 && asks >= input.daily) {
+    if (asks >= input.daily) {
       return { allowed: false, reason: 'visitor', web: false, you: you(asks, webs), snapshot: this.view(now) };
+    }
+    if (input.networkDaily > 0 && shared >= input.networkDaily) {
+      return { allowed: false, reason: 'network', web: false, you: you(asks, webs), snapshot: this.view(now) };
     }
     const hour = hourKey(now);
     if (this.stored.hour.key !== hour) this.stored.hour = { key: hour, n: 0 };
@@ -248,20 +269,43 @@ export class Ledger extends DurableObject<Env> {
     }
 
     const web = input.wantsWeb && webs < input.webLimit;
-    this.bump(day, input.ids, 1, web ? 1 : 0);
+    this.bump(day, [...input.person, input.network], 1, web ? 1 : 0);
     this.stored.hour.n += 1;
     await this.ctx.storage.put('ledger', this.stored);
-    return { allowed: true, web, you: you(asks + 1, webs + (web ? 1 : 0)), snapshot: this.view(now) };
+    return { allowed: true, web, you: you(asks + 1, webs + (web ? 1 : 0), shared + 1), snapshot: this.view(now) };
   }
 
   /** The current state and this visitor's counts, without counting anything. */
-  async peek(ids: string[], daily: number, webLimit: number): Promise<{ you: Visitor; snapshot: Snapshot }> {
+  async peek(person: string[], network: string, daily: number, networkDaily: number, webLimit: number): Promise<{ you: Visitor; snapshot: Snapshot }> {
     const now = Date.now();
-    const { asks, webs } = this.counts(this.today(now), ids);
+    const day = this.today(now);
+    const { asks, webs } = this.counts(day, person);
     return {
-      you: { used: asks, limit: daily, webUsed: webs, webLimit, resetsAt: nextReset('utc-day', now) },
+      you: {
+        used: asks,
+        limit: daily,
+        webUsed: webs,
+        webLimit,
+        resetsAt: nextReset('utc-day', now),
+        network: networkDaily > 0 ? { used: this.counts(day, [network]).asks, limit: networkDaily } : undefined,
+      },
       snapshot: this.view(now),
     };
+  }
+
+  /**
+   * The key visitor passes are signed with: 32 random bytes, made on first use
+   * and kept in storage, so passes stay valid across restarts and deploys.
+   */
+  async sessionKey(): Promise<string> {
+    if (this.signingKey) return this.signingKey;
+    let key = await this.ctx.storage.get<string>('session-key');
+    if (!key) {
+      key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+      await this.ctx.storage.put('session-key', key);
+    }
+    this.signingKey = key;
+    return key;
   }
 
   /* ---------------------------------------------------------------- models */

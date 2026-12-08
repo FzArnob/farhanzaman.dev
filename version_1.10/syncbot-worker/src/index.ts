@@ -2,14 +2,18 @@
  * SyncBot's cloud core: a Cloudflare Worker in front of several free model
  * allowances, with live web search.
  *
- * One question goes through:
+ * Every /chat request must carry a visitor pass (session.ts): a signed token
+ * the page gets from /session after a Cloudflare Turnstile check, naming its
+ * device, machine and network. Then one question goes through:
  *
  *   1. fastAnswer   contact card, experience totals, "who are you": looked up,
  *                   zero model calls, and not counted against the visitor.
  *   2. classify     regexes decide whether it needs the web, his profile, and
  *                   how hard to think (router.ts).
- *   3. allowance    the visitor's daily share, and the site's hourly ceiling
- *                   (ledger.ts), so no one visitor or flood can spend the day.
+ *   3. allowance    the visitor's 20 a day (counted on everything the pass
+ *                   names), their network's share, and the site's hourly
+ *                   ceiling (ledger.ts), so no one visitor or flood can spend
+ *                   the day.
  *   4. web          Tavily / Brave / Wikipedia+DuckDuckGo results pasted into
  *                   the prompt, within the visitor's daily searches.
  *   5. answer       "Auto" picks the model whose daily allowance has the most
@@ -40,6 +44,7 @@ import { legacyProfile, portfolioDossier } from './portfolio';
 import { call, openRouterAllowance, type Attempt, type Candidate, type CallInput, type ProviderId } from './providers';
 import { classify, type Effort, type Intent } from './router';
 import { webSearch, type SearchProvider, type Source } from './search';
+import { identities, networkOf, parsePassRequest, PASS_TTL_MS, readPass, signPass, turnstilePassed, type Pass } from './session';
 
 export { Ledger } from './ledger';
 
@@ -384,19 +389,42 @@ function refreshLive(env: Env, snapshot: Snapshot, ctx: ExecutionContext) {
 
 /* ---------------------------------------------------------------- visitors */
 
-/**
- * Who is asking: the IP address and, when the page sends one, the browser's
- * own id. Each is counted, and the higher count decides, so clearing storage
- * does not reset the day and a shared office IP is not one person. IPv6
- * addresses are counted by their /64, which one household or phone gets whole.
- */
-function visitorIds(request: Request, browserId: string | undefined): string[] {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const network = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
-  return [`ip:${network}`, ...(browserId ? [`id:${browserId}`] : [])];
+/** The pass this request carries, checked against the ledger's signing key. */
+async function passOf(request: Request, env: Env): Promise<Pass | null> {
+  return readPass(await ledger(env).sessionKey(), request);
 }
 
-const BROWSER_ID = /^[A-Za-z0-9_-]{8,64}$/;
+/**
+ * POST /session: a solved Turnstile check and the page's fingerprints in, a
+ * signed visitor pass out. Rate-limited per network, so nobody can mint passes
+ * (each one a fresh device id) in bulk.
+ */
+async function session(request: Request, env: Env, cors: Record<string, string>): Promise<Response> {
+  if (!allowedOrigin(request.headers.get('Origin') ?? '', env)) return json({ error: 'forbidden' }, 403, cors);
+  const network = networkOf(request);
+  if (env.RATE) {
+    const { success } = await env.RATE.limit({ key: `session:${network}` });
+    if (!success) return json({ error: 'rate' }, 429, cors);
+  }
+  let body: ReturnType<typeof parsePassRequest> = null;
+  try {
+    body = parsePassRequest(await request.json());
+  } catch {
+    body = null;
+  }
+  if (!body) return json({ error: 'bad_request' }, 400, cors);
+  if (!(await turnstilePassed(env, body.turnstile, request))) return json({ error: 'challenge' }, 403, cors);
+
+  const expires = Date.now() + PASS_TTL_MS;
+  const token = await signPass(await ledger(env).sessionKey(), {
+    d: body.device,
+    m: body.machine,
+    b: body.browser,
+    n: network,
+    e: expires,
+  });
+  return json({ token, expires }, 200, cors);
+}
 
 /* -------------------------------------------------------------------- http */
 
@@ -410,7 +438,7 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   if (allowedOrigin(origin, env)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
     headers['Access-Control-Max-Age'] = '86400';
   }
   return headers;
@@ -429,14 +457,12 @@ interface ChatBody {
   web: boolean;
   /** Ledger key or model id the visitor picked; tried first. */
   model?: string;
-  /** The browser's own random id (localStorage). */
-  visitor?: string;
 }
 
 /** Validates the request body; only roles and text survive, so no system turn can be slipped in. */
 function parseBody(raw: unknown): ChatBody | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { question, history, web, model, visitor } = raw as Record<string, unknown>;
+  const { question, history, web, model } = raw as Record<string, unknown>;
   if (typeof question !== 'string') return null;
   const trimmed = question.trim().slice(0, QUESTION_MAX_CHARS);
   if (!trimmed) return null;
@@ -474,7 +500,6 @@ function parseBody(raw: unknown): ChatBody | null {
     history: kept,
     web: web === true,
     model: typeof model === 'string' && model.length < 120 ? model : undefined,
-    visitor: typeof visitor === 'string' && BROWSER_ID.test(visitor) ? visitor : undefined,
   };
 }
 
@@ -589,6 +614,17 @@ async function chat(
     return json({ error: 'forbidden' }, 403, cors);
   }
 
+  // No valid pass, no answer: the page fetches a new one and asks again.
+  const pass = await passOf(request, env);
+  if (!pass) return json({ error: 'session' }, 401, cors);
+  const { person, network } = identities(pass);
+
+  // Rapid-fire guard, before anything else is spent.
+  if (env.RATE) {
+    const { success } = await env.RATE.limit({ key: `dev:${pass.d}` });
+    if (!success) return json({ error: 'rate' }, 429, cors);
+  }
+
   let body: ChatBody | null = null;
   try {
     body = parseBody(await request.json());
@@ -596,13 +632,6 @@ async function chat(
     body = null;
   }
   if (!body) return json({ error: 'bad_request' }, 400, cors);
-
-  const ids = visitorIds(request, body.visitor);
-  // Rapid-fire guard, before anything else is spent.
-  if (env.RATE) {
-    const { success } = await env.RATE.limit({ key: ids[0] });
-    if (!success) return json({ error: 'rate' }, 429, cors);
-  }
 
   const { info } = profile;
   const knowledge = dossier();
@@ -622,15 +651,20 @@ async function chat(
 
   const book = ledger(env);
   const begun = await book.begin({
-    ids,
-    daily: int(env.VISITOR_DAILY_LIMIT, 30),
+    person,
+    network,
+    daily: int(env.VISITOR_DAILY_LIMIT, 20),
+    networkDaily: int(env.NETWORK_DAILY_LIMIT, 60),
     webLimit: int(env.VISITOR_WEB_LIMIT, 5),
     hourly: int(env.HOURLY_LIMIT, 0),
     wantsWeb: intent.web,
   });
   if (!begun.allowed) {
     return json(
-      { error: begun.reason === 'busy' ? 'busy' : 'daily_ip', limits: limitsView(env, begun.snapshot, begun.you) },
+      {
+        error: begun.reason === 'busy' ? 'busy' : begun.reason === 'network' ? 'daily_network' : 'daily_ip',
+        limits: limitsView(env, begun.snapshot, begun.you),
+      },
       429,
       cors
     );
@@ -744,8 +778,9 @@ async function chat(
   if (!result) result = await run(chatCandidates(env), inputFor(web, sources));
 
   // Nothing could answer: the visitor keeps their question for later.
-  const settled = await book.settle(settles, result ? undefined : { ids, web: begun.web });
-  const limits = limitsView(env, settled, result ? you : { ...you, used: Math.max(you.used - 1, 0) });
+  const settled = await book.settle(settles, result ? undefined : { ids: [...person, network], web: begun.web });
+  const refunded = <T extends { used: number }>(count: T): T => ({ ...count, used: Math.max(count.used - 1, 0) });
+  const limits = limitsView(env, settled, result ? you : { ...refunded(you), network: you.network && refunded(you.network) });
 
   if (!result) return json({ error: 'quota', limits }, 429, cors);
 
@@ -774,10 +809,17 @@ async function chat(
   );
 }
 
+/** The site's limits, and this visitor's own count when the request carries a pass. */
 async function status(request: Request, env: Env, ctx: ExecutionContext): Promise<Limits> {
-  const browser = new URL(request.url).searchParams.get('v') ?? undefined;
-  const ids = visitorIds(request, browser && BROWSER_ID.test(browser) ? browser : undefined);
-  const { you, snapshot } = await ledger(env).peek(ids, int(env.VISITOR_DAILY_LIMIT, 30), int(env.VISITOR_WEB_LIMIT, 5));
+  const pass = await passOf(request, env);
+  const person = pass ? identities(pass).person : [];
+  const { you, snapshot } = await ledger(env).peek(
+    person,
+    `net:${networkOf(request)}`,
+    int(env.VISITOR_DAILY_LIMIT, 20),
+    int(env.NETWORK_DAILY_LIMIT, 60),
+    int(env.VISITOR_WEB_LIMIT, 5)
+  );
   refreshLive(env, snapshot, ctx);
   return limitsView(env, snapshot, you);
 }
@@ -799,6 +841,8 @@ export default {
           label: ready[0]?.label ?? 'a cloud language model',
           search: limits.rows.some((row) => row.group === 'search' && row.state === 'ready'),
           records: dossier().recordCount,
+          // Whether visitor passes need a solved Turnstile check (TURNSTILE_SECRET set).
+          turnstile: !!env.TURNSTILE_SECRET,
           limits,
         },
         200,
@@ -810,6 +854,7 @@ export default {
       return json(await status(request, env, ctx), 200, cors);
     }
 
+    if (pathname === '/session' && request.method === 'POST') return session(request, env, cors);
     if (pathname === '/chat' && request.method === 'POST') return chat(request, env, ctx, cors);
 
     return json({ error: 'not_found' }, 404, cors);

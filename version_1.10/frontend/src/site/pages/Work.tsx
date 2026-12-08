@@ -165,6 +165,19 @@ function stackRows(stack: Project['stack']): [string, string[]][] {
   return Array.isArray(stack) ? [['Stack', stack]] : Object.entries(stack);
 }
 
+/** What SyncBot offers to answer about one project; nothing is sent until the visitor picks. */
+function projectQuestions(project: Project, first: string): string[] {
+  const name = project.name;
+  return [
+    `What problem does ${name} solve?`,
+    `How did ${first} build ${name}?`,
+    project.ai ? `How does ${name} use AI?` : `Which technologies does ${name} use?`,
+    `What was ${first}'s role on ${name}?`,
+    ...(project.challenges?.length ? [`What was the hardest part of ${name}?`] : []),
+    ...(project.results?.length ? [`What results did ${name} deliver?`] : []),
+  ];
+}
+
 function CaseStudy({ project }: { project: Project }) {
   const data = usePortfolio();
   const root = useRef<HTMLElement>(null);
@@ -269,7 +282,7 @@ function CaseStudy({ project }: { project: Project }) {
               className="btn btn-ghost"
               onClick={() => {
                 track('AGENT', 'CLICK', `ASK_PROJECT:${project.slug}`);
-                openAgent('panel', `Tell me about ${project.name}. What problem does it solve, and how did ${data.person.first_name} build it?`);
+                openAgent('panel', { topic: project.name, questions: projectQuestions(project, data.person.first_name) });
               }}
             >
               <BotMark size={18} /> Ask SyncBot

@@ -745,7 +745,8 @@ export function HomePage() {
                   type="button"
                   onClick={() => {
                     track('CTA', 'CLICK', `ASK_SUGGESTION:${question}`);
-                    openAgent('panel', question);
+                    // Offered first, not sent: the visitor asks it, or something else.
+                    openAgent('panel', { questions: [question, ...data.syncbot.suggestions.filter((other) => other !== question)] });
                   }}
                 >
                   {question} <Icon name="arrow-up-right" size={14} />

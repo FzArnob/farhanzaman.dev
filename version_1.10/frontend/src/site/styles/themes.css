@@ -1338,6 +1338,15 @@ html[data-theme='retro'] {
 [data-theme='retro'] .agent-quota i::after {
   background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 8px);
 }
+[data-theme='retro'] :is(.agent-spent, .turnstile-host.is-asking) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+}
+[data-theme='classic'] :is(.agent-spent, .turnstile-host.is-asking) {
+  border-radius: 0;
+  border-color: var(--text);
+}
 
 /* -------------------------------------- phone reading panes, per theme */
 
