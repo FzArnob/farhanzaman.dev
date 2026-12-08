@@ -1,7 +1,6 @@
 /**
- * KaTeX, loaded from the CDN the first time an answer contains maths — the same
- * pattern engine.ts uses for WebLLM, so visitors who never ask a maths question
- * download nothing extra. Until it arrives the TeX source is shown as code.
+ * KaTeX, loaded from the CDN the first time an answer contains maths, so
+ * visitors who never ask a maths question download nothing extra. Until it arrives the TeX source is shown as code.
  */
 
 const VERSION = '0.16.11';

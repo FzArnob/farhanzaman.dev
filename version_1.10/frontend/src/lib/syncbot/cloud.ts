@@ -87,7 +87,7 @@ export interface CloudReply {
   limits?: Limits;
 }
 
-/** Every cloud core is spent for now; the page moves to the on-device model. */
+/** Every cloud model has used its free allowance for today. */
 export class QuotaError extends Error {
   constructor(readonly limits?: Limits) {
     super('The cloud cores have used up their free allowance for now.');
