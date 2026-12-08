@@ -1,0 +1,90 @@
+/* ------------------------------------------- reading on small screens */
+
+/*
+ * On a phone the particle shapes have nowhere to stand but behind the text.
+ * Every line of text carries a soft halo of the page colour, so the particles
+ * fade out exactly where the words are and stay bright everywhere else.
+ * It is set once on the page and inherited, so any designed text-shadow (the
+ * glows, the retro drop shadows) still wins where it is set. Controls draw
+ * their own backgrounds and do without it.
+ */
+:root {
+  --halo:
+    0 0 2px var(--night),
+    0 0 8px var(--night),
+    0 0 18px var(--night),
+    0 0 30px color-mix(in srgb, var(--night) 80%, transparent);
+  /*
+   * Tinted glass for cards and reading blocks, at every size: thin on
+   * purpose, with a light blur, so the particle design stays sharp behind
+   * it. The halo does the rest for the text. Only overlays (bar, menu, chat)
+   * blur hard.
+   */
+  --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  --glass-blur: blur(2px) saturate(140%);
+  --glass-radius: 18px;
+}
+/* The halo is on at every size: glass anywhere stays light, so text needs it. */
+main,
+.footer {
+  text-shadow: var(--halo);
+}
+:where(main, .footer) :where(button, .btn, input, textarea, select, .chip),
+.scroll-label {
+  text-shadow: none;
+}
+@media (max-width: 900px) {
+  /*
+   * Where a page is mostly reading (lists, timelines, the case study), the
+   * text sits on panes of tinted glass: a logo forming behind them shows as a
+   * soft glow instead of crossing the letters.
+   */
+  :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video),
+  .case-block:not(#story) {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--line);
+    border-radius: var(--glass-radius);
+  }
+  :is(.rows, .timeline, .plain-list) {
+    padding: 0 16px;
+  }
+  :is(.about-text, .research) {
+    padding: 20px 18px;
+  }
+  .principles ol {
+    padding: 4px 18px;
+  }
+  .principles li {
+    border-top: 0;
+    padding: 18px 0;
+  }
+  /* Many of these on one page: tint only, no blur to recompute every frame. */
+  .video {
+    padding: 8px 8px 12px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .video :is(.video-title, .video-meta) {
+    padding: 0 4px;
+  }
+  .case-block:not(#story) {
+    margin-top: 18px;
+    padding: 24px 18px 10px;
+  }
+  :is(.rows, .timeline) > li:last-child,
+  :is(.rows) > li:last-child > .row,
+  .plain-list > li:last-child,
+  .case-block :is(.feature-list li, .built-item, .arch-row, .stack-row):last-child {
+    border-bottom: 0;
+  }
+  .case-block :is(.arch-list, .stack-list) {
+    border-top: 0;
+    margin-bottom: 8px;
+  }
+  /* Room under the last line for the SyncBot button. */
+  .footer {
+    padding-bottom: calc(var(--dock-bottom) + var(--dock-size) + 20px);
+  }
+}

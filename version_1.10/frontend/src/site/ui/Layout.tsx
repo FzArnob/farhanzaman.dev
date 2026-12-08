@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePortfolio } from '../data/portfolio';
 import { lockScroll, reducedMotion, reveal, scrollToTop, ScrollTrigger } from '../motion/motion';
@@ -123,6 +124,12 @@ export function Nav() {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => lockScroll(open), [open]);
   useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -131,9 +138,12 @@ export function Nav() {
 
   return (
     <header className={`nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
-      <Link to="/" className="nav-brand" onClick={() => track('NAV', 'CLICK', 'HOME')}>
-        <Mark size={26} />
-        <span>{data.person.display_name}</span>
+      {/* The logo alone, on its own corner panel, as on the earlier site. */}
+      <span className="nav-corner" aria-hidden="true" />
+      <Link to="/" className="nav-brand" aria-label={`${data.person.display_name}, home`} onClick={() => track('NAV', 'CLICK', 'HOME')}>
+        <span className="nav-logo">
+          <Mark size={64} />
+        </span>
       </Link>
       <nav className="nav-links" aria-label="Main">
         {LINKS.map((link) =>
@@ -152,15 +162,51 @@ export function Nav() {
       <button type="button" className="nav-menu" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
         <Icon name={open ? 'close' : 'menu'} size={22} />
       </button>
-      {open && (
-        <div className="nav-sheet">
-          {[{ to: '/', label: 'Home' }, ...LINKS, { to: '/syncbot', label: 'SyncBot' }].map((link, index) => (
-            <Link key={link.to} to={link.to} style={{ ['--i' as string]: index }} onClick={() => track('NAV', 'CLICK', `MENU_${link.label.toUpperCase()}`)}>
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      )}
+      {open &&
+        /*
+         * Rendered on <body>, not inside the bar: the scrolled bar has a
+         * backdrop-filter, which makes it the box a fixed child is placed in,
+         * so a sheet inside it shrank to the bar's 64px and the links spilled
+         * over the page.
+         */
+        createPortal(
+          <div className="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+            <nav className="nav-sheet-links" aria-label="Menu">
+              {[{ to: '/', label: 'Home' }, ...LINKS, { to: '/syncbot', label: 'SyncBot' }].map((link, index) => {
+                const props = {
+                  style: { ['--i' as string]: index },
+                  onClick: () => {
+                    setOpen(false);
+                    track('NAV', 'CLICK', `MENU_${link.label.toUpperCase()}`);
+                  },
+                };
+                const inner = (
+                  <>
+                    <span className="nav-sheet-num">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="nav-sheet-label">{link.label}</span>
+                    <Icon name="arrow-up-right" size={20} />
+                  </>
+                );
+                return link.to.includes('#') ? (
+                  <Link key={link.to} to={link.to} {...props}>
+                    {inner}
+                  </Link>
+                ) : (
+                  <NavLink key={link.to} to={link.to} end {...props}>
+                    {inner}
+                  </NavLink>
+                );
+              })}
+            </nav>
+            <div className="nav-sheet-foot">
+              <a href={`mailto:${data.contact.email}`} onClick={() => track('SOCIAL', 'CLICK', 'EMAIL_MENU')}>
+                {data.contact.email}
+              </a>
+              <span>{data.person.location}</span>
+            </div>
+          </div>,
+          document.body
+        )}
     </header>
   );
 }

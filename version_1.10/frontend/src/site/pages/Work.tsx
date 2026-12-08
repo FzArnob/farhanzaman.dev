@@ -169,6 +169,7 @@ function CaseStudy({ project }: { project: Project }) {
   const data = usePortfolio();
   const root = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState('');
+  const pills = useRef<HTMLDivElement>(null);
   const group = data.meta.groups[project.group];
 
   usePage(root, { title: `${project.name} · ${data.person.display_name}`, page: 'CASE_STUDY', detail: project.slug });
@@ -209,6 +210,16 @@ function CaseStudy({ project }: { project: Project }) {
     });
     return () => observer.disconnect();
   }, [project.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // On a narrow screen the capsule scrolls sideways: keep the current tab in it.
+  useEffect(() => {
+    const box = pills.current;
+    const tab = box?.querySelector<HTMLElement>('.is-on');
+    if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
+    const at = tab.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    const left = at - (box.clientWidth - tab.offsetWidth) / 2;
+    box.scrollTo({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [current]);
 
   const goTo = (id: string) => {
     scrollToElement(`#${id}`);
@@ -278,11 +289,13 @@ function CaseStudy({ project }: { project: Project }) {
 
       <nav className="case-index" aria-label="On this page">
         <div className="wrap">
-          {sections.map(([id, label]) => (
-            <button key={id} type="button" className={current === id ? 'is-on' : ''} onClick={() => goTo(id)}>
-              {label}
-            </button>
-          ))}
+          <div ref={pills} className="case-index-pills">
+            {sections.map(([id, label]) => (
+              <button key={id} type="button" className={current === id ? 'is-on' : ''} onClick={() => goTo(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </nav>
 

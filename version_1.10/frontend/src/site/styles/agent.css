@@ -153,7 +153,7 @@
   max-width: 260px;
   padding: 14px 34px 14px 16px;
   border-radius: 16px 16px 4px 16px;
-  background: rgba(16, 21, 30, 0.92);
+  background: color-mix(in srgb, rgb(16, 21, 30) var(--glass-tint), transparent);
   border: 1px solid var(--line-2);
   backdrop-filter: blur(12px);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
@@ -204,8 +204,9 @@
   width: min(430px, calc(100vw - 28px));
   height: min(690px, calc(100vh - 110px));
   border-radius: 24px;
-  background: rgba(11, 15, 21, 0.9);
-  backdrop-filter: blur(22px) saturate(140%);
+  background: color-mix(in srgb, rgb(11, 15, 21) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  backdrop-filter: blur(32px) saturate(140%);
   border: 1px solid rgba(232, 238, 246, 0.12);
   box-shadow:
     0 30px 80px rgba(0, 0, 0, 0.6),
@@ -231,8 +232,9 @@
 
 .agent-is-full {
   inset: 0;
-  background: rgba(7, 9, 13, 0.9);
-  backdrop-filter: blur(20px);
+  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px);
   animation: fade 0.45s var(--ease) both;
 }
 

@@ -23,6 +23,8 @@
   /* The two things in the bottom corners (scroll cue, SyncBot) share one line. */
   --dock-size: 60px;
   --dock-bottom: max(26px, env(safe-area-inset-bottom));
+  /* How much colour every pane of glass carries; the blur does the rest. */
+  --glass-tint: 20%;
   --max: 1320px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -253,8 +255,9 @@ h3 {
 
 .btn-ghost {
   border: 1px solid var(--line-2);
-  background: rgba(7, 9, 13, 0.35);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .btn-ghost:hover {
   border-color: var(--signal);
@@ -307,24 +310,100 @@ a.chip:hover {
 }
 .nav.is-scrolled {
   height: 64px;
-  background: rgba(7, 9, 13, 0.62);
-  backdrop-filter: blur(14px) saturate(140%);
+  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
+  backdrop-filter: blur(18px) saturate(140%);
   border-bottom-color: var(--line);
 }
 
-.nav-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin-right: auto;
+/*
+ * The brand: the logo alone, floating on a corner panel, a square turned 40°
+ * and pushed off the top-left edge so only a slanted wedge shows. It sits in
+ * the nav's own stacking context at z -1, so it paints above the scrolled
+ * bar's background but under the logo. Each theme dresses the panel.
+ */
+/*
+ * Where the logo box sits, measured so the ink centre of the F (38% across,
+ * 41% down its box) lands on the centroid of the wedge the panel shows, with
+ * the float's half-swing allowed for. The wedge is fixed in px, so one pair
+ * per size holds for every screen width. Retro's staircase sets its own.
+ */
+:root {
+  --brand-x: 16px;
+  --brand-y: 38px;
 }
-.nav-brand svg {
+@media (max-width: 900px) {
+  :root {
+    --brand-x: 22.5px;
+    --brand-y: 44px;
+  }
+}
+.nav-brand {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  /*
+   * Pinned near the corner whatever the page padding, so it sits on the panel:
+   * the drawn mark starts about 24px in and 34px down (the SVG keeps ~10px of
+   * its own side bearing and ~2px at the top).
+   */
+  align-self: flex-start;
+  margin: var(--brand-y) auto 0 calc(var(--brand-x) - var(--pad));
+  animation: nav-in-left 0.9s var(--ease) both;
+}
+.nav-corner {
+  position: fixed;
+  top: -100px;
+  left: -245px;
+  z-index: -1;
+  width: 300px;
+  height: 300px;
+  border-radius: 2px;
+  transform: rotate(40deg);
+  background: var(--surface);
+  border-right: 1px solid var(--line-2);
+  box-shadow: 6px 0 22px rgba(0, 0, 0, 0.5);
+  animation: nav-corner-in 0.9s var(--ease) both;
+}
+.nav-logo {
+  display: block;
+  animation: logo-float 4s ease-in-out 0.9s infinite;
+}
+.nav-logo svg {
+  display: block;
   transition: transform 0.6s var(--ease);
 }
-.nav-brand:hover svg {
-  transform: rotate(-8deg) scale(1.08);
+.nav-brand:hover .nav-logo svg {
+  transform: rotate(-6deg) scale(1.06);
+}
+/* The rest of the bar follows the logo in, from the right. */
+.nav-links,
+.nav > .theme-button,
+.nav-menu {
+  animation: nav-in-right 0.9s var(--ease) 0.12s both;
+}
+@keyframes nav-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes nav-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes nav-corner-in {
+  from {
+    opacity: 0;
+    transform: translate(-120px, -120px) rotate(40deg);
+  }
+}
+@keyframes logo-float {
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 .nav-links {
@@ -367,27 +446,98 @@ a.chip:hover {
   place-items: center;
 }
 
+/*
+ * The phone menu: a full-screen sheet of tinted glass on <body>, just under
+ * the bar (z 40) so the logo and the close button stay on top of it. The
+ * particles still glow through, blurred and darkened enough that every link
+ * reads clearly.
+ */
+.nav.is-open {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+html:has(.nav-sheet) .agent-dock {
+  visibility: hidden;
+}
 .nav-sheet {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background: rgba(7, 9, 13, 0.96);
-  backdrop-filter: blur(16px);
+  z-index: 39;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  padding: 100px var(--pad) 60px;
+  gap: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(96px + env(safe-area-inset-top)) var(--pad) calc(28px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--signal) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  backdrop-filter: blur(32px) saturate(140%);
+  animation: fade 0.35s var(--ease) both;
 }
-.nav-sheet a {
-  font-size: clamp(36px, 10vw, 56px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.12;
+.nav-sheet-links {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+.nav-sheet-links a {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
   opacity: 0;
-  transform: translateY(18px);
-  animation: sheet-in 0.7s var(--ease) forwards;
-  animation-delay: calc(var(--i) * 0.05s + 0.05s);
+  transform: translateY(14px);
+  animation: sheet-in 0.6s var(--ease) forwards;
+  animation-delay: calc(var(--i) * 0.045s + 0.05s);
+}
+.nav-sheet-links a:first-child {
+  border-top: 1px solid var(--line);
+}
+.nav-sheet-num {
+  font: 12px var(--mono);
+  color: var(--dim);
+}
+.nav-sheet-label {
+  font-size: clamp(28px, 8.4vw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.nav-sheet-links svg {
+  color: var(--dim);
+  transition:
+    transform 0.4s var(--ease),
+    color 0.3s;
+}
+.nav-sheet-links a:hover svg,
+.nav-sheet-links a.active svg {
+  color: var(--signal);
+  transform: translate(2px, -2px);
+}
+.nav-sheet-links a.active .nav-sheet-num,
+.nav-sheet-links a.active .nav-sheet-label {
+  color: var(--signal);
+}
+.nav-sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 13.5px;
+  color: var(--dim);
+  opacity: 0;
+  animation: sheet-in 0.6s var(--ease) 0.35s forwards;
+}
+.nav-sheet-foot a {
+  color: var(--soft);
+  overflow-wrap: anywhere;
 }
 @keyframes sheet-in {
   to {
@@ -404,9 +554,22 @@ a.chip:hover {
     display: grid;
   }
 }
-@media (max-width: 420px) {
-  .nav-brand span {
-    display: none;
+@media (max-width: 900px) {
+  .nav-brand {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-logo svg {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-corner {
+    left: -250px;
+  }
+  @keyframes logo-float {
+    50% {
+      transform: translateY(-5px);
+    }
   }
 }
 
@@ -466,6 +629,9 @@ a.chip:hover {
 /* --------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
+  .nav-logo {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

@@ -28,8 +28,9 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--line-2);
-  background: rgba(7, 9, 13, 0.5);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   font-size: 14px;
   color: var(--soft);
   transition:
@@ -171,8 +172,9 @@
 }
 .story-cell {
   padding: 34px 30px 38px;
-  background: rgba(9, 12, 17, 0.86);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, rgb(9, 12, 17) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .story-cell span {
   font: 12px var(--mono);
@@ -202,8 +204,9 @@
   padding: 28px;
   border-radius: 20px;
   border: 1px solid rgba(0, 211, 180, 0.22);
-  background: linear-gradient(160deg, rgba(0, 211, 180, 0.08), rgba(13, 17, 24, 0.85) 55%);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(160deg, rgba(0, 211, 180, 0.08), color-mix(in srgb, rgb(13, 17, 24) var(--glass-tint), transparent) 55%);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .case-ai p:not(.kicker) {
   color: var(--soft);
@@ -763,7 +766,7 @@
   justify-content: center;
   gap: 16px;
   padding: 60px 24px;
-  background: rgba(4, 6, 9, 0.94);
+  background: color-mix(in srgb, rgb(4, 6, 9) var(--glass-tint), transparent);
   backdrop-filter: blur(12px);
   animation: fade 0.4s var(--ease);
 }
@@ -974,6 +977,16 @@
   .logo-caption {
     display: none;
   }
+  /* The year moves above the name, so the text gets the full width. */
+  .work-index .row {
+    grid-template-columns: 1fr 26px;
+    gap: 4px 12px;
+  }
+  .work-index .row-n {
+    display: block;
+    grid-column: 1 / -1;
+    line-height: 1;
+  }
 }
 
 /* --- case study: one readable column */
@@ -1030,25 +1043,44 @@
   }
 }
 
+/*
+ * The section index floats as one small capsule, not a full-width band: a band
+ * painted the page colour cut a stripe through the particle art behind it.
+ * The row itself is transparent and lets clicks through; only the capsule
+ * catches them.
+ */
 .case-index {
   position: sticky;
   top: 64px;
   z-index: 6;
   padding: 10px 0;
-  background: linear-gradient(to bottom, var(--night) 70%, transparent);
+  pointer-events: none;
 }
-.case-index .wrap {
+.case-index-pills {
   display: flex;
-  gap: 6px;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  pointer-events: auto;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.case-index-pills::-webkit-scrollbar {
+  display: none;
 }
 .case-index button {
   flex: none;
-  height: 34px;
+  height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   font-size: 13.5px;
   color: var(--dim);
   transition:
@@ -1120,6 +1152,11 @@
 @media (max-width: 899px) {
   .case-index {
     top: 60px;
+  }
+  /* Right-aligned, so the logo's corner panel never covers the first tab. */
+  .case-index-pills {
+    margin-left: auto;
+    max-width: calc(100% - 76px);
   }
   .case-block .story-grid {
     grid-template-columns: 1fr;

@@ -183,7 +183,7 @@ html[data-theme='classic'] {
 [data-theme='classic'] .thesis-text,
 [data-theme='classic'] .contact-title,
 [data-theme='classic'] .nav-brand,
-[data-theme='classic'] .nav-sheet a,
+[data-theme='classic'] .nav-sheet-label,
 [data-theme='classic'] .hobby-tabs b,
 [data-theme='classic'] .gaming-stats b {
   font-family: var(--serif);
@@ -259,9 +259,14 @@ html[data-theme='classic'] {
   backdrop-filter: none;
   border-bottom: 3px double var(--text);
 }
-[data-theme='classic'] .nav-brand {
-  font-size: 21px;
-  font-style: italic;
+/* The corner panel as a sheet of the same paper, ruled in ink, no glow. */
+[data-theme='classic'] .nav-corner {
+  background: var(--surface);
+  border-right: 1px solid var(--text);
+  box-shadow: 5px 0 16px rgba(27, 25, 22, 0.12);
+}
+[data-theme='classic'] .nav-logo {
+  animation-duration: 6s;
 }
 [data-theme='classic'] .nav-links a {
   font: 500 13px var(--sans);
@@ -279,7 +284,20 @@ html[data-theme='classic'] {
   color: var(--text);
 }
 [data-theme='classic'] .nav-sheet {
-  background: rgba(243, 238, 228, 0.98);
+  background: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px);
+}
+[data-theme='classic'] .nav-sheet-links a {
+  border-color: var(--text);
+}
+[data-theme='classic'] .nav-sheet-num {
+  font: italic 15px var(--serif);
+}
+[data-theme='classic'] .nav-sheet-links a.active :is(.nav-sheet-num, .nav-sheet-label),
+[data-theme='classic'] .nav-sheet-links a:hover svg,
+[data-theme='classic'] .nav-sheet-links a.active svg {
+  color: var(--accent);
 }
 
 [data-theme='classic'] .eyebrow {
@@ -424,6 +442,18 @@ html[data-theme='classic'] {
 [data-theme='classic'] .filters button.is-on {
   background: var(--text);
   color: var(--night);
+}
+/* The section index as a ruled paper tab strip. */
+[data-theme='classic'] .case-index-pills {
+  border-radius: 0;
+  border-color: var(--text);
+  background: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.12);
+}
+[data-theme='classic'] .case-index button {
+  border-radius: 0;
 }
 
 [data-theme='classic'] .row::before {
@@ -724,7 +754,7 @@ html[data-theme='retro'] {
 
 /* --- type: pixel display for headings, mono for reading */
 [data-theme='retro'] :is(h1, h2, h3, .row-name, .next-name, .number b, .result b, .thesis-text, .contact-title,
-    .nav-brand, .nav-sheet a, .hobby-tabs b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
+    .nav-brand, .nav-sheet-label, .hobby-tabs b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
     .steps b, .loop-word, .contact-mail) {
   font-family: var(--display);
   font-weight: 500;
@@ -817,8 +847,46 @@ html[data-theme='retro'] {
   backdrop-filter: none;
   border-bottom: 3px solid var(--surface);
 }
-[data-theme='retro'] .nav-brand {
-  font-size: 18px;
+/* The corner panel as a pixel staircase; the logo bobs in two frames. */
+[data-theme='retro'] .nav-corner {
+  top: 0;
+  left: 0;
+  width: 208px;
+  height: 208px;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  background: var(--surface);
+  clip-path: polygon(0 0, 208px 0, 208px 16px, 192px 16px, 192px 32px, 176px 32px, 176px 48px, 160px 48px, 160px 64px, 144px 64px, 144px 80px, 128px 80px, 128px 96px, 112px 96px, 112px 112px, 96px 112px, 96px 128px, 80px 128px, 80px 144px, 64px 144px, 64px 160px, 48px 160px, 48px 176px, 32px 176px, 32px 192px, 16px 192px, 16px 208px, 0px 208px, 0 208px);
+  animation: nav-corner-px 0.6s steps(6) both;
+}
+[data-theme='retro'] .nav-logo {
+  animation: logo-bob 1.2s steps(2) 0.6s infinite;
+}
+[data-theme='retro'] .nav-brand,
+[data-theme='retro'] .nav-links,
+[data-theme='retro'] .nav > .theme-button,
+[data-theme='retro'] .nav-menu {
+  animation-timing-function: steps(6);
+  animation-duration: 0.6s;
+}
+@keyframes nav-corner-px {
+  from {
+    transform: translate(-208px, -208px);
+  }
+}
+@keyframes logo-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 900px) {
+  [data-theme='retro'] .nav-corner {
+    width: 126px;
+    height: 126px;
+    clip-path: polygon(0 0, 126px 0, 126px 14px, 112px 14px, 112px 28px, 98px 28px, 98px 42px, 84px 42px, 84px 56px, 70px 56px, 70px 70px, 56px 70px, 56px 84px, 42px 84px, 42px 98px, 28px 98px, 28px 112px, 14px 112px, 14px 126px, 0px 126px, 0 126px);
+  }
 }
 [data-theme='retro'] .nav-links a {
   font: 500 16px var(--display);
@@ -846,6 +914,27 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .nav-sheet {
   background: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation-timing-function: steps(4);
+}
+[data-theme='retro'] .nav-sheet-links a {
+  border-bottom: 3px solid var(--surface);
+  animation-timing-function: steps(5);
+}
+[data-theme='retro'] .nav-sheet-links a:first-child {
+  border-top: 3px solid var(--surface);
+}
+[data-theme='retro'] .nav-sheet-label {
+  font: 500 clamp(24px, 7vw, 34px) var(--display);
+  letter-spacing: 0;
+}
+[data-theme='retro'] .nav-sheet-num {
+  font-size: 10px;
+  color: var(--gold);
+}
+[data-theme='retro'] .nav-sheet-links svg {
+  transition: none;
 }
 
 /* --- hero */
@@ -965,6 +1054,26 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .filters button {
   font-size: 9px;
+}
+/* The section index as a pixel panel. */
+[data-theme='retro'] .case-index-pills {
+  border-radius: 0;
+  border: 0;
+  padding: 6px;
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .case-index button {
+  border-radius: 0;
+  border: 0;
+  font-size: 9px;
+  transition: none;
+}
+[data-theme='retro'] .case-index button.is-on {
+  background: var(--signal);
+  color: var(--ink);
 }
 [data-theme='retro'] .filters button.is-on {
   background: var(--signal);
@@ -1100,7 +1209,9 @@ html[data-theme='retro'] {
   border-top: 3px solid var(--surface);
 }
 [data-theme='retro'] .footer-base {
-  font-size: 8.5px;
+  font-size: 9px;
+  /* The pixel face reports almost no line gap: wrapped lines would touch. */
+  line-height: 1.9;
 }
 [data-theme='retro'] .footer-base span:last-child::before {
   content: 'CONTINUE? ';
@@ -1226,4 +1337,33 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .agent-quota i::after {
   background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 8px);
+}
+
+/* -------------------------------------- phone reading panes, per theme */
+
+/* Classic: sheets of paper laid over the drawing, square and ruled. */
+[data-theme='classic'] {
+  --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  --glass-blur: blur(1.5px);
+  --glass-radius: 0;
+}
+/* Retro: solid pixel panels, as everywhere else in that theme. */
+[data-theme='retro'] {
+  /* The staircase wedge: 208px (126px on a phone) with a 2px bob. */
+  --brand-x: 47px;
+  --brand-y: 48px;
+  --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  --glass-blur: none;
+  --glass-radius: 0;
+}
+@media (max-width: 900px) {
+  [data-theme='retro'] {
+    --brand-x: 27px;
+    --brand-y: 28px;
+  }
+  [data-theme='retro'] :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video),
+  [data-theme='retro'] .case-block:not(#story) {
+    border: 0;
+    box-shadow: var(--px);
+  }
 }
