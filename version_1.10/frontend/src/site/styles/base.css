@@ -330,17 +330,40 @@ a.chip:hover {
   gap: 28px;
   height: 76px;
   padding: 0 var(--pad);
-  transition:
-    background 0.5s var(--ease),
-    height 0.5s var(--ease),
-    border-color 0.5s;
-  border-bottom: 1px solid transparent;
+  transition: height 0.5s var(--ease);
+}
+/*
+ * Once the page scrolls, the bar gets a glass wash: the signal colour from the
+ * left, the accent from the right, the page colour between. No rule under it;
+ * the wash fades out downward instead, so the page runs up into it.
+ */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--signal) 22%, transparent) 0%,
+      transparent 38%,
+      transparent 62%,
+      color-mix(in srgb, var(--accent) 22%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--night) var(--nav-fill, 55%), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent);
+  mask-image: linear-gradient(#000 62%, transparent);
 }
 .nav.is-scrolled {
   height: 64px;
-  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  border-bottom-color: var(--line);
+}
+.nav.is-scrolled::before {
+  opacity: 1;
 }
 
 /*
@@ -389,7 +412,6 @@ a.chip:hover {
   border-radius: 2px;
   transform: rotate(40deg);
   background: var(--surface);
-  border-right: 1px solid var(--line-2);
   box-shadow: 6px 0 22px rgba(0, 0, 0, 0.5);
   animation: nav-corner-in 0.9s var(--ease) both;
 }

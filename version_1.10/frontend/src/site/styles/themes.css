@@ -201,13 +201,7 @@ html[data-theme='classic'] {
   font-weight: 500;
 }
 
-/* Section marks: § I, § II … in italics with a rule. */
-[data-theme='classic'] .home {
-  counter-reset: sec;
-}
-[data-theme='classic'] .home > section:not(.hero) {
-  counter-increment: sec;
-}
+/* Section marks: just the words, in italics. */
 [data-theme='classic'] .kicker {
   font: italic 400 16px/1.2 var(--serif);
   letter-spacing: 0;
@@ -215,17 +209,7 @@ html[data-theme='classic'] {
   color: var(--accent);
 }
 [data-theme='classic'] .kicker::before {
-  width: auto;
-  height: auto;
-  background: none;
-  opacity: 1;
-  content: '§';
-  font-style: normal;
-}
-[data-theme='classic'] .home > section:not(.hero) .kicker:first-of-type::before,
-[data-theme='classic'] .home > section .split-text > .kicker::before,
-[data-theme='classic'] .home > section .section-head > .kicker::before {
-  content: '§ ' counter(sec, upper-roman) ' —';
+  display: none;
 }
 
 [data-theme='classic'] .btn {
@@ -252,17 +236,14 @@ html[data-theme='classic'] {
   border-color: var(--accent);
 }
 
-/* The nav as a masthead: a double rule under it. */
-[data-theme='classic'] .nav.is-scrolled {
-  background: rgba(243, 238, 228, 0.92);
-  backdrop-filter: none;
-  border-bottom: 3px double var(--text);
+/* Paper under the bar's wash, thick enough to read the links over the page. */
+[data-theme='classic'] .nav {
+  --nav-fill: 80%;
 }
-/* The corner panel as a sheet of the same paper, ruled in ink, no glow. */
+/* The corner panel as a sheet of the same paper, lifted by a soft shadow. */
 [data-theme='classic'] .nav-corner {
   background: var(--surface);
-  border-right: 1px solid var(--text);
-  box-shadow: 5px 0 16px rgba(27, 25, 22, 0.12);
+  box-shadow: 5px 0 18px rgba(27, 25, 22, 0.14);
 }
 [data-theme='classic'] .nav-logo {
   animation-duration: 6s;
@@ -305,15 +286,6 @@ html[data-theme='classic'] {
   text-transform: none;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--text);
-}
-.eyebrow-issue {
-  font: 600 12px var(--sans);
-  font-style: normal;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border: 1px solid currentColor;
-  margin-right: 6px;
 }
 [data-theme='classic'] .hero-roles {
   font: italic 400 20px var(--serif);
@@ -858,6 +830,10 @@ html[data-theme='retro'] {
   color: var(--signal);
 }
 
+/* Retro keeps its solid pixel bar, not the glass wash. */
+[data-theme='retro'] .nav::before {
+  display: none;
+}
 [data-theme='retro'] .nav.is-scrolled {
   background: var(--night);
   backdrop-filter: none;

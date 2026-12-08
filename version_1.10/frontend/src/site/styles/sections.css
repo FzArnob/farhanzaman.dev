@@ -672,17 +672,14 @@
   top: 0;
   height: 18px;
   white-space: nowrap;
-  font: 400 13.5px/18px var(--mono);
-  letter-spacing: 0.04em;
+  font: 300 14px/18px var(--sans);
+  letter-spacing: 0.06em;
   color: var(--agent, var(--signal));
-  /* Just the name, no card. A tight dark edge (not a soft halo) keeps the
-     letters sharp and readable over the threads and the rows. */
+  /* Just the name: thin letters, no outline. A wide soft glow in the page
+     colour lifts them off the threads without drawing an edge. */
   text-shadow:
-    0 1px 1px rgba(3, 5, 8, 0.95),
-    0 -1px 1px rgba(3, 5, 8, 0.95),
-    1px 0 1px rgba(3, 5, 8, 0.95),
-    -1px 0 1px rgba(3, 5, 8, 0.95),
-    0 0 6px rgba(3, 5, 8, 0.85);
+    0 0 10px var(--night),
+    0 0 4px var(--night);
   -webkit-font-smoothing: antialiased;
   will-change: transform;
 }
@@ -697,6 +694,23 @@
 }
 .agent-tag.a3 {
   --agent: #ff5c86;
+}
+/* On paper the bright screen colours wash out; use the ink versions. */
+[data-theme='classic'] .agent-tag {
+  font: italic 400 16px/18px var(--serif);
+  letter-spacing: 0.01em;
+}
+[data-theme='classic'] .agent-tag.a0 {
+  --agent: #0f6b63;
+}
+[data-theme='classic'] .agent-tag.a1 {
+  --agent: #2f4f8f;
+}
+[data-theme='classic'] .agent-tag.a2 {
+  --agent: #1d7a55;
+}
+[data-theme='classic'] .agent-tag.a3 {
+  --agent: #9b2335;
 }
 
 /* ---------------------------------------------------------------- loop */

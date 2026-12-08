@@ -534,7 +534,7 @@ export function HomePage() {
           <p className="eyebrow">
             {theme === 'classic' ? (
               <>
-                <span className="eyebrow-issue">No. 1.10</span> The work of {person.display_name} · {person.location} ·{' '}
+                The work of {person.display_name} · {person.location} ·{' '}
                 {new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
               </>
             ) : theme === 'retro' ? (
