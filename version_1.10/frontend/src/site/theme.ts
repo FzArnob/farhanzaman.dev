@@ -2,7 +2,7 @@
  * Three looks over the same content:
  *   dark     night sky, glowing particles, smooth motion (the default)
  *   classic  an editorial print: paper, ink, serif type, unhurried reveals
- *   retro    8-bit: pixel display type, a navy/cyan/gold palette, square particles, stepped motion
+ *   retro    console: one clean mono face, a navy/cyan/gold palette, fine square particles, crisp square frames
  *
  * The choice lives on <html data-theme>, so CSS does most of the work. Switching
  * waits for the new fonts first (text is split by measured lines), then
@@ -27,8 +27,8 @@ const FONTS: Record<Theme, { href: string; families: string[] } | null> = {
     families: ['400 1em Fraunces', 'italic 400 1em Fraunces', '400 1em Newsreader'],
   },
   retro: {
-    href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap',
-    families: ['1em "Press Start 2P"', '500 1em "Pixelify Sans"', '400 1em "IBM Plex Mono"'],
+    href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400..800;1,400&display=swap',
+    families: ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'],
   },
 };
 

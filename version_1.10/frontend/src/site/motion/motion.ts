@@ -93,14 +93,14 @@ export function reveal(root: HTMLElement): () => void {
       const scrollTrigger = { trigger: element, ...once };
 
       if (style === 'retro') {
-        // A terminal types it out: every character appears whole, one after another.
+        // A terminal types it out, each character fading in just behind the last.
         const split = SplitText.create(element, { type: 'chars,words', aria: 'auto' });
         splits.push(split);
         gsap.from(split.chars, {
           autoAlpha: 0,
-          duration: 0.01,
-          stagger: Math.min(0.045, 1.6 / Math.max(split.chars.length, 1)),
-          ease: 'none',
+          duration: 0.35,
+          stagger: Math.min(0.03, 1.2 / Math.max(split.chars.length, 1)),
+          ease: 'power1.out',
           delay,
           scrollTrigger,
         });
@@ -150,10 +150,8 @@ export function reveal(root: HTMLElement): () => void {
       const targets = stagger ? element.children : element;
       const common = { delay: Number(element.dataset.delay ?? 0), scrollTrigger: { trigger: element, ...once } };
       const each = (gap: number) => (row ? { each: gap, ease: 'none' } : stagger ? gap : 0);
-      if (row && style !== 'retro') gsap.from(targets, { y: 18, duration: style === 'classic' ? 1.3 : 1, ease: 'power3.out', ...common });
-      if (style === 'retro') {
-        gsap.from(targets, { y: row ? 0 : 24, autoAlpha: 0, duration: 0.5, ease: 'steps(4)', stagger: each(0.12), ...common });
-      } else if (style === 'classic') {
+      if (row) gsap.from(targets, { y: 18, duration: style === 'classic' ? 1.3 : 1, ease: 'power3.out', ...common });
+      if (style === 'classic') {
         gsap.from(targets, { ...(row ? {} : { y: 16 }), autoAlpha: 0, filter: 'blur(6px)', duration: 1.3, ease: 'power2.out', stagger: each(0.1), ...common });
       } else {
         gsap.from(targets, { ...(row ? {} : { y: 28 }), autoAlpha: 0, duration: 1, ease: 'power3.out', stagger: each(0.08), ...common });
@@ -168,8 +166,8 @@ export function reveal(root: HTMLElement): () => void {
       element.textContent = format(0);
       gsap.to(counter, {
         value: end,
-        duration: style === 'retro' ? 1.2 : 1.8,
-        ease: style === 'retro' ? 'steps(12)' : 'power2.out',
+        duration: 1.8,
+        ease: 'power2.out',
         onUpdate: () => {
           element.textContent = format(counter.value);
         },

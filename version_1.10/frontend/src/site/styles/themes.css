@@ -123,9 +123,9 @@ body {
   grid-template-rows: repeat(8, 1fr);
 }
 .pt-retro i {
-  background: #0d0b1e;
-  animation: pt-pixel 0.6s steps(1) forwards;
-  animation-delay: calc(var(--d) * 0.5s);
+  background: var(--night);
+  animation: pt-pixel 0.35s ease-out forwards;
+  animation-delay: calc(var(--d) * 0.4s);
 }
 @keyframes pt-pixel {
   to {
@@ -734,9 +734,9 @@ html[data-theme='classic'] {
   font-size: clamp(24px, 2.2vw, 32px);
 }
 
-/* ===================================================== RETRO: 8-bit */
+/* ===================================================== RETRO: console */
 /* Sweetie-16 inspired: navy, cyan, gold, sky and periwinkle. No red, no green.
-   Pixel display type for headings, a clean mono for reading. */
+   One clean mono face, crisp square frames, smooth motion. */
 
 html[data-theme='retro'] {
   --night: #1a1c2c;
@@ -757,14 +757,14 @@ html[data-theme='retro'] {
   --sky: #41a6f6;
   --peri: #a3a7ff;
   --ink: #12131f;
-  --pixel: 'Press Start 2P', monospace;
-  --display: 'Pixelify Sans', 'Press Start 2P', monospace;
-  --sans: 'IBM Plex Mono', ui-monospace, monospace;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --ease: steps(6);
-  /* A hard 3px pixel frame, drawn with shadows so the corners stay square. */
-  --px: 0 -3px 0 0 var(--line-2), 0 3px 0 0 var(--line-2), -3px 0 0 0 var(--line-2), 3px 0 0 0 var(--line-2);
-  --px-on: 0 -3px 0 0 var(--signal), 0 3px 0 0 var(--signal), -3px 0 0 0 var(--signal), 3px 0 0 0 var(--signal);
+  --pixel: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --sans: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A crisp 2px square frame, drawn as a shadow so it takes no room. */
+  --px: 0 0 0 2px var(--line-2);
+  --px-on: 0 0 0 2px var(--signal);
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM0 1h2v1H0zM0 2h3v1H0zM0 3h4v1H0zM0 4h5v1H0zM0 5h6v1H0zM0 6h4v1H0zM0 7h1v1H0zM2 7h2v1H2zM3 8h1v2H3z' fill='%23f4f4f4'/%3E%3Cpath d='M1 2h1v1H1zM1 3h2v1H1zM1 4h3v1H1zM1 5h4v1H1z' fill='%2373eff7'/%3E%3C/svg%3E")
       0 0,
     auto;
@@ -772,6 +772,10 @@ html[data-theme='retro'] {
 [data-theme='retro'] body {
   font-size: 15.5px;
   line-height: 1.65;
+}
+/* Square scrollbar thumbs, the page's and the chat's alike. */
+[data-theme='retro'] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
 }
 [data-theme='retro'] ::selection {
   background: var(--gold);
@@ -785,82 +789,73 @@ html[data-theme='retro'] {
     radial-gradient(120% 95% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.5));
 }
 
-/* --- type: pixel display for headings, mono for reading */
+/* --- type: one mono face, bold for headings */
 [data-theme='retro'] :is(h1, h2, h3, .row-name, .next-name, .number b, .result b, .thesis-text, .contact-title,
     .nav-brand, .nav-sheet-label, .hobby-tabs b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
     .steps b, .loop-word, .contact-mail) {
   font-family: var(--display);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 [data-theme='retro'] :is(.kicker, .btn, .eyebrow, .scroll-cue, .filters button, .picker-button,
     .steps-n, .focus-n, .row-n, .timeline-when, .case-meta dt, .back, .stack-row b, .coders-label,
     .story-cell span, .loop-row b, .form label span, .footer-base) {
   font-family: var(--pixel);
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
 }
 [data-theme='retro'] h1 {
-  font-size: clamp(38px, 5.6vw, 84px);
-  line-height: 1.05;
-  text-shadow: 4px 4px 0 var(--surface);
+  font-size: clamp(28px, 3.3vw, 50px);
+  line-height: 1.1;
+}
+/* Mono letters are wide: give the line more of them. */
+[data-theme='retro'] .hero-title {
+  max-width: 19ch;
 }
 [data-theme='retro'] h2 {
-  font-size: clamp(28px, 3.4vw, 48px);
-  line-height: 1.12;
-  text-shadow: 3px 3px 0 var(--surface);
+  font-size: clamp(26px, 3.1vw, 44px);
+  line-height: 1.14;
 }
 [data-theme='retro'] h3 {
   color: var(--gold);
 }
 
-/* --- section labels: a stage counter */
-[data-theme='retro'] .home {
-  counter-reset: stage;
-}
-[data-theme='retro'] .home > section:not(.hero) {
-  counter-increment: stage;
-}
+/* --- section labels: a console prompt */
 [data-theme='retro'] .kicker {
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.6;
   color: var(--gold);
 }
 [data-theme='retro'] .kicker::before {
-  content: '▶';
+  content: '>';
   width: auto;
   height: auto;
   background: none;
   opacity: 1;
   color: var(--signal);
-  animation: blink 1.1s steps(1) infinite;
-}
-[data-theme='retro'] .home > section > .wrap > .kicker:first-child::after,
-[data-theme='retro'] .home > section .split-text > .kicker::after,
-[data-theme='retro'] .home > section .section-head > .kicker::after,
-[data-theme='retro'] .home > section .thesis-pin .kicker::after {
-  content: 'STAGE 1-' counter(stage);
-  margin-left: 14px;
-  color: var(--peri);
 }
 
 /* --- buttons and controls: square, framed, pressable */
 [data-theme='retro'] .btn {
   height: 46px;
   border-radius: 0;
-  font-size: 10px;
+  font-size: 12.5px;
   box-shadow: var(--px);
   margin: 3px;
-  transition: none;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.25s,
+    transform 0.15s var(--ease);
 }
 [data-theme='retro'] .btn-solid {
   background: var(--signal);
   color: var(--ink);
-  box-shadow: 0 -3px 0 0 var(--signal), 0 3px 0 0 var(--signal), -3px 0 0 0 var(--signal), 3px 0 0 0 var(--signal), 6px 6px 0 3px var(--ink);
+  box-shadow: 0 0 0 2px var(--signal), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
 }
 [data-theme='retro'] .btn-solid:hover {
   background: var(--gold);
-  box-shadow: 0 -3px 0 0 var(--gold), 0 3px 0 0 var(--gold), -3px 0 0 0 var(--gold), 3px 0 0 0 var(--gold), 6px 6px 0 3px var(--ink);
+  box-shadow: 0 0 0 2px var(--gold), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
 }
 [data-theme='retro'] .btn:active {
   transform: translate(3px, 3px) !important;
@@ -884,7 +879,7 @@ html[data-theme='retro'] {
   backdrop-filter: none;
   border-bottom: 3px solid var(--surface);
 }
-/* The corner panel as a pixel staircase; the logo bobs in two frames. */
+/* The corner panel as a fine pixel staircase. */
 [data-theme='retro'] .nav-corner {
   top: 0;
   left: 0;
@@ -895,34 +890,19 @@ html[data-theme='retro'] {
   transform: none;
   box-shadow: none;
   background: var(--surface);
-  clip-path: polygon(0 0, 208px 0, 208px 16px, 192px 16px, 192px 32px, 176px 32px, 176px 48px, 160px 48px, 160px 64px, 144px 64px, 144px 80px, 128px 80px, 128px 96px, 112px 96px, 112px 112px, 96px 112px, 96px 128px, 80px 128px, 80px 144px, 64px 144px, 64px 160px, 48px 160px, 48px 176px, 32px 176px, 32px 192px, 16px 192px, 16px 208px, 0px 208px, 0 208px);
-  animation: nav-corner-px 0.6s steps(6) both;
-}
-[data-theme='retro'] .nav-logo {
-  animation: logo-bob 1.2s steps(2) 0.6s infinite;
-}
-[data-theme='retro'] .nav-brand,
-[data-theme='retro'] .nav-links,
-[data-theme='retro'] .nav > .theme-button,
-[data-theme='retro'] .nav-menu {
-  animation-timing-function: steps(6);
-  animation-duration: 0.6s;
+  clip-path: polygon(0 0, 208px 0, 208px 4px, 204px 4px, 204px 8px, 200px 8px, 200px 12px, 196px 12px, 196px 16px, 192px 16px, 192px 20px, 188px 20px, 188px 24px, 184px 24px, 184px 28px, 180px 28px, 180px 32px, 176px 32px, 176px 36px, 172px 36px, 172px 40px, 168px 40px, 168px 44px, 164px 44px, 164px 48px, 160px 48px, 160px 52px, 156px 52px, 156px 56px, 152px 56px, 152px 60px, 148px 60px, 148px 64px, 144px 64px, 144px 68px, 140px 68px, 140px 72px, 136px 72px, 136px 76px, 132px 76px, 132px 80px, 128px 80px, 128px 84px, 124px 84px, 124px 88px, 120px 88px, 120px 92px, 116px 92px, 116px 96px, 112px 96px, 112px 100px, 108px 100px, 108px 104px, 104px 104px, 104px 108px, 100px 108px, 100px 112px, 96px 112px, 96px 116px, 92px 116px, 92px 120px, 88px 120px, 88px 124px, 84px 124px, 84px 128px, 80px 128px, 80px 132px, 76px 132px, 76px 136px, 72px 136px, 72px 140px, 68px 140px, 68px 144px, 64px 144px, 64px 148px, 60px 148px, 60px 152px, 56px 152px, 56px 156px, 52px 156px, 52px 160px, 48px 160px, 48px 164px, 44px 164px, 44px 168px, 40px 168px, 40px 172px, 36px 172px, 36px 176px, 32px 176px, 32px 180px, 28px 180px, 28px 184px, 24px 184px, 24px 188px, 20px 188px, 20px 192px, 16px 192px, 16px 196px, 12px 196px, 12px 200px, 8px 200px, 8px 204px, 4px 204px, 4px 208px, 0px 208px, 0 208px);
+  animation: nav-corner-px 0.8s var(--ease) both;
 }
 @keyframes nav-corner-px {
   from {
     transform: translate(-208px, -208px);
   }
 }
-@keyframes logo-bob {
-  50% {
-    transform: translateY(-4px);
-  }
-}
 @media (max-width: 900px) {
   [data-theme='retro'] .nav-corner {
     width: 126px;
     height: 126px;
-    clip-path: polygon(0 0, 126px 0, 126px 14px, 112px 14px, 112px 28px, 98px 28px, 98px 42px, 84px 42px, 84px 56px, 70px 56px, 70px 70px, 56px 70px, 56px 84px, 42px 84px, 42px 98px, 28px 98px, 28px 112px, 14px 112px, 14px 126px, 0px 126px, 0 126px);
+    clip-path: polygon(0 0, 126px 0, 126px 3px, 123px 3px, 123px 6px, 120px 6px, 120px 9px, 117px 9px, 117px 12px, 114px 12px, 114px 15px, 111px 15px, 111px 18px, 108px 18px, 108px 21px, 105px 21px, 105px 24px, 102px 24px, 102px 27px, 99px 27px, 99px 30px, 96px 30px, 96px 33px, 93px 33px, 93px 36px, 90px 36px, 90px 39px, 87px 39px, 87px 42px, 84px 42px, 84px 45px, 81px 45px, 81px 48px, 78px 48px, 78px 51px, 75px 51px, 75px 54px, 72px 54px, 72px 57px, 69px 57px, 69px 60px, 66px 60px, 66px 63px, 63px 63px, 63px 66px, 60px 66px, 60px 69px, 57px 69px, 57px 72px, 54px 72px, 54px 75px, 51px 75px, 51px 78px, 48px 78px, 48px 81px, 45px 81px, 45px 84px, 42px 84px, 42px 87px, 39px 87px, 39px 90px, 36px 90px, 36px 93px, 33px 93px, 33px 96px, 30px 96px, 30px 99px, 27px 99px, 27px 102px, 24px 102px, 24px 105px, 21px 105px, 21px 108px, 18px 108px, 18px 111px, 15px 111px, 15px 114px, 12px 114px, 12px 117px, 9px 117px, 9px 120px, 6px 120px, 6px 123px, 3px 123px, 3px 126px, 0px 126px, 0 126px);
   }
 }
 [data-theme='retro'] .nav-links a {
@@ -933,7 +913,6 @@ html[data-theme='retro'] {
   height: 3px;
   bottom: -8px;
   background: var(--signal);
-  transition: none;
 }
 [data-theme='retro'] :is(.theme-button, .nav-menu) {
   border-radius: 0;
@@ -953,11 +932,9 @@ html[data-theme='retro'] {
   background: var(--night);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  animation-timing-function: steps(4);
 }
 [data-theme='retro'] .nav-sheet-links a {
   border-bottom: 3px solid var(--surface);
-  animation-timing-function: steps(5);
 }
 [data-theme='retro'] .nav-sheet-links a:first-child {
   border-top: 3px solid var(--surface);
@@ -967,21 +944,16 @@ html[data-theme='retro'] {
   letter-spacing: 0;
 }
 [data-theme='retro'] .nav-sheet-num {
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--gold);
 }
 [data-theme='retro'] .nav-sheet-links svg {
-  transition: none;
 }
 
 /* --- hero */
 [data-theme='retro'] .eyebrow {
-  font-size: 9.5px;
+  font-size: 12.5px;
   color: var(--dim);
-}
-.eyebrow-p1 {
-  color: var(--gold);
-  animation: blink 1.3s steps(1) infinite;
 }
 [data-theme='retro'] .hero-roles {
   font: 500 18px var(--display);
@@ -996,31 +968,25 @@ html[data-theme='retro'] {
   line-height: 1.7;
 }
 [data-theme='retro'] .scroll-cue {
-  font-size: 9px;
+  font-size: 12.5px;
   color: var(--gold);
 }
-[data-theme='retro'] .scroll-label {
-  animation: blink 1.1s steps(1) infinite;
-}
-/* A square pixel mouse in gold, its wheel stepping down. */
+/* A square mouse in gold. */
 [data-theme='retro'] .scroll-mouse {
   border-radius: 0;
   border: 3px solid var(--gold);
   box-shadow: none;
-  animation-timing-function: steps(2);
 }
 [data-theme='retro'] .scroll-mouse i {
   border-radius: 0;
   background: var(--gold);
   box-shadow: none;
-  animation-timing-function: steps(3);
 }
 [data-theme='retro'] .swipe-hand {
   stroke: var(--gold);
   stroke-width: 2.2;
   stroke-linejoin: miter;
   filter: none;
-  animation-timing-function: steps(4);
 }
 [data-theme='retro'] .swipe-touch {
   border-radius: 0;
@@ -1042,7 +1008,6 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .thesis-text .w {
   color: #5d6a8c;
-  transition: none;
 }
 [data-theme='retro'] .thesis-text .w.lit {
   color: var(--text);
@@ -1086,7 +1051,7 @@ html[data-theme='retro'] {
   border-left: 3px dotted var(--surface);
 }
 [data-theme='retro'] :is(.steps-n, .focus-n, .row-n, .timeline-when) {
-  font-size: 9px;
+  font-size: 12.5px;
   color: var(--sky);
 }
 [data-theme='retro'] .steps li {
@@ -1097,7 +1062,6 @@ html[data-theme='retro'] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   margin: 3px;
-  transition: none;
 }
 [data-theme='retro'] .steps li:hover {
   box-shadow: var(--px-on);
@@ -1114,10 +1078,9 @@ html[data-theme='retro'] {
   background: var(--night);
   backdrop-filter: none;
   margin: 3px;
-  transition: none;
 }
 [data-theme='retro'] .filters button {
-  font-size: 9px;
+  font-size: 12.5px;
 }
 /* The section index as a pixel panel. */
 [data-theme='retro'] .case-index-pills {
@@ -1132,8 +1095,7 @@ html[data-theme='retro'] {
 [data-theme='retro'] .case-index button {
   border-radius: 0;
   border: 0;
-  font-size: 9px;
-  transition: none;
+  font-size: 12.5px;
 }
 [data-theme='retro'] .case-index button.is-on {
   background: var(--signal);
@@ -1155,7 +1117,6 @@ html[data-theme='retro'] {
   background: var(--surface);
   transform: none;
   opacity: 0;
-  transition: none;
 }
 [data-theme='retro'] .row:hover::before {
   opacity: 1;
@@ -1167,7 +1128,7 @@ html[data-theme='retro'] {
   color: var(--signal);
 }
 [data-theme='retro'] .row:hover .row-name::before {
-  content: '▶ ';
+  content: '> ';
   color: var(--gold);
 }
 [data-theme='retro'] :is(.row-go, .next-go) {
@@ -1201,13 +1162,11 @@ html[data-theme='retro'] {
   margin: 3px;
 }
 [data-theme='retro'] :is(.masonry-item, .video-thumb, .wall-item, .beyond-clip-thumb) img {
-  transition: none;
 }
 [data-theme='retro'] :is(.wall-item, .beyond-clip-thumb, .beyond-clip-thumb i, .beyond-play) {
   border-radius: 0;
 }
 [data-theme='retro'] .wall-item {
-  transition: none;
 }
 [data-theme='retro'] .beyond-wall {
   padding: 6px;
@@ -1224,7 +1183,7 @@ html[data-theme='retro'] {
   background: var(--ink);
   box-shadow:
     var(--px),
-    6px 6px 0 3px rgba(0, 0, 0, 0.35);
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -1242,8 +1201,7 @@ html[data-theme='retro'] {
 /* --- contact */
 [data-theme='retro'] .contact-title {
   font-size: clamp(40px, 6.4vw, 96px);
-  line-height: 1.02;
-  text-shadow: 5px 5px 0 var(--surface);
+  line-height: 1.04;
 }
 [data-theme='retro'] .contact-mail {
   color: var(--gold);
@@ -1263,7 +1221,7 @@ html[data-theme='retro'] {
   background: var(--ink);
 }
 [data-theme='retro'] .form label span {
-  font-size: 9px;
+  font-size: 12.5px;
   color: var(--gold);
 }
 
@@ -1284,7 +1242,7 @@ html[data-theme='retro'] {
   backdrop-filter: none;
 }
 [data-theme='retro'] :is(.story-cell span, .case-meta dt, .back, .stack-row b, .coders-label, .loop-row b) {
-  font-size: 9px;
+  font-size: 12.5px;
   color: var(--gold);
 }
 [data-theme='retro'] .feature-list li::before {
@@ -1302,27 +1260,19 @@ html[data-theme='retro'] {
 [data-theme='retro'] .cloud .is-hot {
   color: var(--gold);
 }
-/* Retro: square pills, a stepped ring. */
+/* Retro: square pills. */
 [data-theme='retro'] .coder-badge,
 [data-theme='retro'] .coder-badge::before,
 [data-theme='retro'] .coder-badge::after {
   border-radius: 0;
-}
-[data-theme='retro'] .coder-badge::before {
-  animation-timing-function: steps(8);
 }
 [data-theme='retro'] .footer {
   background: var(--night);
   border-top: 3px solid var(--surface);
 }
 [data-theme='retro'] .footer-base {
-  font-size: 9px;
-  /* The pixel face reports almost no line gap: wrapped lines would touch. */
-  line-height: 1.9;
-}
-[data-theme='retro'] .footer-base span:last-child::before {
-  content: 'CONTINUE? ';
-  color: var(--gold);
+  font-size: 12.5px;
+  line-height: 1.7;
 }
 
 /* --- SyncBot as a dialog box; the launcher a pixel robot */
@@ -1330,13 +1280,7 @@ html[data-theme='retro'] {
   border-radius: 0;
   background: var(--surface);
   border: 0;
-  box-shadow: var(--px-on), 6px 6px 0 3px var(--ink);
-  animation: hop 1.6s steps(2) infinite;
-}
-@keyframes hop {
-  50% {
-    transform: translateY(-4px);
-  }
+  box-shadow: var(--px-on), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
 }
 [data-theme='retro'] .agent-launcher-glow {
   display: none;
@@ -1344,7 +1288,7 @@ html[data-theme='retro'] {
 [data-theme='retro'] .agent-launcher-label {
   background: none;
   color: var(--gold);
-  font: 400 10px var(--pixel);
+  font: 500 13px var(--pixel);
 }
 [data-theme='retro'] :is(.agent-is-panel, .agent-hello, .picker-menu) {
   border-radius: 0;
@@ -1353,9 +1297,8 @@ html[data-theme='retro'] {
   box-shadow:
     var(--px-on),
     0 0 0 9px var(--surface),
-    12px 12px 0 9px rgba(0, 0, 0, 0.5);
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
   backdrop-filter: none;
-  animation: none;
 }
 [data-theme='retro'] .agent-is-panel {
   margin: 0 10px 10px 0;
@@ -1382,7 +1325,7 @@ html[data-theme='retro'] {
   color: var(--gold);
 }
 [data-theme='retro'] .picker-button {
-  font-size: 8.5px;
+  font-size: 12.5px;
 }
 [data-theme='retro'] .agent-empty h3 {
   font-size: 24px;
@@ -1393,10 +1336,6 @@ html[data-theme='retro'] {
   background: var(--surface);
   border: 0;
   box-shadow: 0 0 0 3px var(--sky);
-}
-[data-theme='retro'] .msg-bubble::before {
-  content: 'YOU › ';
-  color: var(--gold);
 }
 [data-theme='retro'] .msg-avatar {
   border-radius: 0;
@@ -1424,7 +1363,6 @@ html[data-theme='retro'] {
   border: 0;
   box-shadow: 0 0 0 2px var(--line-2);
   background: var(--ink);
-  transition: none;
 }
 [data-theme='retro'] .composer {
   box-shadow: var(--px);
@@ -1432,6 +1370,9 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .composer:focus-within {
   box-shadow: var(--px-on);
+}
+[data-theme='retro'] .mic-bars i {
+  border-radius: 0;
 }
 [data-theme='retro'] .composer-send {
   border-radius: 0;
@@ -1454,6 +1395,24 @@ html[data-theme='retro'] {
   border-radius: 0;
   border-color: var(--text);
 }
+/* The compact side panel, in the looks that set their own sizes. */
+@media (min-width: 761px) {
+  [data-theme='classic'] .agent-is-panel .md {
+    font-size: 15px;
+  }
+  [data-theme='classic'] .agent-is-panel .agent-id b {
+    font-size: 17px;
+  }
+  [data-theme='classic'] .agent-is-panel .agent-empty h3 {
+    font-size: 21px;
+  }
+  [data-theme='retro'] .agent-is-panel .agent-id b {
+    font-size: 15px;
+  }
+  [data-theme='retro'] .agent-is-panel .agent-empty h3 {
+    font-size: 19px;
+  }
+}
 
 /* -------------------------------------- phone reading panes, per theme */
 
@@ -1465,7 +1424,7 @@ html[data-theme='retro'] {
 }
 /* Retro: solid pixel panels, as everywhere else in that theme. */
 [data-theme='retro'] {
-  /* The staircase wedge: 208px (126px on a phone) with a 2px bob. */
+  /* The staircase wedge: 208px (126px on a phone). */
   --brand-x: 47px;
   --brand-y: 48px;
   --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
@@ -1476,6 +1435,24 @@ html[data-theme='retro'] {
   [data-theme='retro'] {
     --brand-x: 27px;
     --brand-y: 28px;
+    /* Crisp pixel particles read as noise through thin glass: near-solid
+       panes, so only a soft glow of the logo shows behind the text. */
+    --glass: color-mix(in srgb, var(--night) 88%, transparent);
+    --glass-blur: blur(4px);
+    /* Text outside the panes: a tight, dense halo, near solid around the letters. */
+    --halo:
+      0 0 1px var(--night),
+      0 0 2px var(--night),
+      0 0 3px var(--night),
+      0 0 5px var(--night),
+      0 0 8px var(--night),
+      0 0 12px var(--night),
+      0 0 18px var(--night),
+      0 0 28px color-mix(in srgb, var(--night) 85%, transparent);
+  }
+  /* On a phone the shapes stand behind the words: solid pixels, toned down. */
+  [data-theme='retro'] .stage {
+    opacity: 0.55;
   }
   [data-theme='retro'] :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video, .hero-copy),
   [data-theme='retro'] .case-block:not(#story) {

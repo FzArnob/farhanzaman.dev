@@ -126,8 +126,6 @@ const VERTEX = /* glsl */ `
 
   void main() {
     float t = clamp(uMix * (1.0 + uSpread) - aDelay * uSpread, 0.0, 1.0);
-    // Retro moves in frames, not curves.
-    if (uStyle > 1.5) t = floor(t * 7.0) / 7.0;
     float e = ease(t);
 
     // Twisting particles turn about the twist axis (Rodrigues' rotation).
@@ -170,7 +168,7 @@ const VERTEX = /* glsl */ `
       vec2 px = (gl_Position.xy / gl_Position.w * 0.5 + 0.5) * uRes;
       px = floor(px / uGrid) * uGrid + uGrid * 0.5;
       gl_Position.xy = (px / uRes * 2.0 - 1.0) * gl_Position.w;
-      gl_PointSize = uGrid * (fract(aSeed * 5.1) > 0.82 ? 2.0 : 1.0);
+      gl_PointSize = uGrid;
       // cyan, gold, white, periwinkle: no red, no green
       vColor = crimson > 0.35 ? vec3(1.0, 0.804, 0.459)
         : teal > 0.35 ? vec3(0.451, 0.937, 0.969)
@@ -760,7 +758,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     this.material.uniforms.uPixel.value = h * ratio * 0.9;
     this.material.uniforms.uRes.value.set(w * ratio, h * ratio);
-    this.material.uniforms.uGrid.value = Math.round((w < 760 ? 4 : 6) * ratio);
+    this.material.uniforms.uGrid.value = Math.max(2, Math.round(3 * ratio));
     const wasNarrow = this.narrow;
     this.narrow = w < 900;
     if (wasNarrow !== this.narrow) this.layout(0);
