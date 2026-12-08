@@ -81,12 +81,16 @@ export function detectVoiceSupport(): VoiceSupport {
 const ERROR_TEXT: Record<string, string> = {
   'not-allowed': 'Microphone access is blocked. Allow it from the address bar, then try again.',
   'service-not-allowed': 'The browser would not start its speech service.',
-  'no-speech': 'I did not catch that — tap the mic and try again.',
   'audio-capture': 'No microphone was found on this device.',
   network: 'The browser speech service could not be reached.',
-  // The visitor pressed stop; they know why it stopped.
-  aborted: '',
 };
+
+/**
+ * Errors that are part of a normal session rather than a failure: a pause
+ * long enough for the browser to give up ("no-speech"), or our own stop.
+ * The session just carries on listening.
+ */
+const PASSING_ERRORS = new Set(['no-speech', 'aborted']);
 
 /* ------------------------------------------------------------------- input */
 
@@ -96,21 +100,27 @@ export const METER_BARS = 20;
 /** How often a fresh sample enters the meter and the older ones shuffle along. */
 const METER_STEP_MS = 60;
 
+/** One press listens for at most this long, then stops by itself. */
+export const LISTEN_LIMIT_MS = 60_000;
+
 export interface ListenHandlers {
   /** Recent 0..1 microphone loudness, one entry per meter bar, oldest first. */
   onLevel: (levels: number[]) => void;
-  /** Best guess so far, replaced as the visitor keeps talking. */
-  onInterim: (text: string) => void;
-  onFinal: (text: string) => void;
+  /**
+   * What has been heard so far: `settled` will not change any more, `guess`
+   * is the browser's best guess at the words still being spoken.
+   */
+  onText: (settled: string, guess: string) => void;
+  /** A real failure (no mic, blocked, offline). Listening ends after it. */
   onError: (message: string) => void;
-  /** Recognition has released the microphone, whatever the outcome. */
-  onEnd: () => void;
+  /** Listening is over and the microphone is released. `text` is everything heard. */
+  onEnd: (text: string) => void;
 }
 
 export interface ListenSession {
-  /** Ends the utterance and keeps whatever was heard. */
+  /** Ends listening and keeps whatever was heard. */
   stop(): void;
-  /** Throws the utterance away. */
+  /** Throws it away. */
   abort(): void;
 }
 
@@ -176,39 +186,72 @@ export async function startListening(handlers: ListenHandlers): Promise<ListenSe
 
   const recognition = new Ctor();
   recognition.lang = 'en-US';
-  // One question per press: recognition closes itself on the first pause, which
-  // is the cue to send. Continuous mode would leave the visitor hunting for stop.
-  recognition.continuous = false;
+  // Keep listening through pauses: the visitor ends it (or the minute does).
+  recognition.continuous = true;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
 
+  const join = (...parts: string[]) => parts.map((part) => part.trim()).filter(Boolean).join(' ');
+
+  // The browser can end a recognition run on its own (a long pause, its own
+  // time limit). Each run starts afresh, so what earlier runs settled is kept here.
+  let earlier = '';
+  let settled = '';
+  let guess = '';
+  let stopped = false;
+  let ended = false;
   let stopMeter: (() => void) | null = null;
-  const release = () => {
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    recognition.stop();
+  };
+  const limit = window.setTimeout(stop, LISTEN_LIMIT_MS);
+  const finish = (keep: boolean) => {
+    if (ended) return;
+    ended = true;
+    window.clearTimeout(limit);
     stopMeter?.();
     stopMeter = null;
+    // A stop can land before the last words settle: keep the guess too.
+    handlers.onEnd(keep ? join(earlier, settled, guess) : '');
   };
 
   recognition.onresult = (event) => {
-    let interim = '';
-    let final = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+    let done = '';
+    let pending = '';
+    for (let i = 0; i < event.results.length; i += 1) {
       const result = event.results[i];
       const text = result[0]?.transcript ?? '';
-      if (result.isFinal) final += text;
-      else interim += text;
+      if (result.isFinal) done = join(done, text);
+      else pending = join(pending, text);
     }
-    if (interim.trim()) handlers.onInterim(interim.trim());
-    if (final.trim()) handlers.onFinal(final.trim());
+    settled = done;
+    guess = pending;
+    handlers.onText(join(earlier, settled), guess);
   };
 
   recognition.onerror = (event) => {
-    const message = ERROR_TEXT[event.error] ?? 'Voice input failed. Type your question instead.';
-    if (message) handlers.onError(message);
+    if (PASSING_ERRORS.has(event.error)) return;
+    stopped = true;
+    handlers.onError(ERROR_TEXT[event.error] ?? 'Voice input failed. Type your question instead.');
   };
 
   recognition.onend = () => {
-    release();
-    handlers.onEnd();
+    if (stopped) {
+      finish(true);
+      return;
+    }
+    // Ended by itself mid-session: carry what it heard and listen again.
+    earlier = join(earlier, settled, guess);
+    settled = '';
+    guess = '';
+    try {
+      recognition.start();
+    } catch {
+      finish(true);
+    }
   };
 
   // The meter is a nicety — if the raw mic tap fails, recognition still runs and
@@ -217,10 +260,11 @@ export async function startListening(handlers: ListenHandlers): Promise<ListenSe
   recognition.start();
 
   return {
-    stop: () => recognition.stop(),
+    stop,
     abort: () => {
-      release();
+      stopped = true;
       recognition.abort();
+      finish(false);
     },
   };
 }

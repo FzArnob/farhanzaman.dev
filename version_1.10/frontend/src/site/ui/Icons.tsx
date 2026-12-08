@@ -69,14 +69,14 @@ export function Mark({ size = 28 }: { size?: number }) {
   );
 }
 
-/** The look switcher's icon: a moon, a serif "Aa", or a pixel invader. */
+/** The look switcher's icon: a moon, a serif "Aa", or a console prompt. */
 export function ThemeIcon({ theme }: { theme: Theme }) {
   if (theme === 'retro') {
-    // 11×8 invader
-    const rows = ['00100000100', '00010001000', '00111111100', '01101110110', '11111111111', '10111111101', '10100000101', '00011011000'];
+    // A console prompt: >_
     return (
-      <svg width="22" height="16" viewBox="0 0 11 8" shapeRendering="crispEdges" aria-hidden="true">
-        {rows.flatMap((row, y) => [...row].map((c, x) => (c === '1' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" /> : null)))}
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="square" aria-hidden="true">
+        <rect x="2.5" y="4.5" width="19" height="15" strokeWidth={1.6} />
+        <path d="M7 9.5l3 2.5-3 2.5M12 15h5" />
       </svg>
     );
   }

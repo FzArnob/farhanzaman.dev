@@ -586,10 +586,6 @@ export function HomePage() {
                 The work of {person.display_name} · {person.location} ·{' '}
                 {new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
               </>
-            ) : theme === 'retro' ? (
-              <>
-                <span className="eyebrow-p1">PLAYER 1</span> {person.display_name.toUpperCase()} · {person.location.split(',')[0].toUpperCase()}
-              </>
             ) : (
               <>
                 <span className="dot" /> {person.display_name} · {person.location}
@@ -607,10 +603,10 @@ export function HomePage() {
           <div className="hero-actions">
             {/* These two stay put: no pointer drift, so they always sit level. */}
             <Link to="/work" className="btn btn-solid" onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
-              {theme === 'retro' ? '▶ PRESS START' : theme === 'classic' ? 'Read the work' : 'See the work'} <Icon name="arrow" size={16} />
+              {theme === 'classic' ? 'Read the work' : 'See the work'} <Icon name="arrow" size={16} />
             </Link>
             <a className="btn btn-ghost btn-download" href={`/${person.resume}`} download onClick={() => track('RESUME', 'CLICK', 'HERO')}>
-              {theme === 'retro' ? 'GET RESUME' : 'Resume'}
+              Resume
               {/* Drawn in two parts so the arrow can drop into the tray on hover. */}
               <svg className="dl" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path className="dl-arrow" d="M12 4v11M7 10l5 5 5-5" />

@@ -308,6 +308,46 @@ function BotMessage({
   );
 }
 
+/* ------------------------------------------------------------------ voice */
+
+/**
+ * What the microphone has heard, word by word: settled words in the text
+ * colour, the browser's guess at the rest in grey. Each word fades in once,
+ * when it first appears; a guess that settles just changes colour.
+ */
+function Heard({ settled, guess }: { settled: string; guess: string }) {
+  const done = settled.split(/\s+/).filter(Boolean);
+  const words = [...done, ...guess.split(/\s+/).filter(Boolean)];
+  return (
+    <div className="composer-heard" aria-live="polite">
+      {words.length === 0 && <span className="composer-heard-hint">Listening… speak your question</span>}
+      {words.map((word, index) => (
+        <span key={index} className={index < done.length ? 'is-settled' : 'is-guess'}>
+          {word}{' '}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Three bars beside the mic that move with the voice: the mic is live. */
+function MicBars({ levels }: { levels: number[] }) {
+  const n = levels.length;
+  const at = (back: number) => (n > back ? levels[n - 1 - back] : 0);
+  // The newest sample in the middle, two older ones either side: a small wave.
+  const bars = [at(2), at(0), at(1)];
+  return (
+    <span className="mic-bars" aria-hidden="true">
+      {bars.map((level, index) => (
+        <i key={index} style={{ transform: `scaleY(${0.25 + Math.min(level, 1) * 0.75})` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Where the chat panel fills the whole screen (agent.css says the same). */
+const NARROW = '(max-width: 760px)';
+
 /* ------------------------------------------------------------------ agent */
 
 export function Agent() {
@@ -329,6 +369,9 @@ export function Agent() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [levels, setLevels] = useState<number[]>([]);
+  // While listening: words that have settled (white) and the browser's guess at the rest (grey).
+  const [heard, setHeard] = useState({ settled: '', guess: '' });
+  const [voiceError, setVoiceError] = useState('');
   const [greeting, setGreeting] = useState(false);
   const [waving, setWaving] = useState(false);
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760);
@@ -355,9 +398,26 @@ export function Agent() {
     wasOnPage.current = onPage;
   }, [onPage]);
 
+  // On a narrow screen the panel fills the screen too. Whenever the chat covers
+  // the page, the page stands still and only the chat scrolls.
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   useEffect(() => {
-    lockScroll(mode === 'full');
-    document.documentElement.classList.toggle('agent-full', mode === 'full');
+    const query = window.matchMedia(NARROW);
+    const onChange = () => setNarrow(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  const covers = mode === 'full' || (mode === 'panel' && narrow);
+  useEffect(() => {
+    lockScroll(covers);
+    document.documentElement.classList.toggle('agent-covers', covers);
+    return () => {
+      lockScroll(false);
+      document.documentElement.classList.remove('agent-covers');
+    };
+  }, [covers]);
+
+  useEffect(() => {
     if (mode !== 'closed') {
       // The site's numbers at once; the visitor's own count once the browser check has passed.
       let personal = false;
@@ -371,7 +431,6 @@ export function Agent() {
       });
       window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 220);
     }
-    return () => lockScroll(false);
   }, [mode]);
 
   // Every visit: SyncBot waves twice from its corner and says hello in a
@@ -482,32 +541,48 @@ export function Agent() {
     }
   };
 
+  // Speaking fills the box; it never sends. The visitor reads it, edits it
+  // if they like, and sends it themselves. A second press (or a minute) stops it.
   const toggleVoice = async () => {
     if (listening) {
       listenRef.current?.stop();
       return;
     }
+    // Whatever was typed already stays, and the spoken words follow it.
+    const before = input.trim();
+    setVoiceError('');
+    setHeard({ settled: before, guess: '' });
+    setLevels([]);
+    setListening(true);
+    track('AGENT', 'CLICK', 'VOICE');
     try {
-      setListening(true);
-      track('AGENT', 'CLICK', 'VOICE');
       listenRef.current = await startListening({
         onLevel: setLevels,
-        onInterim: (text) => setInput(text),
-        onFinal: (text) => {
-          setInput('');
-          void send(text);
-        },
-        onError: (message) => setInput(message),
-        onEnd: () => {
-          setListening(false);
+        onText: (settled, guess) => setHeard({ settled: [before, settled].filter(Boolean).join(' '), guess }),
+        onError: setVoiceError,
+        onEnd: (text) => {
           listenRef.current = null;
+          setListening(false);
+          setInput([before, text].filter(Boolean).join(' '));
+          // The caret at the end, ready to edit or send.
+          window.requestAnimationFrame(() => {
+            const box = inputRef.current;
+            if (!box) return;
+            box.focus({ preventScroll: true });
+            box.setSelectionRange(box.value.length, box.value.length);
+          });
         },
       });
     } catch (error) {
       setListening(false);
-      setInput(error instanceof Error ? error.message : 'Voice input is not available here.');
+      setVoiceError(error instanceof Error ? error.message : 'Voice input is not available here.');
     }
   };
+  // Closing the chat (or leaving) drops the microphone.
+  useEffect(() => {
+    if (mode === 'closed') listenRef.current?.abort();
+  }, [mode]);
+  useEffect(() => () => listenRef.current?.abort(), []);
 
   // Grow the box with the question, up to a limit.
   useLayoutEffect(() => {
@@ -677,7 +752,7 @@ export function Agent() {
           <div className="agent-thread">
             {empty ? (
               <div className="agent-empty">
-                <BotMark size={full ? 64 : 48} />
+                <BotMark size={full ? 64 : 40} />
                 {invite?.topic ? (
                   <>
                     <h3>Ask about {invite.topic}</h3>
@@ -686,14 +761,19 @@ export function Agent() {
                 ) : (
                   <>
                     <h3>How can I help?</h3>
-                    <p>
-                      I’m SyncBot, an AI agent created by {first}. I know his projects, work, development process, and career inside out. I
-                      can also help with coding, maths, writing, and live web searches.
-                    </p>
+                    {full ? (
+                      <p>
+                        I’m SyncBot, an AI agent created by {first}. I know his projects, work, development process, and career inside out.
+                        I can also help with coding, maths, writing, and live web searches.
+                      </p>
+                    ) : (
+                      // The side panel is small: the short version, so the start fits without scrolling.
+                      <p>I’m SyncBot, {first}’s AI agent. Ask about his work, or anything else: code, maths, writing, the web.</p>
+                    )}
                   </>
                 )}
                 <div className="agent-suggest">
-                  {suggestions.slice(0, full ? 6 : 4).map((question) => (
+                  {suggestions.slice(0, full ? 6 : 3).map((question) => (
                     <button key={question} type="button" disabled={spent} onClick={() => void send(question)}>
                       {question}
                     </button>
@@ -729,23 +809,21 @@ export function Agent() {
             </div>
           )}
           <div className={`composer${listening ? ' is-listening' : ''}${spent ? ' is-spent' : ''}`}>
+            {voiceError && !listening && <p className="composer-voice-error">{voiceError}</p>}
             {listening ? (
-              <div className="composer-meter" aria-label="Listening">
-                {levels.map((level, index) => (
-                  <i key={index} style={{ transform: `scaleY(${0.12 + level * 0.88})` }} />
-                ))}
-              </div>
-            ) : null}
-            <textarea
-              ref={inputRef}
-              rows={1}
-              value={input}
-              placeholder={spent ? `Back at ${resetTime(limits)}` : web ? 'Search the web and ask…' : `Ask about ${first}, or anything…`}
-              disabled={spent}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={onKey}
-              aria-label="Your message"
-            />
+              <Heard settled={heard.settled} guess={heard.guess} />
+            ) : (
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                placeholder={spent ? `Back at ${resetTime(limits)}` : web ? 'Search the web and ask…' : `Ask about ${first}, or anything…`}
+                disabled={spent}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={onKey}
+                aria-label="Your message"
+              />
+            )}
             <div className="composer-row">
               <button
                 type="button"
@@ -761,11 +839,13 @@ export function Agent() {
               {voice.recognition && (
                 <button
                   type="button"
-                  className={`composer-chip${listening ? ' is-on' : ''}`}
+                  className={`composer-chip composer-mic${listening ? ' is-on' : ''}`}
                   onClick={() => void toggleVoice()}
                   aria-pressed={listening}
-                  aria-label="Speak"
+                  aria-label={listening ? 'Stop listening' : 'Speak'}
+                  title={listening ? 'Stop listening' : 'Speak your question'}
                 >
+                  {listening && <MicBars levels={levels} />}
                   <Icon name="mic" size={15} />
                 </button>
               )}
@@ -775,7 +855,7 @@ export function Agent() {
                   <Icon name="stop" size={14} />
                 </button>
               ) : (
-                <button type="button" className="composer-send" onClick={() => void send(input)} disabled={spent || !input.trim()} aria-label="Send">
+                <button type="button" className="composer-send" onClick={() => void send(input)} disabled={spent || listening || !input.trim()} aria-label="Send">
                   <Icon name="arrow-up" size={18} />
                 </button>
               )}
