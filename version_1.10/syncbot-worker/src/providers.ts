@@ -1,17 +1,16 @@
 /**
  * The free model cores, and one way of calling each:
  *
- *   gemini      Google AI Studio (generateContent, SSE). Best quality; Google
- *               Search grounding and code execution are tools on the same call.
- *   groq        OpenAI-compatible, very fast. Reports remaining daily requests
- *               in its response headers, which feeds the live limits panel.
- *   openrouter  OpenAI-compatible, ":free" models.
- *   workers-ai  Cloudflare's own allowance (10,000 neurons a day).
+ *   groq        OpenAI-compatible, very fast. 200K tokens a day per model.
+ *   workers-ai  Cloudflare's own allowance: 10,000 neurons a day for the account.
+ *   openrouter  OpenAI-compatible, ":free" models; one daily request count.
+ *   gemini      Google AI Studio (off unless configured).
  *
  * Every call either returns a stream to pass straight to the browser or a
  * classified failure: how long that model should be left alone, and why.
- * Streams are relayed untouched — re-parsing SSE here would spend the Free
- * plan's 10 ms CPU budget on work the browser does for free.
+ * Each call asks for as few tokens as the answer needs: a trimmed prompt, a
+ * capped reply, and reasoning switched off or kept low, because thinking
+ * tokens are billed like any others.
  */
 
 import type { ChatTurn } from '../../frontend/src/lib/syncbot/prompt';
@@ -22,8 +21,10 @@ import type { Effort } from './router';
 export type ProviderId = 'gemini' | 'groq' | 'openrouter' | 'workers-ai';
 
 export interface Candidate {
-  /** Ledger key, e.g. "gemini:gemini-3.8-flash" or "gemini-search:gemini-2.5-flash-lite". */
+  /** Ledger key, e.g. "groq:openai/gpt-oss-20b" or "workers-ai:@cf/zai-org/glm-4.7-flash". */
   key: string;
+  /** The daily allowance it draws on: "groq:<model>", "workers-ai" or "openrouter". */
+  pool: string;
   provider: ProviderId;
   model: string;
   label: string;
@@ -39,10 +40,13 @@ export interface CallInput {
   effort: Effort;
   /** Attach code execution (maths). Gemini only. */
   code: boolean;
+  /** The longest reply allowed, reasoning included. */
+  maxTokens: number;
 }
 
 export type Attempt =
-  | { ok: true; stream: ReadableStream<Uint8Array>; limit?: number; remaining?: number }
+  /** `promptChars`: what was sent, to estimate tokens if the provider reports no usage. */
+  | { ok: true; stream: ReadableStream<Uint8Array>; promptChars: number }
   | { ok: false; reason: string; cooldownUntil?: number };
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -50,26 +54,22 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 /**
- * Per-provider prompt ceilings, in characters. Groq's free plan allows only a
- * few thousand tokens a minute per model, so its prompt is trimmed hardest;
- * Gemini's free tokens are effectively unmetered, so it gets the full context.
+ * Per-provider prompt ceilings, in characters (about 4 per token). The
+ * conversation window and profile records are already trimmed before this;
+ * this is the last guard.
  */
 const PROMPT_CHARS: Record<ProviderId, number> = {
-  gemini: 60_000,
-  groq: 14_000,
-  openrouter: 24_000,
-  'workers-ai': 9_000,
-};
-const OUTPUT_TOKENS: Record<ProviderId, number> = {
-  gemini: 8_192,
-  groq: 2_048,
-  openrouter: 4_096,
-  'workers-ai': 768,
+  gemini: 30_000,
+  groq: 10_000,
+  openrouter: 12_000,
+  'workers-ai': 10_000,
 };
 
 /* ----------------------------------------------------------------- shared */
 
 type Message = { role: 'system' | 'user' | 'assistant'; content: string };
+
+const size = (messages: Message[]) => messages.reduce((sum, message) => sum + message.content.length, 0);
 
 /** System + history + question, cut to `maxChars`: oldest turns go first, then the system tail. */
 function fitMessages(input: CallInput, maxChars: number): Message[] {
@@ -78,9 +78,8 @@ function fitMessages(input: CallInput, maxChars: number): Message[] {
     ...input.history.map((turn) => ({ role: turn.role, content: turn.content }) as Message),
     { role: 'user', content: input.question },
   ];
-  const size = () => messages.reduce((sum, message) => sum + message.content.length, 0);
-  while (size() > maxChars && messages.length > 2) messages.splice(1, 1);
-  const overflow = size() - maxChars;
+  while (size(messages) > maxChars && messages.length > 2) messages.splice(1, 1);
+  const overflow = size(messages) - maxChars;
   if (overflow > 0) {
     messages[0].content = messages[0].content.slice(0, Math.max(messages[0].content.length - overflow, 2_000));
   }
@@ -149,6 +148,7 @@ function geminiContents(history: ChatTurn[], question: string) {
 async function callGemini(env: Env, candidate: Candidate, input: CallInput): Promise<Attempt> {
   if (!env.GEMINI_API_KEY) return { ok: false, reason: 'no key' };
   const messages = fitMessages(input, PROMPT_CHARS.gemini);
+  const promptChars = size(messages);
   const system = messages[0].content;
   const history = messages.slice(1, -1) as ChatTurn[];
 
@@ -158,7 +158,7 @@ async function callGemini(env: Env, candidate: Candidate, input: CallInput): Pro
     else if (withCode) tools.push({ code_execution: {} });
 
     const generationConfig: Record<string, unknown> = {
-      maxOutputTokens: input.effort === 'high' ? 16_384 : OUTPUT_TOKENS.gemini,
+      maxOutputTokens: input.maxTokens,
       thinkingConfig: thinkingConfig(candidate.model, input.effort),
     };
     // Gemini 3.6+ and 4 ignore sampling settings and warn about them.
@@ -179,7 +179,7 @@ async function callGemini(env: Env, candidate: Candidate, input: CallInput): Pro
   let response = await send(input.code);
   // A model that does not take the code tool still answers maths without it.
   if (response.status === 400 && input.code && !candidate.grounded) response = await send(false);
-  if (response.ok && response.body) return { ok: true, stream: response.body };
+  if (response.ok && response.body) return { ok: true, stream: response.body, promptChars };
 
   const body = await response.text().catch(() => '');
   const retry = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
@@ -193,15 +193,29 @@ async function callGemini(env: Env, candidate: Candidate, input: CallInput): Pro
 
 /* ------------------------------------------------------ openai-compatible */
 
-function reasoningExtras(provider: ProviderId, model: string, effort: Effort): Record<string, unknown> {
-  const level = effort === 'minimal' ? 'low' : effort;
+/**
+ * Ways to keep reasoning short, most frugal first. A model that rejects one
+ * (400) is asked again with the next; the last is always "no extras".
+ */
+function reasoningOptions(provider: ProviderId, model: string, effort: Effort): Record<string, unknown>[] {
+  const hard = effort === 'high';
   if (provider === 'groq') {
-    if (/gpt-oss/.test(model)) return { reasoning_effort: level, include_reasoning: false };
-    if (/qwen/.test(model)) return { reasoning_format: 'hidden' };
-    return {};
+    if (/gpt-oss/.test(model)) return [{ reasoning_effort: hard ? 'medium' : 'low', include_reasoning: false }, {}];
+    if (/qwen/.test(model)) {
+      return hard
+        ? [{ reasoning_format: 'hidden' }, {}]
+        : [{ reasoning_effort: 'none' }, { reasoning_format: 'hidden' }, {}];
+    }
+    return [{}];
   }
-  if (provider === 'openrouter') return { reasoning: { effort: level, exclude: true } };
-  return {};
+  if (provider === 'openrouter') {
+    // Free reasoning models can spend the whole reply thinking and send back nothing:
+    // thinking stays off unless the question is hard.
+    return hard
+      ? [{ reasoning: { effort: 'medium', exclude: true } }, {}]
+      : [{ reasoning: { enabled: false } }, { reasoning: { effort: 'low', exclude: true } }, {}];
+  }
+  return [{}];
 }
 
 async function callOpenAICompatible(env: Env, candidate: Candidate, input: CallInput): Promise<Attempt> {
@@ -222,21 +236,23 @@ async function callOpenAICompatible(env: Env, candidate: Candidate, input: CallI
         model: candidate.model,
         messages,
         stream: true,
-        max_tokens: OUTPUT_TOKENS[candidate.provider],
+        // The last event then carries real token counts, which the ledger charges.
+        stream_options: { include_usage: true },
+        max_tokens: input.maxTokens,
         temperature: 0.6,
         ...extras,
       }),
     });
 
-  let response = await send(reasoningExtras(candidate.provider, candidate.model, input.effort));
-  // Reasoning switches differ per model; a model that rejects them still answers without.
-  if (response.status === 400) response = await send({});
+  let response: Response | null = null;
+  for (const extras of reasoningOptions(candidate.provider, candidate.model, input.effort)) {
+    response = await send(extras);
+    if (response.status !== 400) break;
+    await response.body?.cancel();
+  }
+  response ??= await send({});
 
-  // Groq reports its per-day request quota on every response.
-  const limit = seconds(response.headers.get('x-ratelimit-limit-requests'));
-  const remaining = seconds(response.headers.get('x-ratelimit-remaining-requests'));
-
-  if (response.ok && response.body) return { ok: true, stream: response.body, limit, remaining };
+  if (response.ok && response.body) return { ok: true, stream: response.body, promptChars: size(messages) };
 
   const body = await response.text().catch(() => '');
   return failure(
@@ -248,26 +264,64 @@ async function callOpenAICompatible(env: Env, candidate: Candidate, input: CallI
   );
 }
 
+/**
+ * OpenRouter's own count of today's free-model requests for this key, so the
+ * panel shows the real number (50 a day, or 1,000 once credit has been bought).
+ */
+export async function openRouterAllowance(env: Env): Promise<{ limit: number; remaining: number } | null> {
+  if (!env.OPENROUTER_API_KEY) return null;
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/key', {
+      headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { data?: { free_model_daily_requests?: { limit?: number; remaining?: number } } };
+    const daily = body.data?.free_model_daily_requests;
+    if (typeof daily?.limit !== 'number' || typeof daily.remaining !== 'number') return null;
+    return { limit: daily.limit, remaining: daily.remaining };
+  } catch {
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------- workers ai */
+
+/** Thinking off where the model allows it; gpt-oss cannot, so it thinks briefly. */
+function workersAIExtras(model: string, effort: Effort): Record<string, unknown> {
+  if (/gpt-oss/.test(model)) return { reasoning_effort: effort === 'high' ? 'medium' : 'low' };
+  return { chat_template_kwargs: { enable_thinking: effort === 'high' } };
+}
 
 async function callWorkersAI(env: Env, candidate: Candidate, input: CallInput): Promise<Attempt> {
   const messages = fitMessages(input, PROMPT_CHARS['workers-ai']);
-  if (/qwen3/i.test(candidate.model)) {
-    const last = messages[messages.length - 1];
-    last.content = `${last.content} /no_think`;
-  }
-  try {
-    const stream = (await env.AI.run(candidate.model as keyof AiModels, {
+  const run = (extras: Record<string, unknown>) =>
+    env.AI.run(candidate.model as keyof AiModels, {
       messages,
       stream: true,
-      max_tokens: OUTPUT_TOKENS['workers-ai'],
+      stream_options: { include_usage: true },
+      max_tokens: input.maxTokens,
       temperature: 0.6,
-    } as never)) as unknown as ReadableStream<Uint8Array>;
-    return { ok: true, stream };
+      ...extras,
+    } as never) as unknown as Promise<ReadableStream<Uint8Array>>;
+
+  try {
+    let stream: ReadableStream<Uint8Array>;
+    try {
+      stream = await run(workersAIExtras(candidate.model, input.effort));
+    } catch (error) {
+      // An option this model does not take: ask once more with none.
+      if (!/valid|schema|unknown|unexpected|5006/i.test(String(error))) throw error;
+      stream = await run({});
+    }
+    return { ok: true, stream, promptChars: size(messages) };
   } catch (error) {
     const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
     if (/4006|neurons?\b|daily free allocation/i.test(text)) {
       return { ok: false, reason: 'daily limit reached', cooldownUntil: nextReset('utc-day', Date.now()) };
+    }
+    if (/5007|no such model|not found/i.test(text)) {
+      return { ok: false, reason: 'model unavailable', cooldownUntil: Date.now() + 12 * 3_600_000 };
     }
     console.error('workers-ai', error);
     return { ok: false, reason: 'outage', cooldownUntil: Date.now() + 30_000 };

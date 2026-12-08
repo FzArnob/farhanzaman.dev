@@ -1,18 +1,19 @@
 /**
- * One Durable Object that every isolate agrees with — the replacement for the
- * per-isolate "exhaustedUntil" hint. It keeps, per day:
+ * One Durable Object that every isolate agrees with. It keeps, per day:
  *
- *  - how many answers each model and search source has given (used / left);
- *  - which ones are cooling down after a 429, and until when, so no visitor
- *    waits on a request that is certain to fail;
- *  - how many questions each IP address has asked, so one visitor cannot spend
- *    the whole free allowance.
+ *  - pools: what each daily allowance has spent, in its own unit (Groq tokens,
+ *    Workers AI neurons, OpenRouter requests), and what one answer costs on
+ *    average, so "answers left" is an honest estimate;
+ *  - models: how many answers each model gave, and which ones are cooling down
+ *    after a refusal, so no visitor waits on a request that is certain to fail;
+ *  - visitors: answers and web searches per IP and per browser, in SQLite, so a
+ *    restart or eviction never hands anyone a fresh allowance;
+ *  - the hour: answers given site-wide this hour, so a flood from many
+ *    addresses cannot spend the whole day at once.
  *
- * The page's live "limits" panel is a view of `snapshot()`.
- *
- * Quotas reset on different clocks: Google at midnight Pacific, Groq and
- * OpenRouter at midnight UTC, Tavily and Brave monthly. Each key carries its own
- * period, so a counter rolls over exactly when the provider's does.
+ * Quotas reset on different clocks: Google at midnight Pacific, Groq,
+ * OpenRouter and Workers AI at midnight UTC, Tavily and Brave monthly. Each key
+ * carries its own period, so a counter rolls over exactly when the provider's does.
  */
 
 import { DurableObject } from 'cloudflare:workers';
@@ -23,11 +24,11 @@ export type Period = 'pt-day' | 'utc-day' | 'utc-month';
 export interface Settle {
   key: string;
   period: Period;
-  /** The call succeeded — count one use. */
+  /** The call succeeded: count one answer. */
   ok: boolean;
-  /** Provider-reported quota, when it sends rate-limit headers. */
-  limit?: number;
-  remaining?: number;
+  /** The pool this model draws on, and units to charge it now (request-metered pools). */
+  pool?: string;
+  units?: number;
   /** Put the key on cooldown until this time (ms since epoch). */
   cooldownUntil?: number;
   reason?: string;
@@ -35,31 +36,77 @@ export interface Settle {
 
 export interface UsageEntry {
   used: number;
-  /** Provider-reported limit and remaining (Groq sends both on every reply). */
-  limit?: number;
-  remaining?: number;
   /** Cooling down until this time, when set. */
   until?: number;
   reason?: string;
   resetsAt: number;
 }
 
+export interface PoolEntry {
+  /** Answers this pool gave today. */
+  used: number;
+  /** Units spent today (tokens, neurons or requests). */
+  spent: number;
+  /** Tokens actually used today (prompt and reply), whatever the unit. */
+  tokens: number;
+  /** The part of `spent` that came with a token count, for the units-per-token rate. */
+  rated: number;
+  /** Measured cost of one answer, in units; absent until one has been measured. */
+  avg?: number;
+  /** What the provider itself reports (OpenRouter's key endpoint). */
+  live?: { limit: number; remaining: number; at: number };
+}
+
 export interface Snapshot {
   at: number;
   entries: Record<string, UsageEntry>;
+  pools: Record<string, PoolEntry>;
+}
+
+export interface Visitor {
+  used: number;
+  limit: number;
+  webUsed: number;
+  webLimit: number;
+  resetsAt: number;
+}
+
+export interface BeginInput {
+  /** Every identity the visitor has (IP, browser id). The highest count decides. */
+  ids: string[];
+  daily: number;
+  webLimit: number;
+  hourly: number;
+  /** The question needs a web search: reserve one if the visitor has any left. */
+  wantsWeb: boolean;
+}
+
+export interface BeginResult {
+  allowed: boolean;
+  /** Why not: this visitor's day is used up, or the site's hour is. */
+  reason?: 'visitor' | 'busy';
+  /** A web search was reserved for this question. */
+  web: boolean;
+  you: Visitor;
+  snapshot: Snapshot;
 }
 
 interface Counter {
   period: string;
   used: number;
-  limit?: number;
-  remaining?: number;
+  spent: number;
+  tokens?: number;
+  rated?: number;
 }
 
 interface Stored {
   counters: Record<string, Counter>;
   cooldowns: Record<string, { until: number; reason: string }>;
   periods: Record<string, Period>;
+  pools: Record<string, Counter>;
+  avg: Record<string, number>;
+  live: Record<string, { limit: number; remaining: number; at: number }>;
+  hour: { key: string; n: number };
 }
 
 /* ------------------------------------------------------------------ clocks */
@@ -107,67 +154,185 @@ export function nextReset(period: Period, at: number): number {
   return Date.UTC(local.year, local.month - 1, local.day + 1) - offset;
 }
 
+const hourKey = (at: number) => new Date(at).toISOString().slice(0, 13);
+
+/** How fast the average answer cost follows new measurements. */
+const AVG_WEIGHT = 0.15;
+
 /* -------------------------------------------------------------- the object */
 
 export class Ledger extends DurableObject<Env> {
-  private stored: Stored = { counters: {}, cooldowns: {}, periods: {} };
-  private ipDay = '';
-  private ips = new Map<string, number>();
+  private stored: Stored = {
+    counters: {},
+    cooldowns: {},
+    periods: {},
+    pools: {},
+    avg: {},
+    live: {},
+    hour: { key: '', n: 0 },
+  };
+  private visitorDay = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
-      this.stored = (await ctx.storage.get<Stored>('ledger')) ?? this.stored;
+      const saved = await ctx.storage.get<Partial<Stored>>('ledger');
+      // Older saves lack the newer fields: fill them in rather than lose the day.
+      if (saved) this.stored = { ...this.stored, ...saved };
+      ctx.storage.sql.exec(
+        'CREATE TABLE IF NOT EXISTS visitors (day TEXT NOT NULL, id TEXT NOT NULL, asks INTEGER NOT NULL DEFAULT 0, webs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, id))'
+      );
     });
   }
 
-  /** Counts the visitor's question (if allowed) and returns the current state. */
-  async begin(ip: string, ipLimit: number): Promise<{ allowed: boolean; ipUsed: number; snapshot: Snapshot }> {
-    const now = Date.now();
+  /* -------------------------------------------------------------- visitors */
+
+  private today(now: number): string {
     const day = periodKey('utc-day', now);
-    if (day !== this.ipDay) {
-      this.ipDay = day;
-      this.ips.clear();
+    if (day !== this.visitorDay) {
+      this.visitorDay = day;
+      this.ctx.storage.sql.exec('DELETE FROM visitors WHERE day <> ?', day);
     }
-    const used = this.ips.get(ip) ?? 0;
-    const allowed = ipLimit === 0 || used < ipLimit;
-    if (allowed) this.ips.set(ip, used + 1);
-    return { allowed, ipUsed: allowed ? used + 1 : used, snapshot: this.view(now) };
+    return day;
   }
 
-  /** The current state plus how many questions `ip` has asked today, without counting one. */
-  async peek(ip: string): Promise<{ ipUsed: number; snapshot: Snapshot }> {
+  private counts(day: string, ids: string[]): { asks: number; webs: number } {
+    let asks = 0;
+    let webs = 0;
+    for (const id of ids) {
+      const row = this.ctx.storage.sql
+        .exec<{ asks: number; webs: number }>('SELECT asks, webs FROM visitors WHERE day = ? AND id = ?', day, id)
+        .toArray()[0];
+      if (row) {
+        asks = Math.max(asks, row.asks);
+        webs = Math.max(webs, row.webs);
+      }
+    }
+    return { asks, webs };
+  }
+
+  private bump(day: string, ids: string[], asks: number, webs: number) {
+    for (const id of ids) {
+      this.ctx.storage.sql.exec(
+        'INSERT INTO visitors (day, id, asks, webs) VALUES (?, ?, ?, ?) ON CONFLICT(day, id) DO UPDATE SET asks = MAX(asks + ?, 0), webs = MAX(webs + ?, 0)',
+        day,
+        id,
+        Math.max(asks, 0),
+        Math.max(webs, 0),
+        asks,
+        webs
+      );
+    }
+  }
+
+  /** Counts the visitor's question (if allowed) and returns the current state. */
+  async begin(input: BeginInput): Promise<BeginResult> {
     const now = Date.now();
-    const sameDay = this.ipDay === periodKey('utc-day', now);
-    return { ipUsed: sameDay ? (this.ips.get(ip) ?? 0) : 0, snapshot: this.view(now) };
+    const day = this.today(now);
+    const { asks, webs } = this.counts(day, input.ids);
+    const you = (used: number, webUsed: number): Visitor => ({
+      used,
+      limit: input.daily,
+      webUsed,
+      webLimit: input.webLimit,
+      resetsAt: nextReset('utc-day', now),
+    });
+
+    if (input.daily > 0 && asks >= input.daily) {
+      return { allowed: false, reason: 'visitor', web: false, you: you(asks, webs), snapshot: this.view(now) };
+    }
+    const hour = hourKey(now);
+    if (this.stored.hour.key !== hour) this.stored.hour = { key: hour, n: 0 };
+    if (input.hourly > 0 && this.stored.hour.n >= input.hourly) {
+      return { allowed: false, reason: 'busy', web: false, you: you(asks, webs), snapshot: this.view(now) };
+    }
+
+    const web = input.wantsWeb && webs < input.webLimit;
+    this.bump(day, input.ids, 1, web ? 1 : 0);
+    this.stored.hour.n += 1;
+    await this.ctx.storage.put('ledger', this.stored);
+    return { allowed: true, web, you: you(asks + 1, webs + (web ? 1 : 0)), snapshot: this.view(now) };
   }
 
-  /** Records the outcome of every attempt a request made, in one round trip. */
-  async settle(entries: Settle[]): Promise<Snapshot> {
+  /** The current state and this visitor's counts, without counting anything. */
+  async peek(ids: string[], daily: number, webLimit: number): Promise<{ you: Visitor; snapshot: Snapshot }> {
+    const now = Date.now();
+    const { asks, webs } = this.counts(this.today(now), ids);
+    return {
+      you: { used: asks, limit: daily, webUsed: webs, webLimit, resetsAt: nextReset('utc-day', now) },
+      snapshot: this.view(now),
+    };
+  }
+
+  /* ---------------------------------------------------------------- models */
+
+  /**
+   * Records the outcome of every attempt a request made, in one round trip.
+   * `refund` gives the visitor their question back when nothing could answer it.
+   */
+  async settle(entries: Settle[], refund?: { ids: string[]; web: boolean }): Promise<Snapshot> {
     const now = Date.now();
     for (const entry of entries) {
       this.stored.periods[entry.key] = entry.period;
-      const current = periodKey(entry.period, now);
-      let counter = this.stored.counters[entry.key];
-      if (!counter || counter.period !== current) {
-        counter = { period: current, used: 0 };
-        this.stored.counters[entry.key] = counter;
-      }
+      const counter = this.counter(this.stored.counters, entry.key, entry.period, now);
       if (entry.ok) counter.used += 1;
-      if (entry.limit !== undefined) counter.limit = entry.limit;
-      if (entry.remaining !== undefined) counter.remaining = entry.remaining;
+      if (entry.ok && entry.pool) {
+        const pool = this.counter(this.stored.pools, entry.pool, entry.period, now);
+        pool.used += 1;
+        if (entry.units) pool.spent += entry.units;
+      }
       if (entry.cooldownUntil && entry.cooldownUntil > now) {
         this.stored.cooldowns[entry.key] = { until: entry.cooldownUntil, reason: entry.reason ?? 'limit' };
       } else if (entry.ok) {
         delete this.stored.cooldowns[entry.key];
       }
     }
+    if (refund) {
+      this.bump(this.today(now), refund.ids, -1, refund.web ? -1 : 0);
+      if (this.stored.hour.key === hourKey(now)) this.stored.hour.n = Math.max(this.stored.hour.n - 1, 0);
+    }
     await this.ctx.storage.put('ledger', this.stored);
     return this.view(now);
   }
 
+  /**
+   * Records a finished answer: its cost in the pool's unit (when the pool is
+   * metered by cost) and the tokens it used, on the pool and on the model.
+   */
+  async spend(pool: string, key: string, period: Period, units: number, tokens: number): Promise<void> {
+    const now = Date.now();
+    const counter = this.counter(this.stored.pools, pool, period, now);
+    counter.tokens = (counter.tokens ?? 0) + tokens;
+    const model = this.counter(this.stored.counters, key, period, now);
+    model.tokens = (model.tokens ?? 0) + tokens;
+    if (units > 0) {
+      counter.spent += units;
+      counter.rated = (counter.rated ?? 0) + units;
+      const previous = this.stored.avg[pool];
+      this.stored.avg[pool] = previous ? previous * (1 - AVG_WEIGHT) + units * AVG_WEIGHT : units;
+    }
+    await this.ctx.storage.put('ledger', this.stored);
+  }
+
+  /** What the provider reports about a pool (OpenRouter's daily free-model count). */
+  async setLive(pool: string, limit: number, remaining: number): Promise<void> {
+    this.stored.live[pool] = { limit, remaining, at: Date.now() };
+    await this.ctx.storage.put('ledger', this.stored);
+  }
+
   async snapshot(): Promise<Snapshot> {
     return this.view(Date.now());
+  }
+
+  private counter(table: Record<string, Counter>, key: string, period: Period, now: number): Counter {
+    const current = periodKey(period, now);
+    let counter = table[key];
+    if (!counter || counter.period !== current) {
+      counter = { period: current, used: 0, spent: 0 };
+      table[key] = counter;
+    }
+    counter.spent ??= 0;
+    return counter;
   }
 
   private view(now: number): Snapshot {
@@ -181,13 +346,28 @@ export class Ledger extends DurableObject<Env> {
       const cooling = cooldown && cooldown.until > now;
       entries[key] = {
         used: fresh ? counter.used : 0,
-        limit: fresh ? counter.limit : undefined,
-        remaining: fresh ? counter.remaining : undefined,
         until: cooling ? cooldown.until : undefined,
         reason: cooling ? cooldown.reason : undefined,
         resetsAt: nextReset(period, now),
       };
     }
-    return { at: now, entries };
+
+    const pools: Record<string, PoolEntry> = {};
+    const names = new Set([...Object.keys(this.stored.pools), ...Object.keys(this.stored.avg), ...Object.keys(this.stored.live)]);
+    for (const name of names) {
+      const counter = this.stored.pools[name];
+      const fresh = counter && counter.period === periodKey('utc-day', now);
+      const live = this.stored.live[name];
+      pools[name] = {
+        used: fresh ? counter.used : 0,
+        spent: fresh ? counter.spent : 0,
+        tokens: fresh ? (counter.tokens ?? 0) : 0,
+        rated: fresh ? (counter.rated ?? 0) : 0,
+        avg: this.stored.avg[name],
+        // A count from before midnight UTC says nothing about today.
+        live: live && periodKey('utc-day', live.at) === periodKey('utc-day', now) ? live : undefined,
+      };
+    }
+    return { at: now, entries, pools };
   }
 }

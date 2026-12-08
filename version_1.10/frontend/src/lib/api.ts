@@ -67,7 +67,7 @@ export interface VisitorTags {
 }
 
 /** A random id kept in this browser, so one visitor counts once even without the cookie. */
-function visitorId(): string {
+export function visitorId(): string {
   try {
     let id = localStorage.getItem('visitor.id');
     if (!id) {

@@ -70,14 +70,27 @@ without WebGL the site reads normally without it.
 
 ## SyncBot (`syncbot-worker/`)
 
-- Three Groq models: GPT OSS 120B, Qwen 3.8 27B, GPT OSS 20B, each capped at
-  1,000 answers a day by our own count (3,000 in all). Visitors can pick a model;
-  the whole conversation is sent with every question, so switching keeps the thread.
-  If the picked model is resting, the next one answers and the reply says which.
+- Free models only, on three allowances, each metered in its own unit from the
+  usage the provider reports with every answer:
+  - Groq: GPT OSS 120B, Qwen 3.8 27B, GPT OSS 20B (200K tokens a day each).
+  - Cloudflare Workers AI: GLM 4.7 Flash, Gemma 4 26B, thinking off
+    (10,000 neurons a day shared, about 12 an answer).
+  - OpenRouter: Gemma 4 31B, Nemotron 3.5 Lightning (50 free requests a day shared).
+- Auto (the default) sends each question to the model whose allowance has the most
+  room left, weighted a little for quality, so every allowance is used up by
+  midnight UTC. Visitors can pick a model; the conversation carries over, and if
+  the pick is resting the next one answers and the reply says which.
+- Prompts are kept short: a compact system prompt, about 2,800 characters of
+  profile records, the last six turns with old answers trimmed, and a reply cap
+  by question difficulty.
+- Fair use (`wrangler.jsonc`): 30 answers and 5 web searches a day per visitor
+  (by IP network and by browser, whichever is higher), 8 a minute, and 120 an
+  hour for the whole site, so no one person or flood can spend the day.
 - Knowledge: `src/portfolio.ts` turns `portfolio.json` into the identity block
   and one retrievable record per project, role and topic.
 - Web search: Tavily, then Brave, then Wikipedia + DuckDuckGo.
-- Secrets: `wrangler secret put GROQ_API_KEY` (and `TAVILY_API_KEY`, `BRAVE_API_KEY`).
+- Secrets: `wrangler secret put GROQ_API_KEY` and `OPENROUTER_API_KEY` (and
+  `TAVILY_API_KEY`, `BRAVE_API_KEY`). Workers AI needs no key.
 
 ```
 cd syncbot-worker

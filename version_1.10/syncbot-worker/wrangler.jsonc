@@ -5,49 +5,66 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
 
-  // Workers AI: the last cloud resort (10,000 neurons a day on Workers Free).
+  // Workers AI: 10,000 neurons a day for the whole account, shared by its models.
   "ai": { "binding": "AI" },
 
-  // The ledger: usage, cooldowns and per-IP counts shared by every isolate.
-  // SQLite-backed Durable Objects are included in the Workers Free plan.
+  // The ledger: allowances, cooldowns, and per-visitor counts (SQLite, so they
+  // survive restarts). SQLite-backed Durable Objects are on the Workers Free plan.
   "durable_objects": {
     "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
 
-  // Per-IP burst limit. Each Cloudflare location counts on its own, so this is
-  // a flood guard; the daily per-IP cap lives in the ledger.
+  // Rapid-fire guard per visitor network. Each Cloudflare location counts on
+  // its own, so this stops bursts; the daily caps live in the ledger.
   "ratelimits": [
-    { "name": "RATE", "namespace_id": "1701", "simple": { "limit": 15, "period": 60 } }
+    { "name": "RATE", "namespace_id": "1701", "simple": { "limit": 8, "period": 60 } }
   ],
 
   "vars": {
-    // SyncBot answers with the three Groq models below and nothing else. The
-    // visitor can pick one in the chat; the others stay as fallbacks. Gemini,
-    // OpenRouter and Workers AI are switched off by leaving their lists empty.
-    "GEMINI_MODELS": "",
-    // Google Search grounding. Empty: this project's free tier has no grounding
-    // quota (2.5 is closed to new users; 3.x returns RESOURCE_EXHAUSTED), so web
-    // questions use Tavily -> Brave -> Wikipedia+DuckDuckGo. Add a model here
-    // (e.g. "gemini-3.5-flash-lite") if billing is ever enabled.
-    "GEMINI_SEARCH_MODELS": "",
+    // Answering models. Auto spreads questions across all of them so every free
+    // allowance gets used; the visitor can still pick one in the chat.
+    // Groq: 200K tokens and 1,000 requests a day per model, free.
     "GROQ_MODELS": "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
-    // Check https://openrouter.ai/models?max_price=0 for the current ":free" IDs.
-    "OPENROUTER_MODELS": "",
-    "WORKERS_AI_MODEL": "",
-    "WORKERS_AI_LABEL": "IBM Granite 4.0 Micro",
+    // Workers AI: the two cheapest good models, thinking switched off
+    // (measured: 9 to 13 neurons an answer). Check `wrangler ai models list` for IDs.
+    "WORKERS_AI_MODELS": "@cf/zai-org/glm-4.7-flash,@cf/google/gemma-4-26b-a4b-it",
+    // OpenRouter ":free" models: 50 requests a day across all of them (1,000
+    // after buying $10 of credit once). https://openrouter.ai/models?max_price=0
+    "OPENROUTER_MODELS": "google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free",
+    // Gemini: off. Add models here if a key with free quota is ever set.
+    "GEMINI_MODELS": "",
+    "GEMINI_SEARCH_MODELS": "",
 
-    // Daily caps, enforced by our own count: 1,000 answers per Groq model,
-    // 3,000 a day in all. Tavily and Brave are monthly search allowances.
+    // Daily allowances, a little under each provider's limit. "groq" applies to
+    // every Groq model on its own. perAnswer is the first guess at one answer's
+    // cost; the ledger replaces it with the measured average.
+    "BUDGETS": {
+      "groq": { "unit": "tokens", "daily": 190000, "requests": 950, "perAnswer": 1800 },
+      "workers-ai": { "unit": "neurons", "daily": 9500, "perAnswer": 14 },
+      // Raise to 1000 if OpenRouter credit is bought; its live count is read too.
+      "openrouter": { "unit": "requests", "daily": 50, "perAnswer": 1 }
+    },
+    // Neurons per million [input, output] tokens, from the Workers AI pricing page.
+    "NEURON_PRICES": {
+      "@cf/zai-org/glm-4.7-flash": [5500, 36400],
+      "@cf/google/gemma-4-26b-a4b-it": [9091, 27273],
+      "@cf/openai/gpt-oss-20b": [18182, 27273],
+      "@cf/openai/gpt-oss-120b": [31818, 68182]
+    },
+    // Monthly web search allowances.
     "LIMITS": {
-      "groq:openai/gpt-oss-120b": 1000,
-      "groq:qwen/qwen3.8-27b": 1000,
-      "groq:openai/gpt-oss-20b": 1000,
       "search:tavily": 1000,
       "search:brave": 1000
     },
     "SEARCH_DAILY_LIMIT": "450",
-    "IP_DAILY_LIMIT": "200",
+
+    // Fair use. One visitor (by IP network and by browser, whichever is higher)
+    // gets this many answers and web searches a day; the whole site gets at
+    // most HOURLY_LIMIT answers an hour, so a flood cannot spend the day at once.
+    "VISITOR_DAILY_LIMIT": "30",
+    "VISITOR_WEB_LIMIT": "5",
+    "HOURLY_LIMIT": "120",
 
     "ALLOWED_ORIGINS": "https://fz.is-best.net,https://www.fz.is-best.net,http://localhost:3050"
   },

@@ -315,7 +315,7 @@ export function portfolioDossier(data: Portfolio): Dossier {
         .map(([group, tools]) => `${group}: ${tools.join(', ')}`)
         .join('\n'),
       78,
-      'technologies tools stack languages frameworks java python react spring cloud aws gcp claude'
+      'technologies technology tools tooling stack tech languages language frameworks framework libraries java python react spring claude database databases db sql nosql postgres postgresql mysql oracle sqlite firebase cloud clouds platform platforms hosting aws gcp azure devops docker testing know knows used use worked'
     ),
     chunk(
       'certifications',

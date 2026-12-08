@@ -1,16 +1,17 @@
 /**
- * Client for SyncBot's cloud core (version_1.07/syncbot-worker).
+ * Client for SyncBot's cloud core (syncbot-worker).
  *
  * The page sends the question, the recent conversation and the web toggle; the
  * Worker picks the route and the model and streams the answer back. The stream
  * opens with one `event: syncbot` message (route, model, sources, live limits)
- * and then carries the provider's own server-sent events untouched — Gemini's,
- * OpenAI-style (Groq, OpenRouter) or Workers AI's — which are parsed here.
+ * and then carries the provider's own server-sent events untouched, OpenAI-style
+ * (Groq, OpenRouter, Workers AI) or Gemini's, which are parsed here.
  *
  * When every cloud core is spent, the page falls back to the on-device model
  * in engine.ts.
  */
 
+import { visitorId } from '../api';
 import type { ChatTurn } from './prompt';
 
 const CLOUD_URL = ((import.meta.env.VITE_SYNCBOT_URL as string | undefined) ?? '').replace(/\/+$/, '');
@@ -25,8 +26,16 @@ export interface LimitRow {
   provider: string;
   label: string;
   used: number;
+  /** Estimated answers a day, and left today, for the allowance this model draws on. */
   limit?: number;
   left?: number;
+  /** Models with the same pool share one allowance. */
+  pool?: string;
+  shared?: boolean;
+  /** Tokens used today against the day's allowance in tokens. */
+  tokens?: { used: number; limit?: number };
+  /** Requests used today against the allowance, where it is counted in requests. */
+  requests?: { used: number; limit: number };
   live: boolean;
   state: LimitState;
   until?: number;
@@ -36,7 +45,8 @@ export interface LimitRow {
 
 export interface Limits {
   at: number;
-  you: { used: number; limit: number; resetsAt: number };
+  /** This visitor's answers and web searches today. */
+  you: { used: number; limit: number; webUsed?: number; webLimit?: number; resetsAt: number };
   rows: LimitRow[];
 }
 
@@ -77,10 +87,16 @@ export class QuotaError extends Error {
 /** This visitor has asked their daily share of questions. */
 export class DailyLimitError extends Error {
   constructor(readonly limits?: Limits) {
-    super(
-      `You have reached today's limit of ${limits?.you.limit ?? 'free'} questions — it resets at midnight UTC.`
-    );
+    super(`You have used today's ${limits?.you.limit ?? 'free'} questions. They reset at midnight UTC.`);
     this.name = 'DailyLimitError';
+  }
+}
+
+/** The whole site has given its share of answers this hour. */
+export class BusyError extends Error {
+  constructor(readonly limits?: Limits) {
+    super('SyncBot is very busy right now.');
+    this.name = 'BusyError';
   }
 }
 
@@ -107,7 +123,7 @@ export interface CloudStatus {
 export async function probeCloud(timeoutMs = 6000): Promise<CloudStatus | null> {
   if (!CLOUD_URL) return null;
   try {
-    const response = await fetch(`${CLOUD_URL}/health`, {
+    const response = await fetch(`${CLOUD_URL}/health?v=${encodeURIComponent(visitorId())}`, {
       signal: AbortSignal.timeout(timeoutMs),
       cache: 'no-store',
     });
@@ -130,7 +146,10 @@ export async function probeCloud(timeoutMs = 6000): Promise<CloudStatus | null> 
 export async function fetchLimits(): Promise<Limits | null> {
   if (!CLOUD_URL) return null;
   try {
-    const response = await fetch(`${CLOUD_URL}/status`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    const response = await fetch(`${CLOUD_URL}/status?v=${encodeURIComponent(visitorId())}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    });
     return response.ok ? ((await response.json()) as Limits) : null;
   } catch {
     return null;
@@ -140,6 +159,14 @@ export async function fetchLimits(): Promise<Limits | null> {
 /* ---------------------------------------------------------------- parsing */
 
 const FOLLOWUP_MARK = '[[followups]]';
+
+/**
+ * A follow-up is sent back as the visitor's own question, so one that is
+ * really the bot asking the visitor ("Would you like to know…?", "Which one
+ * interests you?") would only start a loop. Those are dropped.
+ */
+const ASKS_THE_VISITOR =
+  /^(would|do|did|are|were|shall|should|could|may|have)\s+(you|i)\b|^(want|wanna|need|like) (to|me|more|a|an|some)\b|^is there anything\b|\b(you(?:'d| would)? like|you want|you need|interests? you|you(?:'re| are)? (?:interested|curious)|you prefer|for you)\b/i;
 
 /**
  * Splits the model's `[[followups]] a | b | c` line off the answer. While the
@@ -154,7 +181,7 @@ export function splitFollowups(raw: string): { text: string; followups: string[]
       .slice(at + FOLLOWUP_MARK.length)
       .split('|')
       .map((item) => item.replace(/[`*]/g, '').trim())
-      .filter((item) => item.length > 3)
+      .filter((item) => item.length > 3 && !ASKS_THE_VISITOR.test(item))
       .slice(0, 3);
     return { text: raw.slice(0, at).replace(/[`\s]+$/, ''), followups };
   }
@@ -290,7 +317,13 @@ export async function askCloud(
     response = await fetch(`${CLOUD_URL}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, history, web: options.web, model: options.model || undefined }),
+      body: JSON.stringify({
+        question,
+        history,
+        web: options.web,
+        model: options.model || undefined,
+        visitor: visitorId() || undefined,
+      }),
       signal: options.signal,
     });
   } catch (error) {
@@ -306,6 +339,7 @@ export async function askCloud(
       : {};
     if (response.status === 429 && body.error === 'quota') throw new QuotaError(body.limits);
     if (response.status === 429 && body.error === 'daily_ip') throw new DailyLimitError(body.limits);
+    if (response.status === 429 && body.error === 'busy') throw new BusyError(body.limits);
     if (response.status === 429) throw new Error('that was a lot of questions in a row — give it a minute');
     throw new CloudUnavailableError(`the cloud core answered ${response.status}`);
   }

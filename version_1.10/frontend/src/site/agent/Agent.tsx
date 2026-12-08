@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useLocation } from 'react-router-dom';
 import {
   askCloud,
+  BusyError,
   cloudConfigured,
   CloudUnavailableError,
   DailyLimitError,
@@ -57,12 +58,14 @@ function history(chat: Chat | null): ChatTurn[] {
   return chat.messages
     .filter((m) => !m.pending && !m.error && m.text.trim())
     .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }) as ChatTurn)
-    .slice(-16);
+    // The worker keeps the last few turns and trims old answers; no need to send more.
+    .slice(-8);
 }
 
 function errorText(error: unknown, first: string): string {
-  if (error instanceof DailyLimitError) return error.message;
-  if (error instanceof QuotaError) return 'All three of my models have used today\'s answers. They reset at midnight UTC: please come back then.';
+  if (error instanceof DailyLimitError) return `${error.message} You can still reach ${first} through the contact section.`;
+  if (error instanceof BusyError) return "I'm answering a lot of people right now. Please try again in a few minutes.";
+  if (error instanceof QuotaError) return `All my free models have used today's answers. They reset at midnight UTC: please come back then, or contact ${first} directly.`;
   if (error instanceof CloudUnavailableError) return `I can't reach my server right now (${error.message}). Please try again in a moment.`;
   if (error instanceof Error && /in a row/.test(error.message)) return 'That was a lot of questions in a row. Give me a minute, then ask again.';
   return `Something went wrong while answering. Please try again, or ask ${first} directly.`;
@@ -83,7 +86,12 @@ interface ModelOption {
   label: string;
   left?: number;
   limit?: number;
-  ready: boolean;
+  /** Models sharing one allowance have the same pool, and the same usage. */
+  pool: string;
+  shared: boolean;
+  tokens?: LimitRow['tokens'];
+  requests?: LimitRow['requests'];
+  state: LimitRow['state'];
 }
 
 function modelOptions(limits: Limits | null): ModelOption[] {
@@ -92,19 +100,64 @@ function modelOptions(limits: Limits | null): ModelOption[] {
     .filter((row: LimitRow) => row.group === 'core' && row.state !== 'off')
     .map((row) => ({
       key: row.key,
-      label: row.label.replace(' · Groq', ''),
+      label: modelName(row.label),
       left: row.left,
       limit: row.limit,
-      ready: row.state === 'ready',
+      pool: row.pool ?? row.key,
+      shared: !!row.shared,
+      tokens: row.tokens,
+      requests: row.requests,
+      state: row.state,
     }));
 }
 
-function ModelPicker({ options, value, compact }: { options: ModelOption[]; value: string; compact?: boolean }) {
+/** Answers left across every model, counting a shared allowance once. */
+function answersLeft(options: ModelOption[]): number {
+  const pools = new Map<string, number>();
+  for (const option of options) if (option.state !== 'resting') pools.set(option.pool, option.left ?? 0);
+  return [...pools.values()].reduce((sum, left) => sum + left, 0);
+}
+
+/** "GPT OSS 120B · Groq" → "GPT OSS 120B": the menu names models, not who runs them. */
+function modelName(label: string): string {
+  return label.split(' · ')[0];
+}
+
+const count = (value: number) => Math.round(value).toLocaleString('en');
+
+/** Today's use against the limit: tokens where the allowance is in tokens, requests where it is in requests. */
+function optionNote(option: ModelOption): string {
+  let usage = '';
+  if (option.requests) {
+    usage = `${count(option.requests.used)} / ${count(option.requests.limit)} requests`;
+    if (option.tokens?.used) usage += ` · ${count(option.tokens.used)} tokens`;
+  } else if (option.tokens) {
+    usage = option.tokens.limit
+      ? `${count(option.tokens.used)} / ${count(option.tokens.limit)} tokens`
+      : `${count(option.tokens.used)} tokens`;
+  }
+  if (option.shared) usage += ' (shared)';
+  if (option.state === 'resting') usage += ' · used up until midnight UTC';
+  if (option.state === 'cooling') usage += ' · busy, back in a minute';
+  return usage.trim();
+}
+
+function ModelPicker({
+  options,
+  value,
+  you,
+  compact,
+}: {
+  options: ModelOption[];
+  value: string;
+  you?: Limits['you'];
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const current = options.find((option) => option.key === value);
-  const total = options.reduce((sum, option) => sum + (option.left ?? 0), 0);
-  const cap = options.reduce((sum, option) => sum + (option.limit ?? 0), 0);
+  const total = answersLeft(options);
+  const yours = you ? Math.max(you.limit - you.used, 0) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +185,7 @@ function ModelPicker({ options, value, compact }: { options: ModelOption[]; valu
           <button type="button" role="menuitem" className={!value ? 'is-on' : ''} onClick={() => pick('')}>
             <span>
               <b>Auto</b>
-              <small>Fastest model with answers left</small>
+              <small>Spreads questions across every free model, so answers rarely run out</small>
             </span>
             {!value && <Icon name="check" size={15} />}
           </button>
@@ -141,23 +194,25 @@ function ModelPicker({ options, value, compact }: { options: ModelOption[]; valu
               key={option.key}
               type="button"
               role="menuitem"
-              className={`${value === option.key ? 'is-on' : ''}${option.ready ? '' : ' is-rest'}`}
+              className={`${value === option.key ? 'is-on' : ''}${option.state === 'ready' ? '' : ' is-rest'}`}
               onClick={() => pick(option.key)}
             >
               <span>
                 <b>{option.label}</b>
-                <small>
-                  {option.ready ? `${(option.left ?? 0).toLocaleString('en')} of ${(option.limit ?? 0).toLocaleString('en')} left today` : 'Resting until tomorrow'}
-                </small>
+                <small>{optionNote(option)}</small>
               </span>
               {value === option.key && <Icon name="check" size={15} />}
             </button>
           ))}
-          {cap > 0 && (
-            <div className="picker-foot">
-              <span>{total.toLocaleString('en')}</span> of {cap.toLocaleString('en')} answers left today · switching keeps the conversation
-            </div>
-          )}
+          <div className="picker-foot">
+            About <span>{total.toLocaleString('en')}</span> answers left on the site today
+            {yours !== null && (
+              <>
+                {' '}· <span>{yours}</span> of {you!.limit} for you
+              </>
+            )}{' '}
+            · switching keeps the conversation
+          </div>
         </div>
       )}
     </div>
@@ -329,7 +384,7 @@ export function Agent() {
           updateMessage(chatId, botId, {
             text: update.text,
             activity: update.activity,
-            label: update.label,
+            label: update.label && modelName(update.label),
             sources: update.sources,
             searched: !!update.searchedWith,
             pending: true,
@@ -338,7 +393,7 @@ export function Agent() {
         });
         updateMessage(chatId, botId, {
           text: reply.text || (controller.signal.aborted ? '_Stopped._' : ''),
-          label: reply.label,
+          label: reply.label && modelName(reply.label),
           sources: reply.sources,
           followups: reply.followups.slice(0, 3),
           pending: false,
@@ -349,7 +404,7 @@ export function Agent() {
           updateMessage(chatId, botId, { pending: false, text: '_Stopped._' });
         } else {
           updateMessage(chatId, botId, { pending: false, error: true, text: errorText(error, first) });
-          if (error instanceof QuotaError || error instanceof DailyLimitError) {
+          if (error instanceof QuotaError || error instanceof DailyLimitError || error instanceof BusyError) {
             if (error.limits) setLimits(error.limits);
           }
         }
@@ -532,7 +587,7 @@ export function Agent() {
               </div>
             </div>
           )}
-          <ModelPicker options={options} value={model} compact={!full} />
+          <ModelPicker options={options} value={model} you={limits?.you} compact={!full} />
           <div className="agent-actions">
             {!full && (
               <button

@@ -1,19 +1,35 @@
 /**
  * Bindings, secrets and settings. Every model list is a comma-separated var in
- * wrangler.jsonc, so a model Google or Groq retires is swapped by editing
- * config, not code — and an ID that stops working is simply skipped (it gets a
- * one-day cooldown in the ledger) until someone notices.
+ * wrangler.jsonc, so a model a provider retires is swapped by editing config,
+ * not code. An ID that stops working is skipped (it gets a cooldown in the
+ * ledger) until someone notices.
  *
- * Secrets (`wrangler secret put NAME`; `.dev.vars` locally). Only the first is
- * required; each optional one adds capacity or a search source:
- *   GEMINI_API_KEY      Google AI Studio key — the primary core and Google Search grounding.
- *   GROQ_API_KEY        console.groq.com — second core, very fast.
- *   OPENROUTER_API_KEY  openrouter.ai — third core, ":free" models.
- *   TAVILY_API_KEY      tavily.com — web search fallback built for LLMs.
- *   BRAVE_API_KEY       api.search.brave.com — another web search fallback.
+ * Secrets (`wrangler secret put NAME`; `.dev.vars` locally):
+ *   GROQ_API_KEY        console.groq.com: three open models, very fast.
+ *   OPENROUTER_API_KEY  openrouter.ai: ":free" models only.
+ *   GEMINI_API_KEY      Google AI Studio (off unless GEMINI_MODELS is set).
+ *   TAVILY_API_KEY      tavily.com: web search.
+ *   BRAVE_API_KEY       api.search.brave.com: web search fallback.
+ * Workers AI needs no key: it is this account's own binding.
  */
 
 import type { Ledger } from './ledger';
+
+/**
+ * One daily allowance, in the unit the provider meters:
+ *   tokens    Groq: 200K tokens a day per model (cached prompt tokens are free).
+ *   neurons   Workers AI: 10,000 a day, shared by every model on the account.
+ *   requests  OpenRouter: one daily count shared by all ":free" models.
+ */
+export interface Budget {
+  unit: 'tokens' | 'neurons' | 'requests';
+  /** What we let ourselves spend per day, a little under the provider's limit. */
+  daily: number;
+  /** A second, request-count ceiling (Groq: 1,000 requests a day per model). */
+  requests?: number;
+  /** Starting guess for one answer's cost, until real answers have been measured. */
+  perAnswer: number;
+}
 
 export interface Env {
   AI: Ai;
@@ -27,28 +43,35 @@ export interface Env {
   TAVILY_API_KEY?: string;
   BRAVE_API_KEY?: string;
 
-  /** Gemini models tried in order for ordinary answers. */
+  /** Gemini models for ordinary answers (empty: off). */
   GEMINI_MODELS: string;
-  /** Gemini models with free Google Search grounding, tried in order for web questions. */
+  /** Gemini models with Google Search grounding (empty: off). */
   GEMINI_SEARCH_MODELS: string;
   GROQ_MODELS: string;
   OPENROUTER_MODELS: string;
-  /** Workers AI model — the last cloud resort before the visitor's own GPU. */
-  WORKERS_AI_MODEL: string;
-  WORKERS_AI_LABEL: string;
+  /** Workers AI text models, all drawing on the account's one neuron allowance. */
+  WORKERS_AI_MODELS: string;
 
   /**
-   * Known daily (monthly for Tavily/Brave) limits, for the live limits panel.
-   * Keyed by ledger key ("gemini:gemini-3.8-flash"), model id, or provider
-   * ("groq"). Google does not report remaining quota through the API, so copy
-   * the RPD figures from aistudio.google.com/rate-limit. Groq's are read live
-   * from its response headers and need no entry.
+   * Daily allowances, keyed by pool: "groq:<model>" (one per Groq model),
+   * "workers-ai" and "openrouter" (shared). OpenRouter's limit is also read
+   * live from its key endpoint, and the tighter one wins.
    */
+  BUDGETS: Record<string, Budget>;
+  /** Workers AI prices: neurons per million [input, output] tokens. */
+  NEURON_PRICES: Record<string, [number, number]>;
+  /** Monthly search allowances: "search:tavily", "search:brave". */
   LIMITS?: Record<string, number>;
   /** Grounded searches allowed per day (Google's free allowance, minus a margin). */
   SEARCH_DAILY_LIMIT: string;
-  /** Questions one IP address may ask per day. */
-  IP_DAILY_LIMIT: string;
+
+  /** Answers one visitor (by IP and by browser) may get per day. */
+  VISITOR_DAILY_LIMIT: string;
+  /** Web searches one visitor may run per day: the search allowances are monthly. */
+  VISITOR_WEB_LIMIT: string;
+  /** Answers the whole site may give per hour, so a flood cannot spend the day at once. */
+  HOURLY_LIMIT: string;
+
   /** Comma-separated origins allowed to call /chat. */
   ALLOWED_ORIGINS: string;
   /** User-Agent for Wikipedia / DuckDuckGo, which ask API clients to identify themselves. */
@@ -67,14 +90,14 @@ export function int(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
-/** "openai/gpt-oss-120b:free" → "GPT OSS 120B"; "gemini-3.8-flash" → "Gemini 3.8 Flash". */
+/** "openai/gpt-oss-120b:free" → "GPT OSS 120B"; "@cf/zai-org/glm-4.7-flash" → "GLM 4.7 Flash". */
 export function prettyModel(id: string): string {
-  const base = id.split('/').pop()!.replace(/:free$/, '').replace(/^@cf\//, '');
+  const base = id.split('/').pop()!.replace(/:free$/, '').replace(/-it$/, '').replace(/-a\d+b$/i, '');
   return base
     .split(/[-_]/)
     .filter(Boolean)
     .map((word) => {
-      if (/^(gpt|oss|ai|llm)$/i.test(word)) return word.toUpperCase();
+      if (/^(gpt|oss|ai|llm|glm)$/i.test(word)) return word.toUpperCase();
       if (/^\d+(\.\d+)?[bm]$/i.test(word)) return word.toUpperCase();
       return word.charAt(0).toUpperCase() + word.slice(1);
     })

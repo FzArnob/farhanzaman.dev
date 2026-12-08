@@ -212,7 +212,7 @@ function selfAnswer(firstName: string, modelLabel: string, where: ModelLocation)
       '',
       `Ask me anything: ${firstName}'s work and projects, general knowledge, maths, code, writing. Turn on web search when you need today's facts, and switch models any time: the conversation carries over.`,
       '',
-      `SyncBot needs no account. Your chats are kept only in this browser. Your messages are sent to Groq to be answered, so please do not share anything private.`,
+      `SyncBot needs no account. Your chats are kept only in this browser. Your messages are sent to one of the free AI providers in the model menu (Groq, Cloudflare or OpenRouter) to be answered, so please do not share anything private.`,
     ].join('\n');
   }
   const scope = `My whole world is ${firstName}'s profile: his roles, projects, technologies, education, certifications and contact details.`;
