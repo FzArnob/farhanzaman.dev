@@ -4,14 +4,26 @@ import type { GamingVideo } from '../../types/gaming';
 import { loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatMonth, formatPeriod, isCurrent, newestFirst, type Portfolio } from '../data/types';
 import { lockScroll, scrollToElement } from '../motion/motion';
-import { useScene } from '../stage/director';
+import { pixelsPerUnit, stage, usePictureScene, useScene, worldAt } from '../stage/director';
+import type { Pose } from '../stage/Stage';
 import { track } from '../track';
-import { Icon, Mark } from '../ui/Icons';
+import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 
 /* ------------------------------------------------------------- tool cloud */
 
 const AGENT_GROUP = 'Coding agents';
+
+/**
+ * The coding agents' own logos (Simple Icons, CC0), drawn as masks so each
+ * takes a colour: Claude in its own orange, the monochrome marks in the
+ * page's text colour, so they read in every look.
+ */
+const AGENT_LOGOS: Record<string, { src: string; color: string }> = {
+  'Claude Code': { src: '/view/static/svg/claude-code.svg', color: '#d97757' },
+  Codex: { src: '/view/static/svg/codex.svg', color: 'var(--text)' },
+  'GitHub Copilot': { src: '/view/static/svg/github-copilot.svg', color: 'var(--text)' },
+};
 
 type Tool = Portfolio['toolbox'][number];
 interface Word extends Tool {
@@ -33,7 +45,8 @@ function listOf(items: string[], max = 4) {
  */
 function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio['projects'] }) {
   const [area, setArea] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Word | null>(null);
+  // A cloud word, or a coding agent above it: either lights up its company.
+  const [focus, setFocus] = useState<Tool | null>(null);
   // Phones show the bigger words first; this opens the rest.
   const [all, setAll] = useState(false);
 
@@ -76,7 +89,7 @@ function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio
     note = (
       <>
         <b>{focus.name}</b>
-        {focus.since ? ` · since ${focus.since}` : ''}
+        {focus.since && focus.group !== AGENT_GROUP ? ` · since ${focus.since}` : ''}
         {used.length ? ` · ${listOf(used)}` : ' · in my day-to-day work'}
       </>
     );
@@ -93,12 +106,32 @@ function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio
       {agents.length > 0 && (
         <div className="coders" data-reveal>
           <span className="coders-label">Coding agents I work with</span>
-          {agents.map((agent) => (
-            <span key={agent.name} className="coder">
-              {agent.name}
-              {agent.since ? <small>since {agent.since}</small> : null}
-            </span>
-          ))}
+          <div className="coders-list">
+            {agents.map((agent, index) => {
+              const logo = AGENT_LOGOS[agent.name];
+              return (
+                <span
+                  key={agent.name}
+                  className={`coder${focus === agent ? ' is-hot' : ''}`}
+                  tabIndex={0}
+                  style={{ ['--i' as string]: index, ['--brand' as string]: logo?.color ?? 'var(--signal)' }}
+                  onPointerEnter={() => setFocus(agent)}
+                  onPointerLeave={() => setFocus(null)}
+                  onFocus={() => setFocus(agent)}
+                  onBlur={() => setFocus(null)}
+                >
+                  <span className="coder-badge" aria-hidden="true">
+                    {logo ? (
+                      <i className="coder-logo" style={{ ['--logo' as string]: `url(${logo.src})` }} />
+                    ) : (
+                      <i className="coder-prompt">&gt;</i>
+                    )}
+                  </span>
+                  <span className="coder-name">{agent.name}</span>
+                </span>
+              );
+            })}
+          </div>
         </div>
       )}
       <div className="tool-areas" role="group" aria-label="Show one area" data-reveal>
@@ -153,46 +186,114 @@ function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio
 
 /* ------------------------------------------------------------------ about */
 
+/**
+ * The portrait's place: the open column right of the intro and the story,
+ * measured on the page, so it fills that gap on any screen. It stands upright
+ * and still; the particles only draw it.
+ */
+function portraitPose(intro: HTMLElement | null): Omit<Pose, 'shape'> {
+  const still = { spin: 0, scrollTurn: 0, dim: 1, flow: 'down', narrowScale: 0.85 } as const;
+  if (!intro) return { ...still, x: 3.6, scale: 0.9 };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const text = Math.max(...[...intro.querySelectorAll('.lede, .about-text')].map((el) => el.getBoundingClientRect().right));
+  const column = intro.querySelector('.wrap');
+  const pad = column ? parseFloat(getComputedStyle(column).paddingRight) : 40;
+  const edge = column ? column.getBoundingClientRect().right - pad : w - 60;
+  const left = text + 48;
+  const right = Math.min(w - 60, edge + 180);
+  // Three quarters of the window tall; smaller only where the gap is too narrow
+  // for that (the drawing is 0.72 as wide as it is tall).
+  const height = Math.max(Math.min(h * 0.75, (right - left) / 0.72), 240);
+  const centre = worldAt((left + right) / 2, h * 0.53);
+  return { ...still, x: centre.x, y: centre.y, scale: height / (4.55 * pixelsPerUnit()) };
+}
+/*
+ * The stair climb, as on the Home page: three steps per screen scrolled,
+ * counted from the top of the page, so it carries on unbroken from one section
+ * to the next; the climber brightens and evolves on the way up.
+ */
+/*
+ * It stands in the open right side beside "How I work" and the career list,
+ * measured on the page; the same spot for every section, so the climber walks
+ * on without jumping. The stairs are about 0.95 of the window height wide at
+ * scale 1 and 0.7 tall.
+ */
+function climbPose(page: HTMLElement | null, evolve: number, dim: number): Pose {
+  const pose: Pose = { shape: 'ascent', rotY: -0.08, spin: 0, flow: 'up', dim, animate: { perScreen: 3, evolve } };
+  if (!page) return { ...pose, x: 2.75, y: -0.05, scale: 0.92 };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const lists = [...page.querySelectorAll('.principles ol, .about-career .timeline')];
+  const left = Math.max(...lists.map((el) => el.getBoundingClientRect().right)) + 56;
+  const right = w - 90;
+  const scale = Math.min(Math.max((right - left) / (0.95 * h), 0.5), 0.92);
+  const centre = worldAt((left + right) / 2, h * 0.52);
+  return { ...pose, x: centre.x, y: centre.y, scale };
+}
+
 export function AboutPage() {
   const data = usePortfolio();
   const root = useRef<HTMLElement>(null);
+  const intro = useRef<HTMLDivElement>(null);
+  const principles = useRef<HTMLElement>(null);
   const career = useRef<HTMLElement>(null);
+  const education = useRef<HTMLElement>(null);
   const tools = useRef<HTMLElement>(null);
   const { positioning: pos, person } = data;
-  usePage(root, {
-    title: `About · ${person.display_name}`,
-    page: 'ABOUT',
-    pose: { shape: 'chip', x: 3.2, scale: 0.8, rotX: -0.55, rotY: -0.35, spin: 0.08, dim: 0.55, flow: 'out' },
-  });
-  useScene(career, { shape: 'climb', x: 3, scale: 0.85, rotY: -0.18, spin: 0, scrollTurn: 0.35, flow: 'up' });
-  // Full width now, so the </> sits behind the cloud as a faint backdrop.
-  useScene(tools, { shape: 'code', x: 0, scale: 1.15, rotY: -0.3, spin: 0, scrollTurn: 0.6, dim: 0.18, flow: 'out' });
+  usePage(root, { title: `About · ${person.display_name}`, page: 'ABOUT' });
+  // His portrait, drawn by the particles in the open space beside the story:
+  // held still, facing the reader, until the story has scrolled away.
+  usePictureScene(intro, 'portrait', `/${person.photo}`, () => portraitPose(intro.current));
+  // A resized window moves the gap: the face follows it while it is showing.
+  useEffect(() => {
+    let timer = 0;
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (stage.pose?.shape === 'logo:portrait') stage.goPicture('portrait', `/${person.photo}`, portraitPose(intro.current));
+      }, 250);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [person.photo]);
+  // Then the climb from the Home page, moving with the scroll through "How I
+  // work" and the career, until the tools. It takes over only once "How I
+  // work" is well up the screen, when the story beside the face has gone.
+  useScene(principles, () => climbPose(root.current, 0.5, 0.65), true, 'top 45%');
+  useScene(career, () => climbPose(root.current, 1, 0.8));
+  // Education keeps the climb going (a little dimmer behind its two lists),
+  // so the stairs hold right up to the tools, and come straight back on the
+  // way up instead of the tools' symbol lingering.
+  useScene(education, () => climbPose(root.current, 1, 0.4));
+  // The tools fill the width, so after the climb the particles just drift
+  // round the edges of the screen, clear of the text, and draw nothing.
+  useScene(tools, { shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' });
 
   return (
     <main ref={root} className="page about">
-      <header className="wrap page-head" data-track="HEAD">
-        <p className="kicker" data-reveal>About</p>
-        <h1 data-split="chars">Hi, I'm {person.first_name}.</h1>
-        <p className="lede" data-reveal>{pos.intro}</p>
-      </header>
+      <div ref={intro}>
+        <header className="wrap page-head" data-track="HEAD">
+          <p className="kicker" data-reveal>About</p>
+          <h1 data-split="chars">Hi, I'm {person.first_name}.</h1>
+          <p className="lede" data-reveal>{pos.intro}</p>
+        </header>
 
-      <section className="wrap about-story" data-track="STORY">
-        <figure className="portrait" data-reveal>
-          <img src={`/${person.photo}`} alt={person.display_name} />
-          <figcaption>
-            <Mark size={18} /> {person.display_name} · {person.location}
-          </figcaption>
-        </figure>
-        <div className="about-text">
-          {pos.about.map((paragraph, index) => (
-            <p key={index} data-split="lines">
-              {paragraph}
-            </p>
-          ))}
-        </div>
-      </section>
+        <section className="wrap about-story" data-track="STORY">
+          <div className="about-text">
+            {pos.about.map((paragraph, index) => (
+              <p key={index} data-split="lines">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        </section>
+      </div>
 
-      <section className="wrap principles" data-track="PRINCIPLES">
+      <section ref={principles} className="wrap principles" data-track="PRINCIPLES">
         <p className="kicker" data-reveal>How I work</p>
         <ol>
           {pos.principles.map((item, index) => (
@@ -244,7 +345,7 @@ export function AboutPage() {
         </ol>
       </section>
 
-      <section className="wrap about-grid" data-track="EDUCATION">
+      <section ref={education} className="wrap about-grid" data-track="EDUCATION">
         <div>
           <p className="kicker" data-reveal>Education</p>
           <ul className="plain-list">
