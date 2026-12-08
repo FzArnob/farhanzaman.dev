@@ -10,6 +10,8 @@
  *   GEMINI_API_KEY      Google AI Studio (off unless GEMINI_MODELS is set).
  *   TAVILY_API_KEY      tavily.com: web search.
  *   BRAVE_API_KEY       api.search.brave.com: web search fallback.
+ *   TURNSTILE_SECRET    Cloudflare Turnstile secret key: every visitor pass
+ *                       needs a solved check. Without it the check is off.
  * Workers AI needs no key: it is this account's own binding.
  */
 
@@ -34,7 +36,7 @@ export interface Budget {
 export interface Env {
   AI: Ai;
   LEDGER: DurableObjectNamespace<Ledger>;
-  /** Per-IP burst limit (Workers Rate Limiting). Optional: absent in some local setups. */
+  /** Per-device burst limit (Workers Rate Limiting). Optional: absent in some local setups. */
   RATE?: RateLimit;
 
   GEMINI_API_KEY?: string;
@@ -42,6 +44,7 @@ export interface Env {
   OPENROUTER_API_KEY?: string;
   TAVILY_API_KEY?: string;
   BRAVE_API_KEY?: string;
+  TURNSTILE_SECRET?: string;
 
   /** Gemini models for ordinary answers (empty: off). */
   GEMINI_MODELS: string;
@@ -65,8 +68,10 @@ export interface Env {
   /** Grounded searches allowed per day (Google's free allowance, minus a margin). */
   SEARCH_DAILY_LIMIT: string;
 
-  /** Answers one visitor (by IP and by browser) may get per day. */
+  /** Answers one person (device, browser, machine on a network) may get per day. The hard limit. */
   VISITOR_DAILY_LIMIT: string;
+  /** Answers one network (IPv4 address or IPv6 /64) may get per day, across everyone on it. */
+  NETWORK_DAILY_LIMIT: string;
   /** Web searches one visitor may run per day: the search allowances are monthly. */
   VISITOR_WEB_LIMIT: string;
   /** Answers the whole site may give per hour, so a flood cannot spend the day at once. */

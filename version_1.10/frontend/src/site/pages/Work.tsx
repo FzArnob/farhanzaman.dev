@@ -4,7 +4,7 @@ import { openAgent } from '../agent/store';
 import { usePortfolio } from '../data/portfolio';
 import { formatPeriod, yearOf, type GroupId, type Project } from '../data/types';
 import { gsap, reducedMotion, scrollToElement } from '../motion/motion';
-import { stage, useProjectScene } from '../stage/director';
+import { stage, useProjectScene, worldAt } from '../stage/director';
 import { track } from '../track';
 import { BotMark, Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
@@ -25,6 +25,22 @@ function sorted(data: ReturnType<typeof usePortfolio>, group: GroupId): Project[
 
 /* ------------------------------------------------------------- the index */
 
+/** The logo beside the list, in the right-hand column. */
+const INDEX_LOGO = { x: 3.9, y: 0.05, scale: 0.54, rotY: -0.2, spin: 0, scrollTurn: 0.3, flow: 'left' } as const;
+
+/**
+ * Centred in the open space right of the list (up to about 520px of it), as
+ * measured now. The caption below it follows through --logo-x.
+ */
+function indexLogo(list: HTMLElement | null, page: HTMLElement | null) {
+  const w = window.innerWidth;
+  const edge = list?.querySelector('.rows')?.getBoundingClientRect().right;
+  if (!edge) return INDEX_LOGO;
+  const centre = (edge + Math.min(w - 40, edge + 520)) / 2;
+  page?.style.setProperty('--logo-x', `${Math.round(centre)}px`);
+  return { ...INDEX_LOGO, x: worldAt(centre, window.innerHeight / 2).x };
+}
+
 export function WorkPage() {
   const data = usePortfolio();
   const root = useRef<HTMLElement>(null);
@@ -41,7 +57,7 @@ export function WorkPage() {
   const show = (project: Project | null) => {
     if (!project) return;
     setActive((current) => {
-      if (current?.slug !== project.slug) stage.goProject(project.slug);
+      if (current?.slug !== project.slug) stage.goProject(project.slug, indexLogo(list.current, root.current));
       return project;
     });
   };
@@ -59,7 +75,26 @@ export function WorkPage() {
     );
     rows.forEach((row) => observer.observe(row));
     show(shown[0] ?? null);
-    return () => observer.disconnect();
+
+    // Past the end of the list the logo has nothing left to name: it dissolves
+    // into a loose drift round the edges and its caption goes, so neither
+    // meets the footer. Back up into the list, the row in the middle brings
+    // its logo back.
+    let gone = false;
+    const onScroll = () => {
+      const past = (list.current?.getBoundingClientRect().bottom ?? Infinity) < window.innerHeight * 0.5;
+      if (past === gone) return;
+      gone = past;
+      if (!past) return;
+      hovering.current = false;
+      setActive(null);
+      stage.go({ shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
@@ -163,6 +198,19 @@ export function CaseStudyPage() {
 
 function stackRows(stack: Project['stack']): [string, string[]][] {
   return Array.isArray(stack) ? [['Stack', stack]] : Object.entries(stack);
+}
+
+/** What SyncBot offers to answer about one project; nothing is sent until the visitor picks. */
+function projectQuestions(project: Project, first: string): string[] {
+  const name = project.name;
+  return [
+    `What problem does ${name} solve?`,
+    `How did ${first} build ${name}?`,
+    project.ai ? `How does ${name} use AI?` : `Which technologies does ${name} use?`,
+    `What was ${first}'s role on ${name}?`,
+    ...(project.challenges?.length ? [`What was the hardest part of ${name}?`] : []),
+    ...(project.results?.length ? [`What results did ${name} deliver?`] : []),
+  ];
 }
 
 function CaseStudy({ project }: { project: Project }) {
@@ -269,7 +317,7 @@ function CaseStudy({ project }: { project: Project }) {
               className="btn btn-ghost"
               onClick={() => {
                 track('AGENT', 'CLICK', `ASK_PROJECT:${project.slug}`);
-                openAgent('panel', `Tell me about ${project.name}. What problem does it solve, and how did ${data.person.first_name} build it?`);
+                openAgent('panel', { topic: project.name, questions: projectQuestions(project, data.person.first_name) });
               }}
             >
               <BotMark size={18} /> Ask SyncBot

@@ -1,8 +1,8 @@
 {
   "site": {
     "profile_id": "farhan",
-    "base_url": "https://fz.is-best.net",
-    "domain": "fz.is-best.net"
+    "base_url": "https://fzarnob.com",
+    "domain": "fzarnob.com"
   },
   "meta": {
     "version": 2,
@@ -39,7 +39,7 @@
     "timezone": "Asia/Dhaka",
     "photo": "view/static/intro.png",
     "resume": "view/static/farhanzaman_resume.pdf",
-    "website": "https://www.farhanzaman.dev",
+    "website": "https://fzarnob.com",
     "links": {
       "github": "https://github.com/FzArnob",
       "linkedin": "https://www.linkedin.com/in/md-farhan-zaman/",
@@ -793,7 +793,7 @@
         }
       ],
       "links": {
-        "live": "https://www.farhanzaman.dev/syncbot",
+        "live": "https://fzarnob.com/syncbot",
         "source": "https://github.com/FzArnob/farhanzaman.dev",
         "download": null,
         "video": null

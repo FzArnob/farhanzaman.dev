@@ -34,7 +34,7 @@ export function usePage(
     const kept = takeKeptScroll();
     if (kept !== null) window.scrollTo(0, kept);
     else scrollToTop();
-    if (options.pose) stage.go(options.pose);
+    stage.page(options.pose ?? null);
     const element = root.current;
     if (!element) return;
     let undo = () => undefined as void;

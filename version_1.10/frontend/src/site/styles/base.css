@@ -7,9 +7,10 @@
   --line: rgba(232, 238, 246, 0.09);
   --line-2: rgba(232, 238, 246, 0.16);
   --text: #e9edf3;
-  --soft: #c3cbd6;
-  --dim: #8592a5;
-  --faint: #566174;
+  /* Every grade of text stays bright enough to read over the particles. */
+  --soft: #e1e7ef;
+  --dim: #c3ccd9;
+  --faint: #9ba8ba;
   --signal: #00d3b4;
   --signal-2: #5ff0d9;
   --signal-soft: rgba(0, 211, 180, 0.12);
@@ -130,8 +131,8 @@ p {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 70% 10%, rgba(0, 211, 180, 0.05), transparent 60%),
-    radial-gradient(100% 70% at 10% 100%, rgba(253, 33, 85, 0.035), transparent 60%),
+    radial-gradient(120% 80% at 70% 10%, color-mix(in srgb, var(--signal) 5%, transparent), transparent 60%),
+    radial-gradient(100% 70% at 10% 100%, color-mix(in srgb, var(--accent) 3.5%, transparent), transparent 60%),
     radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55));
 }
 
@@ -285,7 +286,7 @@ a.chip:hover {
   color: var(--signal-2);
 }
 .chip-signal {
-  border-color: rgba(0, 211, 180, 0.35);
+  border-color: color-mix(in srgb, var(--signal) 35%, transparent);
   color: var(--signal-2);
 }
 
@@ -578,7 +579,7 @@ html:has(.nav-sheet) .agent-dock {
 .footer {
   border-top: 1px solid var(--line);
   padding: 56px var(--pad) 36px;
-  background: linear-gradient(to bottom, transparent, rgba(7, 9, 13, 0.85) 30%);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--night) 85%, transparent) 30%);
 }
 .footer-row {
   max-width: calc(var(--max) - 2 * var(--pad));

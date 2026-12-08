@@ -7,6 +7,7 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { ScrollTrigger } from '../motion/motion';
 import { hasLogo, logoCloud } from './logos';
+import { pictureCloud } from './picture';
 import { registerCloud } from './shapes';
 import type { Pose, Stage, StageFrame, StageStyle } from './Stage';
 
@@ -19,6 +20,42 @@ const watching = new Set<{ points: [number, number, number][]; listener: (frame:
 let lastPose: Pose | null = null;
 let style: StageStyle = 'dark';
 let projectToken = 0;
+
+/**
+ * Screen pixels per world unit where the shapes stand (z = 0). Mirrors the
+ * stage's camera: a 35° vertical field of view from z = 10 (12.5 on tall
+ * screens). Lets a page put a shape in a gap it has measured in pixels.
+ */
+export function pixelsPerUnit(): number {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const distance = w / h < 1 ? 12.5 : 10;
+  return h / (2 * Math.tan((35 * Math.PI) / 360) * distance);
+}
+
+/**
+ * Where to put a shape, at z = 0, so its middle shows at this point on screen
+ * (CSS pixels). The camera turns to look a third of the way toward the shape
+ * (camLook in Stage.ts), so a shape at x shows nearer the middle than x alone
+ * says: the angle it is seen at is atan(x / d) - atan(0.35 x / d). That is
+ * solved for x here.
+ */
+export function worldAt(x: number, y: number): { x: number; y: number } {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const distance = w / h < 1 ? 12.5 : 10;
+  const focal = h / 2 / Math.tan((35 * Math.PI) / 360);
+  const seen = Math.atan((x - w / 2) / focal);
+  const angle = (worldX: number) => Math.atan(worldX / distance) - Math.atan((0.35 * worldX) / distance);
+  let low = -40;
+  let high = 40;
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (low + high) / 2;
+    if (angle(mid) < seen) low = mid;
+    else high = mid;
+  }
+  return { x: (low + high) / 2, y: -(y - h / 2) / pixelsPerUnit() };
+}
 
 /** Where a project's logo sits: the right-hand column, clear of the text. */
 const LOGO_POSE: Omit<Pose, 'shape'> = { x: 3.5, y: 0.05, scale: 0.54, rotY: -0.2, spin: 0, scrollTurn: 0.3, flow: 'left' };
@@ -47,6 +84,11 @@ export function mountStage(canvas: HTMLCanvasElement, reduced: boolean): () => v
 }
 
 export const stage = {
+  /** The page's own shape: shown now, and again whenever the visitor is back above its first section. */
+  page(pose: Pose | null) {
+    pagePose = pose;
+    if (pose) this.go(pose);
+  },
   go(pose: Pose, duration?: number) {
     lastPose = pose;
     if (instance) instance.go(pose, duration);
@@ -77,6 +119,28 @@ export const stage = {
           instance.go({ ...pose, shape: `logo:${slug}` }, 1500);
         })
         .catch(() => token === projectToken && this.go({ ...pose, shape: 'grid' }));
+    };
+    run();
+  },
+  /**
+   * A picture (a transparent PNG) as the shape, once it has been sampled.
+   * Until then the particles keep whatever they were doing.
+   */
+  goPicture(name: string, src: string, pose: Omit<Pose, 'shape'>) {
+    const token = ++projectToken;
+    const run = () => {
+      if (!instance) {
+        window.setTimeout(run, 200);
+        return;
+      }
+      void pictureCloud(src, instance.count)
+        .then((cloud) => {
+          if (token !== projectToken || !instance) return;
+          registerCloud(`logo:${name}`, cloud);
+          lastPose = { ...pose, shape: `logo:${name}` };
+          instance.go(lastPose, 1500);
+        })
+        .catch(() => token === projectToken && this.go({ ...pose, shape: 'scatter' }));
     };
     run();
   },
@@ -116,8 +180,13 @@ export const stage = {
 interface Scene {
   apply: () => void;
   progress: () => number;
+  element: HTMLElement;
 }
 const active: Scene[] = [];
+/** Every section with a shape on the current page, active or not. */
+const mounted = new Set<Scene>();
+/** The page's own shape, for the top of a page above its first section. */
+let pagePose: Pose | null = null;
 
 function drop(scene: Scene) {
   const at = active.indexOf(scene);
@@ -132,33 +201,65 @@ function enter(scene: Scene) {
   scene.apply();
   stage.progress(scene.progress());
 }
-function leave(scene: Scene) {
+/**
+ * A section switches off. If another is still on, it takes over. If none is
+ * and the visitor scrolled up out of it, into a stretch with no shape of its
+ * own, the shape of the section above comes back (or the page's own shape at
+ * the top), so a shape never lingers over the part of the page it belongs below.
+ */
+function leave(scene: Scene, upward: boolean) {
   const was = inCharge(scene);
   drop(scene);
   const next = active[active.length - 1];
   if (was && next) {
     next.apply();
     stage.progress(next.progress());
+    return;
+  }
+  if (!was || !upward) return;
+  const top = scene.element.getBoundingClientRect().top;
+  let above: Scene | null = null;
+  let aboveTop = -Infinity;
+  for (const other of mounted) {
+    const at = other.element.getBoundingClientRect().top;
+    if (other !== scene && at < top && at > aboveTop) {
+      above = other;
+      aboveTop = at;
+    }
+  }
+  if (above) {
+    above.apply();
+    stage.progress(1);
+  } else if (pagePose) {
+    stage.go(pagePose);
   }
 }
 
-function useSceneTrigger(ref: RefObject<HTMLElement | null>, apply: () => void, enabled: boolean, key: unknown) {
+function useSceneTrigger(
+  ref: RefObject<HTMLElement | null>,
+  apply: () => void,
+  enabled: boolean,
+  key: unknown,
+  start = 'top 62%'
+) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || !enabled) return;
     let trigger: ScrollTrigger | null = null;
-    const scene: Scene = { apply, progress: () => trigger?.progress ?? 0 };
+    const scene: Scene = { apply, progress: () => trigger?.progress ?? 0, element };
+    mounted.add(scene);
     trigger = ScrollTrigger.create({
       trigger: element,
-      start: 'top 62%',
+      start,
       end: 'bottom 38%',
-      onToggle: (self) => (self.isActive ? enter(scene) : leave(scene)),
+      onToggle: (self) => (self.isActive ? enter(scene) : leave(scene, self.direction < 0)),
       onUpdate: (self) => {
         if (inCharge(scene)) stage.progress(self.progress);
       },
     });
     return () => {
       drop(scene);
+      mounted.delete(scene);
       trigger?.kill();
     };
     // The pose is a literal per section; it never changes for the same element.
@@ -170,16 +271,29 @@ function useSceneTrigger(ref: RefObject<HTMLElement | null>, apply: () => void, 
  * Binds a section to a pose: while the section holds the middle of the screen
  * the particles take that shape, and scrolling through it turns the shape.
  */
-export function useScene(ref: RefObject<HTMLElement | null>, pose: Pose, enabled = true) {
+export function useScene(ref: RefObject<HTMLElement | null>, pose: Pose | (() => Pose), enabled = true, start?: string) {
   useSceneTrigger(
     ref,
     () => {
       projectToken += 1; // a section's own shape replaces any pending logo
-      stage.go(pose);
+      // A function is measured each time the section takes over, so the shape
+      // fits the page as it is laid out now.
+      stage.go(typeof pose === 'function' ? pose() : pose);
     },
     enabled,
-    null
+    null,
+    start
   );
+}
+
+/** A section that shows a picture (see picture.ts) while it holds the screen. */
+export function usePictureScene(
+  ref: RefObject<HTMLElement | null>,
+  name: string,
+  src: string,
+  pose: Omit<Pose, 'shape'> | (() => Omit<Pose, 'shape'>)
+) {
+  useSceneTrigger(ref, () => stage.goPicture(name, src, typeof pose === 'function' ? pose() : pose), true, src);
 }
 
 /** A section that shows a project's logo while it holds the screen. */

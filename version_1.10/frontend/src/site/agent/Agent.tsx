@@ -10,11 +10,14 @@ import { useLocation } from 'react-router-dom';
 import {
   askCloud,
   BusyError,
+  ChallengeError,
   cloudConfigured,
   CloudUnavailableError,
   DailyLimitError,
   fetchLimits,
+  NetworkLimitError,
   QuotaError,
+  resetTime,
   type Limits,
   type LimitRow,
 } from '../../lib/syncbot/cloud';
@@ -28,6 +31,7 @@ import { BotMark, Icon } from '../ui/Icons';
 import { RichText } from './RichText';
 import {
   addMessage,
+  clearInvite,
   deleteChat,
   ensureChat,
   getChat,
@@ -36,7 +40,6 @@ import {
   setMode,
   setModel,
   setWeb,
-  takePendingAsk,
   truncateFrom,
   uid,
   updateMessage,
@@ -64,6 +67,8 @@ function history(chat: Chat | null): ChatTurn[] {
 
 function errorText(error: unknown, first: string): string {
   if (error instanceof DailyLimitError) return `${error.message} You can still reach ${first} through the contact section.`;
+  if (error instanceof NetworkLimitError) return `${error.message} You can still reach ${first} through the contact section.`;
+  if (error instanceof ChallengeError) return `I couldn't confirm this browser (${error.message}). Please reload the page and try again.`;
   if (error instanceof BusyError) return "I'm answering a lot of people right now. Please try again in a few minutes.";
   if (error instanceof QuotaError) return `All my free models have used today's answers. They reset at midnight UTC: please come back then, or contact ${first} directly.`;
   if (error instanceof CloudUnavailableError) return `I can't reach my server right now (${error.message}). Please try again in a moment.`;
@@ -111,13 +116,6 @@ function modelOptions(limits: Limits | null): ModelOption[] {
     }));
 }
 
-/** Answers left across every model, counting a shared allowance once. */
-function answersLeft(options: ModelOption[]): number {
-  const pools = new Map<string, number>();
-  for (const option of options) if (option.state !== 'resting') pools.set(option.pool, option.left ?? 0);
-  return [...pools.values()].reduce((sum, left) => sum + left, 0);
-}
-
 /** "GPT OSS 120B · Groq" → "GPT OSS 120B": the menu names models, not who runs them. */
 function modelName(label: string): string {
   return label.split(' · ')[0];
@@ -156,7 +154,6 @@ function ModelPicker({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const current = options.find((option) => option.key === value);
-  const total = answersLeft(options);
   const yours = you ? Math.max(you.limit - you.used, 0) : null;
 
   useEffect(() => {
@@ -176,7 +173,14 @@ function ModelPicker({
 
   return (
     <div className={`picker${compact ? ' is-compact' : ''}`} ref={ref}>
-      <button type="button" className="picker-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        type="button"
+        className="picker-button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        title={current ? current.label : 'Auto'}
+      >
+        {compact && <i className="live" />}
         <span className="picker-name">{current ? current.label : 'Auto'}</span>
         <Icon name="chevron" size={14} />
       </button>
@@ -185,7 +189,7 @@ function ModelPicker({
           <button type="button" role="menuitem" className={!value ? 'is-on' : ''} onClick={() => pick('')}>
             <span>
               <b>Auto</b>
-              <small>Spreads questions across every free model, so answers rarely run out</small>
+              <small>Picks the best free model with room left today</small>
             </span>
             {!value && <Icon name="check" size={15} />}
           </button>
@@ -205,13 +209,12 @@ function ModelPicker({
             </button>
           ))}
           <div className="picker-foot">
-            About <span>{total.toLocaleString('en')}</span> answers left on the site today
             {yours !== null && (
               <>
-                {' '}· <span>{yours}</span> of {you!.limit} for you
+                <span>{yours}</span> of {you!.limit} questions left today ·{' '}
               </>
-            )}{' '}
-            · switching keeps the conversation
+            )}
+            Switching keeps the conversation
           </div>
         </div>
       )}
@@ -221,7 +224,18 @@ function ModelPicker({
 
 /* --------------------------------------------------------------- messages */
 
-function BotMessage({ message, onFollowup, onRetry }: { message: Message; onFollowup: (q: string) => void; onRetry: () => void }) {
+function BotMessage({
+  message,
+  onFollowup,
+  onRetry,
+  canAsk,
+}: {
+  message: Message;
+  onFollowup: (q: string) => void;
+  onRetry: () => void;
+  /** False once today's questions are used: follow-ups and retry are hidden. */
+  canAsk: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const waiting = message.pending && !message.text;
   return (
@@ -271,7 +285,7 @@ function BotMessage({ message, onFollowup, onRetry }: { message: Message; onFoll
                 <Icon name={copied ? 'check' : 'copy'} size={14} />
               </button>
             )}
-            {message.error && (
+            {message.error && canAsk && (
               <button type="button" className="msg-retry" onClick={onRetry}>
                 Try again
               </button>
@@ -279,7 +293,7 @@ function BotMessage({ message, onFollowup, onRetry }: { message: Message; onFoll
           </div>
         )}
 
-        {!message.pending && message.followups && message.followups.length > 0 && (
+        {canAsk && !message.pending && message.followups && message.followups.length > 0 && (
           <div className="msg-followups">
             {message.followups.map((question) => (
               <button key={question} type="button" onClick={() => onFollowup(question)}>
@@ -304,11 +318,19 @@ export function Agent() {
   const chat = chats.find((item) => item.id === activeId) ?? null;
   const onPage = pathname === '/syncbot';
   const [limits, setLimits] = useState<Limits | null>(null);
+  // Whether `limits` includes this visitor's own count (it needs their pass).
+  const [known, setKnown] = useState(false);
+  /** Limits that came with the visitor's pass, so their own count is in them. */
+  const showLimits = useCallback((value: Limits) => {
+    setLimits(value);
+    setKnown(true);
+  }, []);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [levels, setLevels] = useState<number[]>([]);
   const [greeting, setGreeting] = useState(false);
+  const [waving, setWaving] = useState(false);
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760);
   const abortRef = useRef<AbortController | null>(null);
   const listenRef = useRef<ListenSession | null>(null);
@@ -318,6 +340,12 @@ export function Agent() {
   const voice = useMemo(() => detectVoiceSupport(), []);
   const options = modelOptions(limits);
   const first = data.person.first_name;
+  // This visitor's questions left today, once the Worker has said. Their
+  // network's shared cap can run out first (many people on one office line).
+  const left = limits && known ? Math.max(limits.you.limit - limits.you.used, 0) : null;
+  const shared = limits?.you.network;
+  const networkSpent = !!shared && shared.used >= shared.limit;
+  const spent = left === 0 || networkSpent;
 
   // The /syncbot page is the full view; leaving it puts the agent away.
   const wasOnPage = useRef(onPage);
@@ -331,22 +359,33 @@ export function Agent() {
     lockScroll(mode === 'full');
     document.documentElement.classList.toggle('agent-full', mode === 'full');
     if (mode !== 'closed') {
-      void fetchLimits().then((value) => value && setLimits(value));
+      // The site's numbers at once; the visitor's own count once the browser check has passed.
+      let personal = false;
+      void fetchLimits(false).then((value) => value && !personal && setLimits(value));
+      void fetchLimits().then((value) => {
+        personal = true;
+        if (value) {
+          setLimits(value);
+          setKnown(true);
+        }
+      });
       window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 220);
     }
     return () => lockScroll(false);
   }, [mode]);
 
-  // A one-time hello, a few seconds after the first page of a visit.
+  // Every visit: SyncBot waves twice from its corner and says hello in a
+  // bubble, which goes after a few seconds (or when closed, or the chat opens).
   useEffect(() => {
-    if (sessionStorage.getItem('syncbot.greeted')) return;
-    const timer = window.setTimeout(() => {
-      if (sessionStorage.getItem('syncbot.greeted')) return;
-      setGreeting(true);
-      sessionStorage.setItem('syncbot.greeted', '1');
-      window.setTimeout(() => setGreeting(false), 14000);
-    }, 6500);
-    return () => window.clearTimeout(timer);
+    const timers = [
+      window.setTimeout(() => {
+        setWaving(true);
+        setGreeting(true);
+      }, 800),
+      window.setTimeout(() => setWaving(false), 800 + 3300),
+      window.setTimeout(() => setGreeting(false), 800 + 7000),
+    ];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
   // Keep the newest words in view while they stream, unless the visitor scrolled up.
@@ -358,7 +397,8 @@ export function Agent() {
   const send = useCallback(
     async (raw: string, options: { followup?: boolean } = {}) => {
       const question = raw.trim();
-      if (!question || busy) return;
+      if (!question || busy || spent) return;
+      clearInvite();
       setInput('');
       const chatId = ensureChat(question);
       const current = getChat(chatId);
@@ -389,7 +429,7 @@ export function Agent() {
             searched: !!update.searchedWith,
             pending: true,
           });
-          if (update.limits) setLimits(update.limits);
+          if (update.limits) showLimits(update.limits);
         });
         updateMessage(chatId, botId, {
           text: reply.text || (controller.signal.aborted ? '_Stopped._' : ''),
@@ -398,14 +438,14 @@ export function Agent() {
           followups: reply.followups.slice(0, 3),
           pending: false,
         });
-        if (reply.limits) setLimits(reply.limits);
+        if (reply.limits) showLimits(reply.limits);
       } catch (error) {
         if (controller.signal.aborted) {
           updateMessage(chatId, botId, { pending: false, text: '_Stopped._' });
         } else {
           updateMessage(chatId, botId, { pending: false, error: true, text: errorText(error, first) });
-          if (error instanceof QuotaError || error instanceof DailyLimitError || error instanceof BusyError) {
-            if (error.limits) setLimits(error.limits);
+          if (error instanceof QuotaError || error instanceof DailyLimitError || error instanceof NetworkLimitError || error instanceof BusyError) {
+            if (error.limits) showLimits(error.limits);
           }
         }
       } finally {
@@ -413,18 +453,17 @@ export function Agent() {
         setBusy(false);
       }
     },
-    [busy, web, model, first, data.contact.email]
+    [busy, spent, web, model, first, data.contact.email]
   );
 
-  // A question handed over by another part of the site ("Ask about this project").
+  // The day's count starts again at midnight UTC: ask for it fresh then.
+  const resetsAt = limits?.you.resetsAt;
   useEffect(() => {
-    if (mode === 'closed') return;
-    const ask = takePendingAsk();
-    if (ask) {
-      newChat();
-      void send(ask);
-    }
-  }, [mode, agent.pendingAsk, send]);
+    if (!resetsAt) return;
+    const wait = Math.min(Math.max(resetsAt - Date.now() + 3000, 1000), 24 * 3600 * 1000);
+    const timer = window.setTimeout(() => void fetchLimits().then((value) => value && showLimits(value)), wait);
+    return () => window.clearTimeout(timer);
+  }, [resetsAt]);
 
   const stop = () => abortRef.current?.abort();
 
@@ -484,7 +523,8 @@ export function Agent() {
     if (onPage) window.history.length > 1 ? window.history.back() : (window.location.href = '/');
   };
 
-  const suggestions = [...data.syncbot.suggestions, 'Explain how transformers work, simply', 'What is in the tech news today?'];
+  const invite = agent.invite;
+  const suggestions = invite?.questions ?? [...data.syncbot.suggestions, 'Explain how transformers work, simply', 'What is in the tech news today?'];
 
   /* -------------------------------------------------------------- render */
 
@@ -496,7 +536,7 @@ export function Agent() {
             <button type="button" className="agent-hello-close" onClick={() => setGreeting(false)} aria-label="Dismiss">
               <Icon name="close" size={13} />
             </button>
-            <b>Hi, I'm SyncBot.</b> Ask me about {first}'s work, or anything at all.
+            Hi, I'm <b>SyncBot</b> 👋
           </div>
         )}
         <button
@@ -514,7 +554,7 @@ export function Agent() {
           </span>
           <span className="agent-launcher-orb">
             <span className="agent-launcher-glow" />
-            <BotMark size={32} />
+            <BotMark size={36} waving={waving} />
           </span>
         </button>
       </div>
@@ -577,17 +617,19 @@ export function Agent() {
               <Icon name="sidebar" size={18} />
             </button>
           ) : (
+            // The model sits under the name, so even the longest one has the whole width.
             <div className="agent-id">
               <BotMark size={30} busy={busy} />
-              <div>
-                <b>SyncBot</b>
-                <small>
-                  <i className="live" /> {first}'s AI agent
-                </small>
+              <div className="agent-id-text">
+                <div className="agent-id-name">
+                  <b>SyncBot</b>
+                  <small>{first}'s AI agent</small>
+                </div>
+                <ModelPicker options={options} value={model} you={known ? limits?.you : undefined} compact />
               </div>
             </div>
           )}
-          <ModelPicker options={options} value={model} you={limits?.you} compact={!full} />
+          {full && <ModelPicker options={options} value={model} you={known ? limits?.you : undefined} />}
           <div className="agent-actions">
             {!full && (
               <button
@@ -636,14 +678,23 @@ export function Agent() {
             {empty ? (
               <div className="agent-empty">
                 <BotMark size={full ? 64 : 48} />
-                <h3>How can I help?</h3>
-                <p>
-                  I know {first}'s work end to end: his projects, how he builds, his career. I can help with anything else too: code,
-                  maths, writing, or a live web search.
-                </p>
+                {invite?.topic ? (
+                  <>
+                    <h3>Ask about {invite.topic}</h3>
+                    <p>Pick a question, or ask your own below.</p>
+                  </>
+                ) : (
+                  <>
+                    <h3>How can I help?</h3>
+                    <p>
+                      I’m SyncBot, an AI agent created by {first}. I know his projects, work, development process, and career inside out. I
+                      can also help with coding, maths, writing, and live web searches.
+                    </p>
+                  </>
+                )}
                 <div className="agent-suggest">
                   {suggestions.slice(0, full ? 6 : 4).map((question) => (
-                    <button key={question} type="button" onClick={() => void send(question)}>
+                    <button key={question} type="button" disabled={spent} onClick={() => void send(question)}>
                       {question}
                     </button>
                   ))}
@@ -661,6 +712,7 @@ export function Agent() {
                     message={message}
                     onFollowup={(q) => void send(q, { followup: true })}
                     onRetry={retry}
+                    canAsk={!spent}
                   />
                 )
               )
@@ -669,7 +721,14 @@ export function Agent() {
         </div>
 
         <footer className="agent-composer">
-          <div className={`composer${listening ? ' is-listening' : ''}`}>
+          {spent && (
+            <div className="agent-spent" role="status">
+              <b>{left === 0 ? `That's all ${limits!.you.limit} of today's questions.` : "Your network has used today's questions."}</b> They
+              come back at {resetTime(limits)} your time. Until then you can reach {first} at{' '}
+              <a href={`mailto:${data.contact.email}`}>{data.contact.email}</a>.
+            </div>
+          )}
+          <div className={`composer${listening ? ' is-listening' : ''}${spent ? ' is-spent' : ''}`}>
             {listening ? (
               <div className="composer-meter" aria-label="Listening">
                 {levels.map((level, index) => (
@@ -681,7 +740,8 @@ export function Agent() {
               ref={inputRef}
               rows={1}
               value={input}
-              placeholder={web ? 'Search the web and ask…' : `Ask about ${first}, or anything…`}
+              placeholder={spent ? `Back at ${resetTime(limits)}` : web ? 'Search the web and ask…' : `Ask about ${first}, or anything…`}
+              disabled={spent}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={onKey}
               aria-label="Your message"
@@ -715,13 +775,23 @@ export function Agent() {
                   <Icon name="stop" size={14} />
                 </button>
               ) : (
-                <button type="button" className="composer-send" onClick={() => void send(input)} disabled={!input.trim()} aria-label="Send">
+                <button type="button" className="composer-send" onClick={() => void send(input)} disabled={spent || !input.trim()} aria-label="Send">
                   <Icon name="arrow-up" size={18} />
                 </button>
               )}
             </div>
           </div>
-          <p className="composer-note">SyncBot can make mistakes. Answers about {first} come from his own profile.</p>
+          <p className="composer-note">
+            {left !== null && !spent && (
+              <>
+                <span className="composer-left">
+                  {left} of {limits!.you.limit} questions left today
+                </span>{' '}
+                ·{' '}
+              </>
+            )}
+            SyncBot can make mistakes. Answers about {first} come from his own profile.
+          </p>
         </footer>
       </section>
     </div>

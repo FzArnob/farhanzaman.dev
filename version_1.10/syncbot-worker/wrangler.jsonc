@@ -15,8 +15,9 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
 
-  // Rapid-fire guard per visitor network. Each Cloudflare location counts on
-  // its own, so this stops bursts; the daily caps live in the ledger.
+  // Rapid-fire guard: 8 questions a minute per device, and 8 new visitor
+  // passes a minute per network. Each Cloudflare location counts on its own,
+  // so this stops bursts; the daily caps live in the ledger.
   "ratelimits": [
     { "name": "RATE", "namespace_id": "1701", "simple": { "limit": 8, "period": 60 } }
   ],
@@ -59,14 +60,20 @@
     },
     "SEARCH_DAILY_LIMIT": "450",
 
-    // Fair use. One visitor (by IP network and by browser, whichever is higher)
-    // gets this many answers and web searches a day; the whole site gets at
-    // most HOURLY_LIMIT answers an hour, so a flood cannot spend the day at once.
-    "VISITOR_DAILY_LIMIT": "30",
+    // Fair use, reset at midnight UTC. Every question needs a visitor pass
+    // (Turnstile + device fingerprint, see src/session.ts). One person gets
+    // VISITOR_DAILY_LIMIT answers a day, counted on their device, their
+    // browser and their machine on this network together, so a private window
+    // or a second browser does not start a new day. One network (an office,
+    // a home) gets NETWORK_DAILY_LIMIT across everyone on it, so minting fake
+    // devices cannot add up. The whole site gets at most HOURLY_LIMIT answers
+    // an hour, so a flood cannot spend the day at once.
+    "VISITOR_DAILY_LIMIT": "20",
+    "NETWORK_DAILY_LIMIT": "60",
     "VISITOR_WEB_LIMIT": "5",
     "HOURLY_LIMIT": "120",
 
-    "ALLOWED_ORIGINS": "https://fz.is-best.net,https://www.fz.is-best.net,http://localhost:3050"
+    "ALLOWED_ORIGINS": "https://fzarnob.com,https://www.fzarnob.com,http://localhost:3050"
   },
 
   "observability": { "enabled": true }

@@ -1,7 +1,11 @@
 /**
  * SyncBot's conversations, kept in this browser only. A tiny external store:
  * the agent subscribes with useSyncExternalStore, and anything on the page
- * (the nav, a "ask about this project" button) can open it with openAgent().
+ * (the nav, an "Ask SyncBot" button on a project) can open it with openAgent().
+ *
+ * Opening never sends anything: a page can only offer questions, shown as
+ * suggestions in a fresh chat. Every question SyncBot answers is one the
+ * visitor chose to send, so nothing on the page can spend their daily share.
  */
 
 import { useSyncExternalStore } from 'react';
@@ -30,6 +34,13 @@ export interface Chat {
 
 export type AgentMode = 'closed' | 'panel' | 'full';
 
+/** Questions a part of the site offers when it opens the agent. */
+export interface Invite {
+  /** What they are about, e.g. a project's name. */
+  topic?: string;
+  questions: string[];
+}
+
 interface State {
   mode: AgentMode;
   chats: Chat[];
@@ -37,8 +48,8 @@ interface State {
   /** Model key the visitor picked, or '' for automatic. */
   model: string;
   web: boolean;
-  /** A question to send as soon as the agent opens. */
-  pendingAsk: string | null;
+  /** Questions offered by the page that opened the agent, until one is asked. */
+  invite: Invite | null;
 }
 
 const KEY = 'syncbot.chats.v2';
@@ -65,7 +76,7 @@ let state: State = {
   activeId: null,
   model: (typeof localStorage !== 'undefined' && localStorage.getItem(MODEL_KEY)) || '',
   web: false,
-  pendingAsk: null,
+  invite: null,
 };
 const listeners = new Set<() => void>();
 
@@ -99,18 +110,17 @@ export function useAgent(): State {
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-export function openAgent(mode: Exclude<AgentMode, 'closed'> = 'panel', ask?: string) {
-  set({ mode, pendingAsk: ask ?? null });
+/** Opens the agent. With an invite, a fresh chat offers its questions; nothing is sent. */
+export function openAgent(mode: Exclude<AgentMode, 'closed'> = 'panel', invite?: Invite) {
+  set(invite ? { mode, invite, activeId: null } : { mode });
 }
 
 export function setMode(mode: AgentMode) {
   set({ mode });
 }
 
-export function takePendingAsk(): string | null {
-  const ask = state.pendingAsk;
-  if (ask) set({ pendingAsk: null });
-  return ask;
+export function clearInvite() {
+  if (state.invite) set({ invite: null });
 }
 
 export function setModel(model: string) {
@@ -135,11 +145,11 @@ export function activeChat(): Chat | null {
 }
 
 export function newChat() {
-  set({ activeId: null });
+  set({ activeId: null, invite: null });
 }
 
 export function selectChat(id: string) {
-  set({ activeId: id });
+  set({ activeId: id, invite: null });
 }
 
 export function deleteChat(id: string) {

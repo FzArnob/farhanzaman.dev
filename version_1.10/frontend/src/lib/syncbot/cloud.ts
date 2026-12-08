@@ -7,12 +7,16 @@
  * and then carries the provider's own server-sent events untouched, OpenAI-style
  * (Groq, OpenRouter, Workers AI) or Gemini's, which are parsed here.
  *
- * When every cloud core is spent, the page falls back to the on-device model
- * in engine.ts.
+ * Every request carries a visitor pass: a signed token from the Worker's
+ * /session, given in exchange for a solved Turnstile check and this device's
+ * fingerprints. The Worker counts the daily limit against what the pass names,
+ * so nothing the page sends with a question can change whose count it is.
  */
 
 import { visitorId } from '../api';
+import { fingerprints } from './device';
 import type { ChatTurn } from './prompt';
+import { turnstileToken } from './turnstile';
 
 const CLOUD_URL = ((import.meta.env.VITE_SYNCBOT_URL as string | undefined) ?? '').replace(/\/+$/, '');
 
@@ -45,8 +49,15 @@ export interface LimitRow {
 
 export interface Limits {
   at: number;
-  /** This visitor's answers and web searches today. */
-  you: { used: number; limit: number; webUsed?: number; webLimit?: number; resetsAt: number };
+  /** This visitor's answers and web searches today, and their whole network's answers. */
+  you: {
+    used: number;
+    limit: number;
+    webUsed?: number;
+    webLimit?: number;
+    resetsAt: number;
+    network?: { used: number; limit: number };
+  };
   rows: LimitRow[];
 }
 
@@ -84,11 +95,33 @@ export class QuotaError extends Error {
   }
 }
 
+/** "6:00 AM": when the daily count starts again (midnight UTC), in the visitor's own time. */
+export function resetTime(limits?: Limits | null): string {
+  const at = limits?.you.resetsAt ?? Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1);
+  return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 /** This visitor has asked their daily share of questions. */
 export class DailyLimitError extends Error {
   constructor(readonly limits?: Limits) {
-    super(`You have used today's ${limits?.you.limit ?? 'free'} questions. They reset at midnight UTC.`);
+    super(`You have used all ${limits?.you.limit ?? 20} of today's questions. They come back at ${resetTime(limits)} your time.`);
     this.name = 'DailyLimitError';
+  }
+}
+
+/** Everyone on this visitor's network together has asked the network's share today. */
+export class NetworkLimitError extends Error {
+  constructor(readonly limits?: Limits) {
+    super(`Your network has used today's questions. They come back at ${resetTime(limits)} your time.`);
+    this.name = 'NetworkLimitError';
+  }
+}
+
+/** The browser check could not be completed, so the Worker will not answer. */
+export class ChallengeError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'ChallengeError';
   }
 }
 
@@ -123,7 +156,7 @@ export interface CloudStatus {
 export async function probeCloud(timeoutMs = 6000): Promise<CloudStatus | null> {
   if (!CLOUD_URL) return null;
   try {
-    const response = await fetch(`${CLOUD_URL}/health?v=${encodeURIComponent(visitorId())}`, {
+    const response = await fetch(`${CLOUD_URL}/health`, {
       signal: AbortSignal.timeout(timeoutMs),
       cache: 'no-store',
     });
@@ -142,14 +175,99 @@ export async function probeCloud(timeoutMs = 6000): Promise<CloudStatus | null> 
   }
 }
 
-/** Live usage for the limits panel. */
-export async function fetchLimits(): Promise<Limits | null> {
-  if (!CLOUD_URL) return null;
+/* ------------------------------------------------------------------ pass */
+
+const PASS_KEY = 'syncbot.pass';
+/** A pass this close to expiry is renewed before use rather than risk a refusal. */
+const PASS_MARGIN_MS = 2 * 60_000;
+
+interface StoredPass {
+  token: string;
+  expires: number;
+}
+
+function storedPass(): StoredPass | null {
   try {
-    const response = await fetch(`${CLOUD_URL}/status?v=${encodeURIComponent(visitorId())}`, {
+    const value = JSON.parse(sessionStorage.getItem(PASS_KEY) ?? 'null') as StoredPass | null;
+    return value && typeof value.token === 'string' && value.expires > Date.now() + PASS_MARGIN_MS ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+let pass: StoredPass | null = null;
+let passing: Promise<string> | null = null;
+
+/**
+ * This visitor's pass: the one in hand while it is fresh, otherwise a new one
+ * (browser check, fingerprints, /session). `renew` drops the old one first,
+ * after the Worker refused it (expired, or the visitor changed network).
+ */
+export function visitorPass(renew = false): Promise<string> {
+  if (renew) {
+    pass = null;
+    try {
+      sessionStorage.removeItem(PASS_KEY);
+    } catch {
+      /* fine */
+    }
+  } else {
+    pass ??= storedPass();
+    if (pass && pass.expires > Date.now() + PASS_MARGIN_MS) return Promise.resolve(pass.token);
+  }
+  passing ??= (async () => {
+    try {
+      const [prints, turnstile] = await Promise.all([
+        fingerprints(),
+        turnstileToken().catch((error: unknown) => {
+          throw new ChallengeError(error instanceof Error ? error.message : 'the browser check failed');
+        }),
+      ]);
+      let response: Response;
+      try {
+        response = await fetch(`${CLOUD_URL}/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ turnstile, ...prints, browser: visitorId() || undefined }),
+          signal: AbortSignal.timeout(15_000),
+        });
+      } catch {
+        throw new CloudUnavailableError('the cloud core could not be reached');
+      }
+      if (response.status === 429) throw new Error('that was a lot of questions in a row — give it a minute');
+      if (response.status === 403) throw new ChallengeError('the browser check was not accepted');
+      if (!response.ok) throw new CloudUnavailableError(`the cloud core answered ${response.status}`);
+      const value = (await response.json()) as StoredPass;
+      pass = value;
+      try {
+        sessionStorage.setItem(PASS_KEY, JSON.stringify(value));
+      } catch {
+        /* kept in memory for this page */
+      }
+      return value.token;
+    } finally {
+      passing = null;
+    }
+  })();
+  return passing;
+}
+
+/**
+ * Live usage for the limits panel. With `personal` (the default) it waits for
+ * the visitor's pass, so their own count is included; without, it answers at
+ * once with the site's numbers only.
+ */
+export async function fetchLimits(personal = true): Promise<Limits | null> {
+  if (!CLOUD_URL) return null;
+  const token = personal ? await visitorPass().catch(() => '') : '';
+  const get = (auth: string) =>
+    fetch(`${CLOUD_URL}/status`, {
       cache: 'no-store',
+      headers: auth ? { Authorization: `Bearer ${auth}` } : undefined,
       signal: AbortSignal.timeout(6000),
     });
+  try {
+    const response = await get(token);
     return response.ok ? ((await response.json()) as Limits) : null;
   } catch {
     return null;
@@ -312,24 +430,24 @@ export async function askCloud(
   options: AskOptions,
   onUpdate: (reply: CloudReply) => void
 ): Promise<CloudReply> {
-  let response: Response;
-  try {
-    response = await fetch(`${CLOUD_URL}/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question,
-        history,
-        web: options.web,
-        model: options.model || undefined,
-        visitor: visitorId() || undefined,
-      }),
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (options.signal?.aborted) throw error;
-    throw new CloudUnavailableError('the cloud core could not be reached');
-  }
+  const post = async (renew: boolean) => {
+    const token = await visitorPass(renew);
+    try {
+      return await fetch(`${CLOUD_URL}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ question, history, web: options.web, model: options.model || undefined }),
+        signal: options.signal,
+      });
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      throw new CloudUnavailableError('the cloud core could not be reached');
+    }
+  };
+
+  // A pass the Worker no longer accepts (expired, or a new network) is renewed once.
+  let response = await post(false);
+  if (response.status === 401) response = await post(true);
 
   const type = response.headers.get('Content-Type') ?? '';
 
@@ -339,8 +457,10 @@ export async function askCloud(
       : {};
     if (response.status === 429 && body.error === 'quota') throw new QuotaError(body.limits);
     if (response.status === 429 && body.error === 'daily_ip') throw new DailyLimitError(body.limits);
+    if (response.status === 429 && body.error === 'daily_network') throw new NetworkLimitError(body.limits);
     if (response.status === 429 && body.error === 'busy') throw new BusyError(body.limits);
     if (response.status === 429) throw new Error('that was a lot of questions in a row — give it a minute');
+    if (response.status === 401) throw new ChallengeError('this browser could not be confirmed');
     throw new CloudUnavailableError(`the cloud core answered ${response.status}`);
   }
 

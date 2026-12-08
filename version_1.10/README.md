@@ -83,14 +83,27 @@ without WebGL the site reads normally without it.
 - Prompts are kept short: a compact system prompt, about 2,800 characters of
   profile records, the last six turns with old answers trimmed, and a reply cap
   by question difficulty.
-- Fair use (`wrangler.jsonc`): 30 answers and 5 web searches a day per visitor
-  (by IP network and by browser, whichever is higher), 8 a minute, and 120 an
-  hour for the whole site, so no one person or flood can spend the day.
+- Fair use (`wrangler.jsonc`), reset at midnight UTC:
+  - Every question needs a visitor pass (`src/session.ts`). The page gets one
+    from `/session` with a solved Cloudflare Turnstile check and two
+    fingerprints of the device (`frontend/src/lib/syncbot/device.ts`); the pass
+    is signed, lasts 6 hours and only works from the network it was issued to.
+  - 20 answers a day per person: the highest count of their device, their
+    browser and their machine on this network, so clearing storage, a private
+    window or a second browser on the same machine does not start a new day.
+  - 60 a day per network (an office, a home), so minting new devices cannot
+    add up; 5 web searches a day per person; 8 questions a minute per device;
+    120 answers an hour for the whole site.
+  - The page never sends a question on its own: "Ask SyncBot" buttons open
+    the chat with questions to pick from.
 - Knowledge: `src/portfolio.ts` turns `portfolio.json` into the identity block
   and one retrievable record per project, role and topic.
 - Web search: Tavily, then Brave, then Wikipedia + DuckDuckGo.
-- Secrets: `wrangler secret put GROQ_API_KEY` and `OPENROUTER_API_KEY` (and
-  `TAVILY_API_KEY`, `BRAVE_API_KEY`). Workers AI needs no key.
+- Secrets: `wrangler secret put GROQ_API_KEY`, `OPENROUTER_API_KEY` and
+  `TURNSTILE_SECRET` (and `TAVILY_API_KEY`, `BRAVE_API_KEY`). Workers AI needs no
+  key. The Turnstile site key (public) goes in `frontend/.env.production` as
+  `VITE_TURNSTILE_SITEKEY`. Without `TURNSTILE_SECRET` the browser check is off;
+  `/health` reports `"turnstile": false` when it is.
 
 ```
 cd syncbot-worker
