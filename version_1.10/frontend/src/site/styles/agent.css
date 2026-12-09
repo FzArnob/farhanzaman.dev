@@ -2627,51 +2627,95 @@
 
 /* ------------------------------------------------------------- sidebar */
 
+/*
+ * The chat list: a quiet column on a wide screen, a drawer on a phone
+ * (below). Its head has a close button, so it can always be put away.
+ */
 .agent-side {
-  width: 272px;
+  width: 280px;
   flex: none;
   display: flex;
   flex-direction: column;
-  padding: 16px 12px;
+  min-height: 0;
+  padding: 14px 12px 0;
   border-right: 1px solid var(--line);
-  background: rgba(10, 13, 19, 0.75);
-  overflow-y: auto;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  overflow: hidden;
+  animation: side-in 0.35s var(--ease) both;
+}
+@keyframes side-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
 }
 .agent-side-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 8px 18px;
+  padding: 2px 2px 16px 8px;
   font-size: 16px;
   letter-spacing: -0.01em;
+}
+.agent-side-close {
+  margin-left: auto;
+}
+.agent-icon.is-on {
+  color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
 }
 .agent-new {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 42px;
   padding: 0 14px;
   border-radius: 12px;
-  border: 1px solid var(--line-2);
-  font-weight: 500;
+  border: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
+  color: var(--text);
+  font-weight: 600;
   font-size: 14px;
   transition:
     border-color 0.25s,
-    background 0.25s;
+    background 0.25s,
+    transform 0.25s var(--ease);
 }
 .agent-new:hover {
-  border-color: color-mix(in srgb, var(--signal) 50%, transparent);
-  background: color-mix(in srgb, var(--signal) 6%, transparent);
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 18%, transparent);
+}
+.agent-new:active {
+  transform: scale(0.98);
+}
+/* Everything under New chat scrolls together, from "Recent" down; the name
+   and New chat stay put. */
+.agent-side-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 14px -12px 0;
+  padding: 0 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+}
+.agent-history-label {
+  margin: 16px 10px 6px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 .agent-history {
-  flex: 1;
-  margin-top: 18px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 .agent-history-empty {
-  padding: 8px;
+  padding: 8px 10px;
   font-size: 13px;
   color: var(--faint);
 }
@@ -2679,6 +2723,18 @@
   position: relative;
   display: flex;
   border-radius: 10px;
+  transition: background 0.2s;
+}
+/* The open chat: a short bar of the signal colour at its left edge. */
+.agent-history-item.is-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--signal);
 }
 .agent-history-item > button:first-child {
   flex: 1;
@@ -2686,7 +2742,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 10px 10px 10px 14px;
   text-align: left;
   font-size: 13.5px;
   color: var(--soft);
@@ -2703,14 +2759,15 @@
 }
 .agent-history-item:hover,
 .agent-history-item.is-on {
-  background: rgba(232, 238, 246, 0.06);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .agent-history-item.is-on span {
   color: var(--text);
+  font-weight: 500;
 }
 .agent-history-del {
   display: none;
-  width: 30px;
+  width: 34px;
   place-items: center;
   color: var(--faint);
 }
@@ -2723,25 +2780,72 @@
 .agent-history-del:hover {
   color: var(--accent);
 }
+/* Behind the drawer on a phone: tap it to close the drawer. */
+.agent-scrim {
+  display: none;
+}
+/* Today's use of each model: its name, what is left, a bar and the figures. */
 .agent-quota {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 8px 4px;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 2px 2px 0;
   border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--dim);
 }
-.agent-quota div {
+.agent-usage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 8px 0 0;
+}
+.agent-usage-head .agent-history-label {
+  margin: 0 0 0 10px;
+}
+/* This visitor's questions left today: a small pill with a speech bubble. */
+.agent-usage-you {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
+  font: 600 11.5px var(--mono);
+  color: var(--signal-2);
+  white-space: nowrap;
+}
+.agent-usage-you.is-spent {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.agent-quota-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  padding: 0 8px;
+}
+.agent-quota-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.agent-quota-top b {
+  flex: none;
+  font: 500 11px var(--mono);
+  color: var(--signal-2);
 }
 .agent-quota i {
   position: relative;
-  height: 3px;
-  border-radius: 3px;
-  background: rgba(232, 238, 246, 0.08);
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   overflow: hidden;
 }
 .agent-quota i::after {
@@ -2749,7 +2853,21 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--q);
+  border-radius: inherit;
   background: linear-gradient(90deg, var(--signal), var(--signal-2));
+  transition: width 0.6s var(--ease);
+}
+.agent-quota-row small {
+  font: 11px var(--mono);
+  color: var(--faint);
+  line-height: 1.45;
+}
+/* Used up for today, or busy for a minute: shown as such. */
+.agent-quota-row:is(.is-resting, .is-cooling) .agent-quota-top b {
+  color: var(--accent);
+}
+.agent-quota-row.is-resting i::after {
+  background: var(--accent);
 }
 
 /* ---------------------------------------------- the compact side panel */
@@ -2873,12 +2991,40 @@
     border-radius: 0;
     border: 0;
   }
+  /* The chat list as a drawer from the left, over a dimmed chat. */
   .agent-is-full .agent-side {
     position: absolute;
     inset: 0 auto 0 0;
+    z-index: 4;
+    width: min(320px, 86vw);
+    padding-top: calc(14px + env(safe-area-inset-top));
+    padding-bottom: 0;
+    border-right: 1px solid var(--line-2);
+    border-radius: 0 20px 20px 0;
+    /* Solid: the chat under it must not show through. */
+    background: var(--surface);
+    box-shadow: 24px 0 60px rgba(0, 0, 0, 0.5);
+    animation: drawer-in 0.38s var(--ease) both;
+  }
+  .agent-is-full .agent-side-scroll {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .agent-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
     z-index: 3;
-    width: 82vw;
-    box-shadow: 20px 0 50px rgba(0, 0, 0, 0.6);
+    border: 0;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.45);
+    animation: fade 0.3s ease both;
+  }
+  /* Touch has no hover: the delete button and the time stay visible. */
+  .agent-is-full .agent-history-del {
+    display: grid;
+  }
+  .agent-is-full .agent-history-item small {
+    display: none;
   }
   .agent-is-full .agent-suggest {
     grid-template-columns: 1fr;
@@ -2886,5 +3032,10 @@
   /* Smaller on phones, for both bottom corners, so they stay level. */
   :root {
     --dock-size: 56px;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
   }
 }

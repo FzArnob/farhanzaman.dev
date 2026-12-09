@@ -46,7 +46,10 @@ export interface Project {
   story?: Story;
   features?: string[];
   contributions?: { title: string; detail: string }[];
+  /** Older, shorter form: the hard parts by name only. `engineering` replaces it. */
   challenges?: string[];
+  /** The hard technical problems in building it: the problem, how it was solved, and what came of it. */
+  engineering?: { title: string; problem: string; fix: string; result?: string }[];
   loop?: { plan: string; make: string; look: string; fix: string };
   ai?: { models: string[]; does: string };
   architecture?: { part: string; detail: string }[];
@@ -56,9 +59,10 @@ export interface Project {
   links: Link;
   /**
    * cover: the logo image; video: a Vimeo/YouTube link or a video file;
-   * images: screenshots shown in the case study's gallery, in order.
+   * images: screenshots, in order; the first leads the Overview, the rest
+   * fill Screens. Each is a path, or { src, caption }.
    */
-  media: { cover?: string | null; video?: string | null; images?: string[] };
+  media: { cover?: string | null; video?: string | null; images?: (string | { src: string; caption?: string })[] };
 }
 
 export interface CareerEntry {

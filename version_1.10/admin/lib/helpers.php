@@ -12,7 +12,7 @@ function admin_sections(): array
         'person' => 'Name, location, photo, resume and links',
         'positioning' => 'Headline, roles, intro, thesis, About, principles, availability',
         'numbers' => 'The proof strip under the thesis',
-        'projects' => 'Every project and case study',
+        'projects' => 'Every project: summary, stack, architecture, engineering (title, problem, fix, optional result), features, results. Screenshots go in media.images: a path, or {"src": ..., "caption": ...}; the first leads the page',
         'career' => 'Roles, from newest',
         'approach' => 'How I work: six steps',
         'focus' => 'What I do: three panels (title and one line each)',
@@ -74,6 +74,13 @@ function admin_validate_section(string $name, $value, array $data): array
             foreach (array('slug', 'name', 'group', 'tagline') as $key) {
                 if (empty($p[$key]) || !is_string($p[$key])) {
                     $errors[] = "$at: \"$key\" is missing.";
+                }
+            }
+            foreach (($p['engineering'] ?? array()) as $j => $item) {
+                foreach (array('title', 'problem', 'fix') as $key) {
+                    if (empty($item[$key]) || !is_string($item[$key])) {
+                        $errors[] = "$at: engineering " . ($j + 1) . " needs \"$key\".";
+                    }
                 }
             }
             if (!empty($p['slug'])) {

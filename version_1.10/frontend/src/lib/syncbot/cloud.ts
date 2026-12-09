@@ -235,7 +235,13 @@ export function visitorPass(renew = false): Promise<string> {
         throw new CloudUnavailableError('the cloud core could not be reached');
       }
       if (response.status === 429) throw new Error('that was a lot of questions in a row — give it a minute');
-      if (response.status === 403) throw new ChallengeError('the browser check was not accepted');
+      if (response.status === 403) {
+        // Two refusals share 403: a page address the Worker does not serve
+        // (ALLOWED_ORIGINS), and a browser check it did not accept.
+        const reason = ((await response.json().catch(() => ({}))) as { error?: string }).error;
+        if (reason === 'forbidden') throw new CloudUnavailableError(`SyncBot does not answer on ${location.origin}`);
+        throw new ChallengeError('the browser check was not accepted');
+      }
       if (!response.ok) throw new CloudUnavailableError(`the cloud core answered ${response.status}`);
       const value = (await response.json()) as StoredPass;
       pass = value;

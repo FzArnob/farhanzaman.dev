@@ -433,6 +433,28 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "AI-written shots that look right",
+          "problem": "A Three.js shot written by AI can run without a single error and still look wrong, and nobody can watch every frame of every video.",
+          "fix": "Each shot is rendered to a contact sheet first. Claude Code looks at it, compares it with the plan and rewrites the shot until it matches; only then does the full render run."
+        },
+        {
+          "title": "Shots that follow the voice",
+          "problem": "When shot lengths are guessed, the narration and the animation drift apart.",
+          "fix": "The narration is voiced first, with word-level timings. Those timings set every shot's length and place the captions."
+        },
+        {
+          "title": "Characters that look like the person",
+          "problem": "A character built from a photo or a description rarely looks like the person on the first try.",
+          "fix": "Claude builds the character, compares it with the photos and corrects it. Clay characters are built from settings in Three.js; realistic ones come from Blender and MakeHuman."
+        },
+        {
+          "title": "A film finish on one PC",
+          "problem": "Ambient occlusion, depth of field, bloom, motion blur and a colour grade are heavy work for a desktop.",
+          "fix": "Headless Edge renders every frame on the GPU, and ffmpeg mixes the voice, music and effects into the final video."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -555,6 +577,29 @@
         {
           "value": "1-15 min",
           "label": "video length"
+        }
+      ],
+      "engineering": [
+        {
+          "title": "Bangla that sounds right",
+          "problem": "Most voice tools mispronounce Bangla: verb endings, digits and the taka sign come out wrong.",
+          "fix": "Before anything is voiced, the text is rewritten the way people say it: verb endings fixed, numbers spelt out as words, and ৳ read as টাকা."
+        },
+        {
+          "title": "Bad takes caught automatically",
+          "problem": "Generated speech sometimes repeats a phrase or cuts it off.",
+          "fix": "A phoneme recogniser checks every spoken phrase. Repeated or cut-off speech is redone, up to four takes."
+        },
+        {
+          "title": "A screenplay that stays on the idea",
+          "problem": "A long screenplay can drift away from the rough idea it was written from.",
+          "fix": "A second pass checks the screenplay against the idea and rewrites what's missing, up to twice."
+        },
+        {
+          "title": "Fast enough to use every day",
+          "problem": "Drawing an animated video frame by frame is slow on a desktop.",
+          "fix": "Headless Edge draws each frame and NVENC encodes it on the GPU, with music and ambience mixed per scene.",
+          "result": "About 10 minutes from a 3-line idea to a 3-minute 1080p video; 23 fps at 1080p on an RTX 5060 Ti."
         }
       ],
       "links": {
@@ -687,6 +732,29 @@
           "label": "of GPU memory used while idle"
         }
       ],
+      "engineering": [
+        {
+          "title": "A big image model on a shared GPU",
+          "problem": "The image model wants most of a consumer GPU, but the app runs all day next to everything else.",
+          "fix": "Z-Image-Turbo runs in a short-lived process with an fp8 image model and a 4-bit text encoder, and exits when the art is done.",
+          "result": "0 GB of GPU memory used while idle; 106 s to make a 20-second 1080p reel."
+        },
+        {
+          "title": "Posts that silently fail",
+          "problem": "An upload can look scheduled and still never go out.",
+          "fix": "After uploading, the app checks each platform to see what's really scheduled or published. Missed posts are marked, upcoming ones re-timed, and the upload retried."
+        },
+        {
+          "title": "A plan that is data, not prose",
+          "problem": "A month of posts planned by an AI is only useful if every post comes back complete and in the right shape.",
+          "fix": "Claude Opus plans against a JSON schema; the plan is validated and each post is timed to when its audience is online."
+        },
+        {
+          "title": "Drawing that looks hand-made",
+          "problem": "A drawing that simply appears doesn't look like someone drew it.",
+          "fix": "The pencil is built the way an artist works: Claude reads the drawing's construction, then the contours, then the tone. Real hand photos hold each tool, and ink soaks into the paper."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -804,6 +872,30 @@
           "label": "a month to run, on free tiers"
         }
       ],
+      "engineering": [
+        {
+          "title": "Free tiers that run out",
+          "problem": "Every free AI tier has its own daily and per-minute limits, and a refused request wastes the visitor's time.",
+          "fix": "A Durable Object keeps a ledger of every provider's limits. The Worker sends each question to the fastest model that still has quota.",
+          "result": "$0 a month to run; 1.4 s to the first words of an answer about me."
+        },
+        {
+          "title": "No made-up facts about me",
+          "problem": "A general model will happily invent things about a person.",
+          "fix": "Answers about me come only from this profile file; everything else is answered as a general question."
+        },
+        {
+          "title": "Fresh answers with sources",
+          "problem": "Models don't know today's news, and an answer without sources can't be checked.",
+          "fix": "Live web search runs in order: Tavily, then Brave, then Wikipedia and DuckDuckGo, and the answer cites numbered sources.",
+          "result": "About 5 s for a live web answer with sources."
+        },
+        {
+          "title": "When every cloud model is busy",
+          "problem": "Free capacity can run out entirely at a busy moment.",
+          "fix": "A small model runs in the visitor's own browser with WebLLM, so there is always an answer."
+        }
+      ],
       "links": {
         "live": "https://fzarnob.com/syncbot",
         "source": "https://github.com/FzArnob/farhanzaman.dev",
@@ -915,6 +1007,30 @@
           "label": "most a kill drifts off its beat at 60 fps, and it never builds up"
         }
       ],
+      "engineering": [
+        {
+          "title": "No training data existed",
+          "problem": "There is no labelled Valorant footage to train a kill detector on.",
+          "fix": "I generated synthetic kill banners from Riot's artwork and trained the portrait classifier on them in PyTorch, then exported it to ONNX.",
+          "result": "99.91% accuracy on 4,320 held-out windows."
+        },
+        {
+          "title": "Working out who killed whom",
+          "problem": "A kill banner is small, fast and full of look-alike portraits.",
+          "fix": "Each banner is found by its two agent portraits (59 classes: 29 agents on each side, plus none), every hit is confirmed against Riot's artwork, and the names are read with OCR on ONNX Runtime. A death template keeps my own deaths out."
+        },
+        {
+          "title": "Cutting without losing quality",
+          "problem": "Re-encoding every clip costs quality and time.",
+          "fix": "PyAV finds the keyframes and exact frame counts around each kill, so the clips are cut without re-encoding."
+        },
+        {
+          "title": "Kills on the beat, every time",
+          "problem": "Placing clips by seconds lets small timing errors build up over a montage.",
+          "fix": "Each track's beats are analysed once and stored, and the montage plan counts frames instead of seconds.",
+          "result": "At most 8 ms off the beat at 60 fps, and it never builds up."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -1005,6 +1121,23 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "Messy output from local models",
+          "problem": "Local LLMs wrap JSON in code fences, leave trailing commas and sometimes change fields they shouldn't.",
+          "fix": "The output is cleaned before parsing, and only the written fields are taken from it: IDs, dates and media paths are fixed values merged in afterwards."
+        },
+        {
+          "title": "One name for one thing",
+          "problem": "Fields renamed between the database, the API and the screen are a steady source of bugs.",
+          "fix": "Every field has one name at every layer: SQLite, FastAPI and the Electron UI."
+        },
+        {
+          "title": "Scripts from gameplay video",
+          "problem": "A language model can't watch a video.",
+          "fix": "In a proof of concept, a vision-language model reads gameplay frames, two per second, into JSON, and an LLM writes a timed script from it."
+        }
+      ],
       "links": {
         "live": null,
         "source": "https://github.com/FzArnob/silicon-agent",
@@ -1067,6 +1200,18 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "Data that didn't fit",
+          "problem": "Real support conversations vary wildly in length, tone and structure, which a model can't learn from as they are.",
+          "fix": "Most of the work went into cleaning and shaping them into context and reply pairs, then tokenising them for training."
+        },
+        {
+          "title": "Tuning the fine-tune",
+          "problem": "A large dialogue model overfits or forgets easily on a small, specific dataset.",
+          "fix": "DialoGPT-large was fine-tuned with the Transformers Trainer, with the batch size, learning rate and epochs tuned, and the saved model tested on new customer questions."
+        }
+      ],
       "links": {
         "live": null,
         "source": "https://github.com/FzArnob/Chatbot-Simba",
@@ -1170,6 +1315,28 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "Blocking ads on the real sites",
+          "problem": "The app shows YouTube, Instagram, Facebook and TikTok themselves, not copies, so their ads and trackers come along.",
+          "fix": "Each site runs in a WebView2 pane with Brave's adblock-rust engine and page scripts blocking ads and trackers."
+        },
+        {
+          "title": "A local API nobody else can use",
+          "problem": "The window and the download engine talk over a local API, which other software on the PC could reach.",
+          "fix": "REST plus one WebSocket, protected by a token and bound to 127.0.0.1 only."
+        },
+        {
+          "title": "Downloads that survive anything",
+          "problem": "Long playlists and whole channels get interrupted, and downloading the same video twice wastes time.",
+          "fix": "A yt-dlp and gallery-dl queue with pause, resume and retry survives restarts; an archive of saved IDs puts a Saved badge on anything already downloaded, and bulk downloads skip it."
+        },
+        {
+          "title": "Keeping up with the sites",
+          "problem": "Sites change often, and downloaders break when they do.",
+          "fix": "The app fetches ffmpeg and Deno on first run and updates its downloaders daily. It installs per user without admin rights, built with PyInstaller and Inno Setup on GitHub Actions."
+        }
+      ],
       "links": {
         "live": "https://fzarnob.github.io/cutetube/",
         "source": "https://github.com/FzArnob/cutetube",
@@ -1261,6 +1428,30 @@
           "label": "memory"
         }
       ],
+      "engineering": [
+        {
+          "title": "Instant, even under load",
+          "problem": "A keyboard hook that does real work can slow every keypress on the PC.",
+          "fix": "A tiny low-level hook that only queues the toggle; the work happens outside it.",
+          "result": "About 3 ms from keypress to muted."
+        },
+        {
+          "title": "No dependencies at all",
+          "problem": "Mic control on Windows usually means a stack of packages.",
+          "fix": "Core Audio COM is called directly through ctypes, with nothing but Python's standard library: one 10 MB exe."
+        },
+        {
+          "title": "Nothing used while idle",
+          "problem": "A tray app runs all day, so anything it keeps alive costs all day.",
+          "fix": "The settings window is a hand-painted Tk canvas built on demand and thrown away when closed.",
+          "result": "0 ms of CPU over 15 seconds idle; about 25 MB of memory."
+        },
+        {
+          "title": "A badge that's always there",
+          "problem": "A mute indicator is useless if it hides behind a full-screen app or blocks clicks.",
+          "fix": "A layered window with per-pixel alpha, DPI-aware, always on top and click-through. Every release is built on GitHub and signed with Sigstore."
+        }
+      ],
       "links": {
         "live": "https://fzarnob.github.io/cute-mute/",
         "source": "https://github.com/FzArnob/cute-mute",
@@ -1343,6 +1534,24 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "Three platforms, one product",
+          "problem": "It started as a PHP web app, shops wanted it on their phones, and later several people had to share one account.",
+          "fix": "v1: a PHP API with MySQL. v2: a Flutter app for Android and iOS on the same API. v3: a React and TypeScript rewrite with Google sign-in for several users and several books.",
+          "result": "The v3 app is about 73 kB gzipped."
+        },
+        {
+          "title": "What a product really costs",
+          "problem": "Small makers often don't know what each product costs to make.",
+          "fix": "Manufacturing tracks materials and operation costs, and rolls material stock up per product."
+        },
+        {
+          "title": "Made for local shops",
+          "problem": "Many shopkeepers keep their books in Bangla, on paper.",
+          "fix": "English and Bangla throughout, with Bangla numerals, local currency and dates, and a time zone for each book."
+        }
+      ],
       "links": {
         "live": null,
         "source": "https://github.com/FzArnob/tally",
@@ -1501,6 +1710,29 @@
           "label": "commits from me, +7.1k / −2.6k lines"
         }
       ],
+      "engineering": [
+        {
+          "title": "From one file to a real deployment",
+          "problem": "The app ran on a single SQLite file, which doesn't suit several users or a proper server.",
+          "fix": "I moved every feature onto one shared PostgreSQL layer while splitting the app into nginx, app and database containers in Docker Compose.",
+          "result": "A 3-tier Docker deployment on PostgreSQL."
+        },
+        {
+          "title": "Jobs that never finished",
+          "problem": "Transcription and analysis jobs left running when the server restarted stayed stuck forever.",
+          "fix": "Jobs stuck after a restart are marked failed, so users can run them again, and job status is shown live."
+        },
+        {
+          "title": "Confidential by design",
+          "problem": "These are confidential investor and board conversations.",
+          "fix": "Roles and permissions that apply at once, session checks and timeouts, file access by user group, and XSS protection with server-side validation on every action."
+        },
+        {
+          "title": "Never stuck on one AI provider",
+          "problem": "An AI provider can be down or slow at the moment a meeting needs processing.",
+          "fix": "Claude and Vertex AI do the analysis and writing, with Azure OpenAI as a fallback."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -1653,6 +1885,28 @@
         {
           "value": "546",
           "label": "of the 1,000+ unit tests are in classes I wrote or maintain"
+        }
+      ],
+      "engineering": [
+        {
+          "title": "Keeping rules people depend on",
+          "problem": "The new web app had to behave exactly like a 270k-line PowerBuilder system.",
+          "fix": "Login, password checks and logout call the original Oracle procedures, so the rules match exactly, and every module returns the legacy message codes."
+        },
+        {
+          "title": "Permission checks everywhere",
+          "problem": "Permission checks were scattered across the controllers and easy to miss.",
+          "fix": "One @RequirePermission annotation, enforced by an AOP aspect."
+        },
+        {
+          "title": "Slow views and empty downloads",
+          "problem": "In UAT, big views were slow and some Excel downloads came out empty.",
+          "fix": "A streaming Excel export that keeps only 100 rows in memory, and a 100k-row cap."
+        },
+        {
+          "title": "Queries for any table",
+          "problem": "The data-reference screen must show any table, with sorting that works even when column names repeat.",
+          "fix": "SQL built at runtime from table and column metadata, with safe sorting for repeated column names."
         }
       ],
       "links": {
@@ -1839,6 +2093,35 @@
           "label": "backend unit tests added"
         }
       ],
+      "engineering": [
+        {
+          "title": "Chart axes that match to the number",
+          "problem": "The web charts' axes didn't always match the legacy app, and users read that as wrong numbers.",
+          "fix": "I rebuilt the legacy chart's axis scaling in TypeScript and checked it case by case.",
+          "result": "3,980 of 3,980 cases identical; the old version missed 454."
+        },
+        {
+          "title": "Japanese sort order",
+          "problem": "Lists sorted differently from the old app, and users noticed at once.",
+          "fix": "I proved the legacy sort follows Windows ja-JP collation, audited 312 columns, and built a shared Oracle NLSSORT utility plus the same order in the browser.",
+          "result": "0 sort differences over 6,084 real values."
+        },
+        {
+          "title": "Password-protected Excel",
+          "problem": "Staff import encrypted Excel workbooks.",
+          "fix": "The browser asks for the password, the server decrypts the file, and a wrong password shows the legacy message, across 5 import screens."
+        },
+        {
+          "title": "Lengths counted like Oracle",
+          "problem": "Length checks rejected valid text with emoji and rare kanji.",
+          "fix": "Lengths are counted the way Oracle counts them, so that text passes."
+        },
+        {
+          "title": "Proving every fix",
+          "problem": "\"It looks the same\" isn't proof when staff trust the old app's numbers.",
+          "fix": "Probe builds of the legacy app, Python kits that compare both apps' data and files, 410k to 800k-row load data, and Playwright screenshot evidence."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -1939,6 +2222,18 @@
       },
       "method": "Scrum, two-week sprints",
       "results": [],
+      "engineering": [
+        {
+          "title": "Role-based security that changes at runtime",
+          "problem": "Admins need to change who can use each feature without a release.",
+          "fix": "Role-based access per feature that admins change at runtime, enforced in the API with Spring Security, JWT and OAuth."
+        },
+        {
+          "title": "Pub/Sub integration",
+          "problem": "The console's data lives on GCP, while queues and email run on AWS.",
+          "fix": "GCP Pub/Sub messaging alongside AWS SQS and SES, on Spring Boot running in Kubernetes, with Cloud SQL, BigQuery and Firestore for data."
+        }
+      ],
       "links": {
         "live": "https://console.pocketalk.com/login",
         "source": null,
@@ -2053,6 +2348,18 @@
       },
       "method": "Agile",
       "results": [],
+      "engineering": [
+        {
+          "title": "Scaling the feeds",
+          "problem": "Four feeds (Friends, Following, Breaking and Trending) all have to stay fast as traffic grows.",
+          "fix": "The backend moved to serverless: Node.js on AWS Lambda with DynamoDB, behind AppSync GraphQL with real-time sync."
+        },
+        {
+          "title": "Designing DynamoDB secondary indexes properly",
+          "problem": "DynamoDB is only fast when you query by key, but feeds, search and profiles each need a different view of the posts.",
+          "fix": "Tables designed with secondary indexes for each access pattern behind the GraphQL API."
+        }
+      ],
       "links": {
         "live": "https://www.tribel.com/",
         "source": null,
@@ -2147,6 +2454,18 @@
         ]
       },
       "results": [],
+      "engineering": [
+        {
+          "title": "Seeing the fit before buying",
+          "problem": "Buying clothes online means guessing the fit and the look, and every return costs the shop.",
+          "fix": "Virtual try-on: an image model fits the garment to the shopper's photo and pose, with size suggestions from measurements and past orders."
+        },
+        {
+          "title": "Stock for every variant",
+          "problem": "One shirt is really many products: each size and colour has its own stock.",
+          "fix": "Products with variants per size and colour, stock tracked for each, and low-stock alerts."
+        }
+      ],
       "links": {
         "live": null,
         "source": null,
@@ -2180,6 +2499,13 @@
         "Charts of the national disease situation",
         "Latest news",
         "Real-time updates"
+      ],
+      "engineering": [
+        {
+          "title": "Scattered health data",
+          "problem": "Information about tests, beds and help was spread across government and private services.",
+          "fix": "The app pulled it together on one map, with filters for COVID units, test centres and lockdown areas, plus real-time updates."
+        }
       ],
       "stack": {
         "Android": [
@@ -2311,6 +2637,18 @@
         "Admins schedule exams and see each student's score",
         "Teachers upload questions from a photo",
         "Works on phones and desktops"
+      ],
+      "engineering": [
+        {
+          "title": "Fair, timed exams",
+          "problem": "A timed online exam is easy to game: submit twice, or keep answering after time.",
+          "fix": "One submission per exam, automatic submission when time runs out, and every attempt at every question recorded."
+        },
+        {
+          "title": "Getting questions in quickly",
+          "problem": "Typing out every question takes teachers a long time.",
+          "fix": "Teachers upload questions from a photo."
+        }
       ],
       "stack": {
         "Backend": [
@@ -2458,6 +2796,13 @@
         "Reports",
         "Input checks and SQL-injection-safe queries"
       ],
+      "engineering": [
+        {
+          "title": "Safe input",
+          "problem": "A desktop app that writes user input to a database is open to SQL injection.",
+          "fix": "Input checks and SQL-injection-safe queries throughout."
+        }
+      ],
       "stack": {
         "App": [
           "Java 17",
@@ -2501,6 +2846,13 @@
         "Fetches public pages and APIs for browser apps",
         "Used to collect public data, such as music details from YouTube"
       ],
+      "engineering": [
+        {
+          "title": "Browsers blocking public data",
+          "problem": "Browsers block front-end apps from reading many public pages and APIs directly.",
+          "fix": "An Express proxy fetches them server-side and hands them to the app, for example to collect music details from YouTube."
+        }
+      ],
       "stack": {
         "Server": [
           "Node.js",
@@ -2540,6 +2892,13 @@
         "Random population evolved by fitness",
         "Progress bar over the generations",
         "Prints the solved board"
+      ],
+      "engineering": [
+        {
+          "title": "A search space too big to try",
+          "problem": "The number of ways to place N queens grows far too fast to try them all.",
+          "fix": "A genetic algorithm evolves a random population of boards by fitness until one has no queen attacking another."
+        }
       ],
       "stack": {
         "Code": [

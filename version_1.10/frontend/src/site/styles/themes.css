@@ -654,6 +654,30 @@ html[data-theme='classic'] {
 [data-theme='classic'] .agent-side {
   background: #ebe4d6;
 }
+[data-theme='classic'] :is(.agent-new, .agent-history-item, .agent-side) {
+  border-radius: 0;
+}
+[data-theme='classic'] .agent-new {
+  border-color: var(--text);
+  background: transparent;
+}
+[data-theme='classic'] .agent-new:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+[data-theme='classic'] .agent-history-item.is-on::before {
+  background: var(--accent);
+  border-radius: 0;
+}
+[data-theme='classic'] .agent-quota-top b {
+  color: var(--accent);
+}
+[data-theme='classic'] .agent-usage-you {
+  border-radius: 0;
+  border-color: var(--text);
+  background: transparent;
+  color: var(--text);
+}
 [data-theme='classic'] .agent-id b,
 [data-theme='classic'] .agent-empty h3,
 [data-theme='classic'] .agent-side-head {
@@ -1339,6 +1363,31 @@ html[data-theme='retro'] {
   background: var(--night);
   border-right: 3px solid var(--surface);
 }
+[data-theme='retro'] :is(.agent-new, .agent-history-item, .agent-side, .agent-history-item.is-on::before) {
+  border-radius: 0;
+}
+[data-theme='retro'] .agent-new {
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--surface);
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-history-item.is-on::before {
+  background: var(--gold);
+}
+[data-theme='retro'] :is(.agent-quota i, .agent-quota i::after) {
+  border-radius: 0;
+}
+[data-theme='retro'] .agent-quota-top b {
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-usage-you {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--surface);
+  color: var(--gold);
+}
 [data-theme='retro'] .agent-head {
   border-bottom: 3px solid var(--surface);
 }
@@ -1585,4 +1634,49 @@ html[data-theme='retro'] {
 [data-theme='classic'] .preview-rate {
   font: italic 600 14px var(--serif);
   color: var(--accent);
+}
+
+/* A project's page, in the classic look: paper cards ruled in ink. */
+[data-theme='classic'] :is(.sw-spec, .sw-layer, .sw-problem, .sw-shot, .sw-outcome) {
+  border-radius: 0;
+}
+[data-theme='classic'] :is(.sw-spec, .sw-layer, .sw-problem) {
+  background: #f7f3ea;
+  border-color: var(--line-2);
+}
+[data-theme='classic'] :is(.sw-num, .sw-problem-n, .sw-layer h3, .sw-facts dt) {
+  color: var(--accent);
+}
+[data-theme='classic'] .sw-pipeline li::before {
+  border-radius: 0;
+  border-color: var(--text);
+  background: #f7f3ea;
+  color: var(--text);
+}
+[data-theme='classic'] :is(.sw-features svg, .sw-outcome svg) {
+  color: var(--accent);
+}
+[data-theme='classic'] .sw-part {
+  border-left-color: var(--accent);
+}
+
+/* In retro: square pixel cards, gold labels. */
+[data-theme='retro'] :is(.sw-spec, .sw-layer, .sw-problem, .sw-shot, .sw-outcome) {
+  border-radius: 0;
+}
+/* A pseudo-element can't sit inside :is(), so the markers get their own rule. */
+[data-theme='retro'] .sw-pipeline li::before {
+  border-radius: 0;
+}
+[data-theme='retro'] :is(.sw-spec, .sw-layer, .sw-problem) {
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--night);
+}
+[data-theme='retro'] :is(.sw-num, .sw-problem-n, .sw-layer h3, .sw-facts dt, .sw-spec dt) {
+  color: var(--gold);
+}
+[data-theme='retro'] .sw-pipeline li::before {
+  border-color: var(--gold);
+  color: var(--gold);
 }

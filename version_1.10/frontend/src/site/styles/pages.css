@@ -1511,3 +1511,392 @@
     height: 38px;
   }
 }
+
+/* ====================================================== a project's page */
+
+/*
+ * One piece of software: a spec line, then numbered sections (overview,
+ * stack, architecture, engineering challenges, features, my part, results,
+ * screens). Cards sit on the look's glass so the particles stay visible.
+ */
+.sw-spec {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 34px 0 0;
+  max-width: 760px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--glass, transparent);
+  -webkit-backdrop-filter: var(--glass-blur, none);
+  backdrop-filter: var(--glass-blur, none);
+  overflow: hidden;
+}
+.sw-spec > div {
+  padding: 13px 16px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 0 -1px -1px 0;
+}
+.sw-spec dt {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sw-spec dd {
+  margin: 5px 0 0;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.sw-flow {
+  padding-top: 8px;
+}
+.sw-block {
+  padding: 60px 0 6px;
+  scroll-margin-top: 130px;
+}
+.sw-h {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 22px;
+  font-size: clamp(24px, 2.4vw, 32px);
+}
+.sw-num {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--signal);
+}
+.sw-lede {
+  max-width: 62ch;
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 1.62;
+  color: var(--soft);
+}
+.sw-intro {
+  max-width: 60ch;
+  margin: -8px 0 22px;
+  color: var(--dim);
+}
+
+/* Overview: three short facts in a ruled list. */
+.sw-facts {
+  margin: 28px 0 0;
+  max-width: 760px;
+}
+.sw-facts > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.sw-facts dt {
+  padding-top: 3px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.sw-facts dd {
+  margin: 0;
+  color: var(--soft);
+  line-height: 1.6;
+}
+
+/* Screenshots: the lead one wide under the overview, the rest in a grid. */
+.sw-figure {
+  margin: 30px 0 0;
+}
+.sw-figure.is-wide {
+  max-width: 900px;
+}
+.sw-shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: zoom-in;
+  transition:
+    transform 0.4s var(--ease),
+    border-color 0.3s;
+}
+.sw-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sw-shot:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  border-color: var(--signal);
+}
+.sw-figure figcaption {
+  margin-top: 9px;
+  font-size: 13.5px;
+  color: var(--dim);
+}
+/* Where a screenshot will go (development server only). */
+.sw-slot .sw-shot {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  aspect-ratio: 16 / 9;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  color: var(--faint);
+  cursor: default;
+}
+.sw-slot .sw-shot:hover {
+  transform: none;
+  border-color: var(--line-2);
+}
+.sw-slot span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.sw-slot small {
+  font: 11px var(--mono);
+}
+.sw-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  max-width: 900px;
+}
+.sw-gallery .sw-figure {
+  margin: 0;
+}
+#screens .case-video {
+  max-width: 900px;
+  margin-bottom: 16px;
+}
+
+/* Tech stack: a card per layer, and one for the AI models. */
+.sw-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  max-width: 900px;
+}
+.sw-layer {
+  padding: 16px 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--glass, transparent);
+  -webkit-backdrop-filter: var(--glass-blur, none);
+  backdrop-filter: var(--glass-blur, none);
+}
+.sw-layer h3 {
+  margin: 0 0 12px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.sw-layer .chips {
+  gap: 6px;
+}
+.sw-ai {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--signal) 35%, transparent);
+}
+.sw-ai p {
+  margin-top: 12px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+/* Architecture: the parts as a connected, numbered pipeline. */
+.sw-pipeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 760px;
+  counter-reset: part;
+}
+.sw-pipeline li {
+  position: relative;
+  padding: 0 0 22px 54px;
+  counter-increment: part;
+}
+.sw-pipeline li::before {
+  content: counter(part, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--signal) 55%, transparent);
+  border-radius: 50%;
+  background: var(--night);
+  font: 500 11px var(--mono);
+  color: var(--signal);
+}
+.sw-pipeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: 2px;
+  width: 1px;
+  background: linear-gradient(var(--line-2), var(--line));
+}
+.sw-pipeline b {
+  display: block;
+  padding-top: 5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.sw-pipeline span {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  line-height: 1.55;
+}
+.sw-loop {
+  margin-top: 24px;
+}
+.sw-loop h3 {
+  margin: 0 0 4px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Engineering challenges: each a card, problem and solution side by side. */
+.sw-problems {
+  display: grid;
+  gap: 14px;
+  max-width: 900px;
+}
+.sw-problem {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--glass, transparent);
+  -webkit-backdrop-filter: var(--glass-blur, none);
+  backdrop-filter: var(--glass-blur, none);
+}
+.sw-problem header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.sw-problem-n {
+  font: 500 12px var(--mono);
+  color: var(--signal);
+}
+.sw-problem h3 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.sw-problem-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 22px;
+  margin-top: 14px;
+}
+.sw-problem-part {
+  padding-left: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.sw-problem-part.is-fix {
+  border-left-color: var(--signal);
+}
+.sw-tag {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.is-fix .sw-tag {
+  color: var(--signal);
+}
+.sw-problem-part p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.sw-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
+  font-size: 14px;
+  color: var(--text);
+}
+.sw-outcome svg {
+  flex: none;
+  color: var(--signal);
+}
+
+/* Features: a two-column checklist. */
+.sw-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px 28px;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sw-features li {
+  display: flex;
+  gap: 10px;
+}
+.sw-features svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--signal);
+}
+.sw-features span {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+
+/* My part (team work): what I built myself. */
+.sw-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 22px 28px;
+  max-width: 900px;
+}
+.sw-part {
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--signal);
+}
+.sw-part h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.sw-part p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+@media (max-width: 900px) {
+  .sw-facts > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sw-problem {
+    padding: 16px 16px 18px;
+  }
+}

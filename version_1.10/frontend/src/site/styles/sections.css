@@ -160,8 +160,10 @@
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 88px;
+  /* --cue-k scales the arrows: smaller on short screens (mobile.css). */
+  --cue-k: 1;
+  width: calc(70px * var(--cue-k));
+  height: calc(80px * var(--cue-k));
   padding: 0;
   background: none;
   border: 0;
@@ -191,7 +193,7 @@
    * A turned box draws its V in its lower half and below, so the stack is
    * lifted to sit in the middle of the button, less half a breath.
    */
-  margin-top: -20px;
+  margin-top: calc(-18px * var(--cue-k));
   transition:
     opacity 0.5s,
     transform 0.5s var(--ease);
@@ -246,16 +248,17 @@
  * next arrow's arms...
  */
 .chevron i:nth-child(1) {
-  --s: 34px;
+  --s: calc(30px * var(--cue-k));
   opacity: 0.4;
   animation-delay: 0s, -2.4s, -2s;
 }
 .chevron i:nth-child(2) {
-  --s: 28px;
+  --s: calc(25px * var(--cue-k));
   opacity: 0.7;
   animation-delay: 0.15s, -2s, -1.6s;
 }
 .chevron i:nth-child(3) {
+  --s: calc(20px * var(--cue-k));
   animation-delay: 0.3s, -1.6s, -1.2s;
 }
 @keyframes cue-a {

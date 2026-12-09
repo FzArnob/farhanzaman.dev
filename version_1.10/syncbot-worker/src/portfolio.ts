@@ -115,7 +115,7 @@ export function legacyProfile(data: Portfolio): Profile {
       methodology: project.method ?? '',
       last_contribution_date: isoDate(project.period.end) ?? '',
       tech_stack: flatStack(project.stack).join(','),
-      challenges: (project.challenges ?? []).join(','),
+      challenges: (project.engineering?.map((item) => item.title) ?? project.challenges ?? []).join(','),
       future_scope: null,
       media: [],
     })),
@@ -160,7 +160,13 @@ function projectText(data: Portfolio, project: Project): string {
       ? `Architecture: ${project.architecture.map((item) => `${item.part}: ${item.detail}`).join('; ')}.`
       : '',
     `Stack: ${stack}.`,
-    project.challenges?.length ? `Hard parts: ${project.challenges.join(', ')}.` : '',
+    project.engineering?.length
+      ? `Engineering problems he solved: ${project.engineering
+          .map((item) => `${item.title}: ${item.problem} Solution: ${item.fix}${item.result ? ` Result: ${item.result}` : ''}`)
+          .join(' | ')}`
+      : project.challenges?.length
+        ? `Hard parts: ${project.challenges.join(', ')}.`
+        : '',
     project.results?.length
       ? `Results: ${project.results.map((item) => `${item.value} ${item.label}`).join('; ')}.`
       : '',

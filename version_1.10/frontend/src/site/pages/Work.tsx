@@ -253,65 +253,44 @@ function playable(url: string): { embed: string } | { file: string } {
   return { file: url };
 }
 
-/**
- * The project's video and screenshots (media.video, media.images). Click a
- * picture to open it in the photo viewer (zoom, pan, swipe, thumbnails).
+/** media.images entries: a path, or a path with a caption. */
+interface Shot {
+  src: string;
+  caption?: string;
+}
+function shotsOf(project: Project): Shot[] {
+  return (project.media.images ?? []).map((item) => (typeof item === 'string' ? { src: item } : item));
+}
+
+/*
+ * While screenshots are still to come, the development server marks where
+ * they will go; the live site shows nothing until a picture is added.
  */
-function CaseGallery({ project }: { project: Project }) {
-  const images = project.media.images ?? [];
-  const video = project.media.video ? playable(project.media.video) : null;
-  const [open, setOpen] = useState<number | null>(null);
+const MARK_EMPTY_SLOTS = import.meta.env.DEV;
 
-  if (!images.length && !video) return null;
-
+/** A screenshot in the page: click it to open the photo viewer. */
+function Figure({ shot, label, onOpen, wide = false }: { shot: Shot; label: string; onOpen: () => void; wide?: boolean }) {
   return (
-    <section id="gallery" className="case-block" data-track="GALLERY">
-      <h2 className="case-h" data-reveal>
-        Gallery
-      </h2>
-      {video && (
-        <div className="case-video" data-reveal>
-          {'embed' in video ? (
-            <iframe
-              src={video.embed}
-              title={`${project.name}: video`}
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              loading="lazy"
-            />
-          ) : (
-            <video src={video.file} controls preload="metadata" playsInline />
-          )}
-        </div>
-      )}
-      {images.length > 0 && (
-        <div className="case-shots" data-reveal="row">
-          {images.map((src, index) => (
-            <button
-              key={src}
-              type="button"
-              className="case-shot"
-              onClick={() => {
-                setOpen(index);
-                track('PROJECT', 'CLICK', `GALLERY:${project.slug}:${index + 1}`);
-              }}
-              aria-label={`Open picture ${index + 1} of ${images.length}`}
-            >
-              <img src={src} alt={`${project.name}, picture ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
-            </button>
-          ))}
-        </div>
-      )}
-      {open !== null && (
-        <PhotoViewer
-          photos={images.map((src, index) => ({ src, title: project.name, caption: `picture ${index + 1}` }))}
-          index={open}
-          onIndex={setOpen}
-          onClose={() => setOpen(null)}
-          noReferrer
-        />
-      )}
-    </section>
+    <figure className={`sw-figure${wide ? ' is-wide' : ''}`} data-reveal>
+      <button type="button" className="sw-shot" onClick={onOpen} aria-label={`Open ${label}`}>
+        <img src={shot.src} alt={shot.caption ?? label} loading="lazy" referrerPolicy="no-referrer" />
+      </button>
+      {shot.caption && <figcaption>{shot.caption}</figcaption>}
+    </figure>
+  );
+}
+
+/** Where a screenshot will go (development server only). */
+function EmptySlot({ label, wide = false }: { label: string; wide?: boolean }) {
+  if (!MARK_EMPTY_SLOTS) return null;
+  return (
+    <figure className={`sw-figure sw-slot${wide ? ' is-wide' : ''}`} aria-hidden="true">
+      <div className="sw-shot">
+        <Icon name="sidebar" size={22} />
+        <span>{label}</span>
+        <small>Add to media.images</small>
+      </div>
+    </figure>
   );
 }
 
@@ -320,7 +299,7 @@ export function CaseStudyPage() {
   const data = usePortfolio();
   const project = data.projects.find((item) => item.slug === slug);
   if (!project) return <Navigate to="/work" replace />;
-  return <CaseStudy key={project.slug} project={project} />;
+  return <ProjectPage key={project.slug} project={project} />;
 }
 
 function stackRows(stack: Project['stack']): [string, string[]][] {
@@ -331,19 +310,26 @@ function stackRows(stack: Project['stack']): [string, string[]][] {
 function projectQuestions(project: Project, first: string): string[] {
   const name = project.name;
   return [
-    `What problem does ${name} solve?`,
-    `How did ${first} build ${name}?`,
-    project.ai ? `How does ${name} use AI?` : `Which technologies does ${name} use?`,
+    `How does ${name} work under the hood?`,
+    `Which technologies does ${name} use, and why?`,
+    ...(project.engineering?.length || project.challenges?.length ? [`What was the hardest technical problem in ${name}, and how was it solved?`] : []),
+    project.ai ? `How does ${name} use AI?` : `What does ${name} do?`,
     `What was ${first}'s role on ${name}?`,
-    ...(project.challenges?.length ? [`What was the hardest part of ${name}?`] : []),
     ...(project.results?.length ? [`What results did ${name} deliver?`] : []),
   ];
 }
 
-function CaseStudy({ project }: { project: Project }) {
+/*
+ * One piece of software I built: what it is and does, the stack, how it is
+ * put together, the hard engineering problems and how I solved them, the
+ * features, my part (for team work), the numbers, and the screens. Not a case
+ * study: the page is about the software and the engineering in it.
+ */
+function ProjectPage({ project }: { project: Project }) {
   const data = usePortfolio();
   const root = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState('');
+  const [viewing, setViewing] = useState<number | null>(null);
   const pills = useRef<HTMLDivElement>(null);
   const group = data.meta.groups[project.group];
 
@@ -353,27 +339,45 @@ function CaseStudy({ project }: { project: Project }) {
   const all = ORDER.flatMap((g) => sorted(data, g));
   const next = all[(all.findIndex((item) => item.slug === project.slug) + 1) % all.length];
   const links = Object.entries(project.links).filter(([, url]) => !!url) as [string, string][];
-  const linkLabel: Record<string, string> = { live: 'Open it', source: 'Source', download: 'Download', video: 'Watch' };
+  const linkLabel: Record<string, string> = { live: 'Open it', source: 'Source code', download: 'Download', video: 'Watch' };
 
-  const meta: [string, string][] = [
-    ['Role', project.role],
-    ['When', formatPeriod(project.period)],
+  const shots = shotsOf(project);
+  const [lead, ...rest] = shots;
+  const video = project.media.video ? playable(project.media.video) : null;
+  const open = (index: number) => {
+    setViewing(index);
+    track('PROJECT', 'CLICK', `SHOT:${project.slug}:${index + 1}`);
+  };
+
+  const spec: [string, string][] = [
+    ['Type', project.kind],
+    ['Built', formatPeriod(project.period)],
     ['Status', project.status],
+    ['My role', project.role],
   ];
-  if (project.client) meta.push(['For', `${project.client.name}${project.client.via ? `, via ${project.client.via}` : ''}`]);
-  if (project.team) meta.push(['Team', project.team]);
+  if (project.client) spec.push(['For', `${project.client.name}${project.client.via ? `, via ${project.client.via}` : ''}`]);
+  if (project.team) spec.push(['Team', project.team]);
+  if (project.method) spec.push(['Process', project.method]);
+
+  // Problems solved: the full write-ups, or (older entries) just their names.
+  const engineering: NonNullable<Project['engineering']> = project.engineering?.length
+    ? project.engineering
+    : (project.challenges ?? []).map((title) => ({ title, problem: '', fix: '' }));
+  const hasArchitecture = !!(project.architecture?.length || project.loop);
+  const hasScreens = rest.length > 0 || !!video || MARK_EMPTY_SLOTS;
 
   // Only the sections this project has, in reading order.
   const sections = [
-    project.story && ['story', 'Story'],
-    ['what', 'What it is'],
-    (project.media.images?.length || project.media.video) && ['gallery', 'Gallery'],
-    project.features?.length && ['does', 'What it does'],
-    project.contributions?.length && ['built', 'What I built'],
-    (project.architecture?.length || project.ai || project.loop) && ['how', 'How it works'],
-    ['stack', 'Built with'],
+    ['overview', 'Overview'],
+    ['stack', 'Tech stack'],
+    hasArchitecture && ['architecture', 'Architecture'],
+    engineering.length && ['engineering', 'Engineering'],
+    project.features?.length && ['features', 'Features'],
+    project.contributions?.length && ['my-part', 'My part'],
     project.results?.length && ['results', 'Results'],
+    hasScreens && ['screens', 'Screens'],
   ].filter(Boolean) as [string, string][];
+  const number = (id: string) => String(sections.findIndex(([key]) => key === id) + 1).padStart(2, '0');
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -402,8 +406,16 @@ function CaseStudy({ project }: { project: Project }) {
     track('NAV', 'CLICK', `CASE_${id.toUpperCase()}`);
   };
 
+  /* A section heading: its number on the page, and its title. */
+  const heading = (id: string, title: string) => (
+    <h2 className="sw-h" data-reveal>
+      <span className="sw-num">{number(id)}</span>
+      {title}
+    </h2>
+  );
+
   return (
-    <main ref={root} className="page case with-aside">
+    <main ref={root} className="page case sw with-aside">
       <section className="case-top" data-track="TOP">
         <div className="wrap">
           <Link to="/work" className="back" onClick={() => track('NAV', 'CLICK', 'BACK_TO_WORK')}>
@@ -416,8 +428,9 @@ function CaseStudy({ project }: { project: Project }) {
           <p className="case-tagline" data-split="lines">
             {project.tagline}
           </p>
-          <dl className="case-meta" data-reveal="stagger">
-            {meta.map(([label, value]) => (
+          {/* The spec line: what kind of software, when, its state, and my part. */}
+          <dl className="sw-spec" data-reveal="stagger">
+            {spec.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>
@@ -425,8 +438,8 @@ function CaseStudy({ project }: { project: Project }) {
             ))}
           </dl>
           <div className="case-actions" data-reveal>
-            <button type="button" className="btn btn-solid" onClick={() => goTo(sections[0][0])}>
-              See all details <Icon name="chevron" size={16} />
+            <button type="button" className="btn btn-solid" onClick={() => goTo(sections[1]?.[0] ?? 'overview')}>
+              Technical details <Icon name="chevron" size={16} />
             </button>
             {links.map(([kind, url]) => (
               <a
@@ -471,101 +484,43 @@ function CaseStudy({ project }: { project: Project }) {
         </div>
       </nav>
 
-      <div className="wrap case-flow">
-        {project.story && (
-          <section id="story" className="case-block" data-track="STORY">
-            <h2 className="case-h" data-reveal>The story</h2>
-            <div className="story-grid">
-              {(
-                [
-                  ['The problem', project.story.problem],
-                  ["Who it's for", project.story.people],
-                  ['How I approached it', project.story.approach],
-                ] as const
-              ).map(([title, text], index) => (
-                <div key={title} className="story-cell" data-reveal data-delay={index * 0.08}>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section id="what" className="case-block" data-track="SUMMARY">
-          <h2 className="case-h" data-reveal>What it is</h2>
-          <p className="case-lede" data-reveal>{project.summary}</p>
+      <div className="wrap case-flow sw-flow">
+        {/* ---------------------------------------------------- overview */}
+        <section id="overview" className="sw-block" data-track="OVERVIEW">
+          {heading('overview', 'Overview')}
+          <p className="sw-lede" data-reveal>
+            {project.summary}
+          </p>
+          {project.story && (
+            <dl className="sw-facts" data-reveal="stagger">
+              <div>
+                <dt>Built for</dt>
+                <dd>{project.story.people}</dd>
+              </div>
+              <div>
+                <dt>Why it exists</dt>
+                <dd>{project.story.problem}</dd>
+              </div>
+              <div>
+                <dt>Core idea</dt>
+                <dd>{project.story.approach}</dd>
+              </div>
+            </dl>
+          )}
+          {lead ? (
+            <Figure shot={lead} label={`${project.name}, screenshot 1`} onOpen={() => open(0)} wide />
+          ) : (
+            <EmptySlot label="Main screenshot" wide />
+          )}
         </section>
 
-        <CaseGallery project={project} />
-
-        {project.features && project.features.length > 0 && (
-          <section id="does" className="case-block" data-track="FEATURES">
-            <h2 className="case-h" data-reveal>What it does</h2>
-            <ul className="feature-list" data-reveal="stagger">
-              {project.features.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {project.contributions && project.contributions.length > 0 && (
-          <section id="built" className="case-block" data-track="BUILT">
-            <h2 className="case-h" data-reveal>What I built</h2>
-            <div className="built-list">
-              {project.contributions.map((item) => (
-                <div key={item.title} className="built-item" data-reveal>
-                  <h3>{item.title}</h3>
-                  <p>{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(project.architecture?.length || project.ai || project.loop) && (
-          <section id="how" className="case-block" data-track="ARCHITECTURE">
-            <h2 className="case-h" data-reveal>How it works</h2>
-            {project.architecture && project.architecture.length > 0 && (
-              <div className="arch-list">
-                {project.architecture.map((item) => (
-                  <div key={item.part} className="arch-row" data-reveal>
-                    <b>{item.part}</b>
-                    <span>{item.detail}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {project.ai && (
-              <p className="case-line" data-reveal>
-                <b>AI inside.</b> {project.ai.does} <span className="muted">({project.ai.models.join(', ')})</span>
-              </p>
-            )}
-            {project.loop && (
-              <div className="loop-row" data-reveal="stagger">
-                {(['plan', 'make', 'look', 'fix'] as const).map((step) => (
-                  <div key={step}>
-                    <b>{step}</b>
-                    <p>{project.loop![step]}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-            {project.challenges && project.challenges.length > 0 && (
-              <p className="case-line" data-reveal>
-                <b>Hard parts.</b> {project.challenges.join(', ')}.
-              </p>
-            )}
-          </section>
-        )}
-
-        <section id="stack" className="case-block" data-track="STACK">
-          <h2 className="case-h" data-reveal>Built with</h2>
-          <div className="stack-list">
+        {/* ------------------------------------------------------- stack */}
+        <section id="stack" className="sw-block" data-track="STACK">
+          {heading('stack', 'Tech stack')}
+          <div className="sw-stack">
             {stackRows(project.stack).map(([layer, tools]) => (
-              <div key={layer} className="stack-row" data-reveal>
-                <b>{layer}</b>
+              <div key={layer} className="sw-layer" data-reveal>
+                <h3>{layer}</h3>
                 <div className="chips">
                   {tools.map((tool) => (
                     <span key={tool} className="chip">
@@ -575,12 +530,127 @@ function CaseStudy({ project }: { project: Project }) {
                 </div>
               </div>
             ))}
+            {project.ai && (
+              <div className="sw-layer sw-ai" data-reveal>
+                <h3>AI models</h3>
+                <div className="chips">
+                  {project.ai.models.map((model) => (
+                    <span key={model} className="chip">
+                      {model}
+                    </span>
+                  ))}
+                </div>
+                <p>{project.ai.does}</p>
+              </div>
+            )}
           </div>
         </section>
 
+        {/* ------------------------------------------------ architecture */}
+        {hasArchitecture && (
+          <section id="architecture" className="sw-block" data-track="ARCHITECTURE">
+            {heading('architecture', 'Architecture')}
+            {project.architecture && project.architecture.length > 0 && (
+              <ol className="sw-pipeline">
+                {project.architecture.map((item) => (
+                  <li key={item.part} data-reveal>
+                    <b>{item.part}</b>
+                    <span>{item.detail}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {project.loop && (
+              <div className="sw-loop" data-reveal>
+                <h3>How it checks its own work</h3>
+                <div className="loop-row" data-reveal="stagger">
+                  {(['plan', 'make', 'look', 'fix'] as const).map((step) => (
+                    <div key={step}>
+                      <b>{step}</b>
+                      <p>{project.loop![step]}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ------------------------------------------------- engineering */}
+        {engineering.length > 0 && (
+          <section id="engineering" className="sw-block" data-track="ENGINEERING">
+            {heading('engineering', 'Engineering challenges')}
+            <p className="sw-intro" data-reveal>
+              The hard technical problems in building it, and how I solved them.
+            </p>
+            <div className="sw-problems">
+              {engineering.map((item, index) => (
+                <article key={item.title} className="sw-problem" data-reveal>
+                  <header>
+                    <span className="sw-problem-n">{String(index + 1).padStart(2, '0')}</span>
+                    <h3>{item.title}</h3>
+                  </header>
+                  {(item.problem || item.fix) && (
+                    <div className="sw-problem-body">
+                      {item.problem && (
+                        <div className="sw-problem-part">
+                          <span className="sw-tag">Problem</span>
+                          <p>{item.problem}</p>
+                        </div>
+                      )}
+                      {item.fix && (
+                        <div className="sw-problem-part is-fix">
+                          <span className="sw-tag">Solution</span>
+                          <p>{item.fix}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {item.result && (
+                    <p className="sw-outcome">
+                      <Icon name="check" size={15} /> {item.result}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ---------------------------------------------------- features */}
+        {project.features && project.features.length > 0 && (
+          <section id="features" className="sw-block" data-track="FEATURES">
+            {heading('features', 'Features')}
+            <ul className="sw-features" data-reveal="stagger">
+              {project.features.map((feature) => (
+                <li key={feature}>
+                  <Icon name="check" size={15} />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ----------------------------------------------------- my part */}
+        {project.contributions && project.contributions.length > 0 && (
+          <section id="my-part" className="sw-block" data-track="MY_PART">
+            {heading('my-part', 'My part')}
+            <div className="sw-parts">
+              {project.contributions.map((item) => (
+                <div key={item.title} className="sw-part" data-reveal>
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ----------------------------------------------------- results */}
         {project.results && project.results.length > 0 && (
-          <section id="results" className="case-block" data-track="RESULTS">
-            <h2 className="case-h" data-reveal>Results</h2>
+          <section id="results" className="sw-block" data-track="RESULTS">
+            {heading('results', 'Results')}
             <div className="results" data-reveal="row">
               {project.results.map((result) => (
                 <div key={result.label} className="result">
@@ -590,6 +660,49 @@ function CaseStudy({ project }: { project: Project }) {
               ))}
             </div>
           </section>
+        )}
+
+        {/* ----------------------------------------------------- screens */}
+        {hasScreens && (
+          <section id="screens" className="sw-block" data-track="SCREENS">
+            {heading('screens', 'Screens')}
+            {video && (
+              <div className="case-video" data-reveal>
+                {'embed' in video ? (
+                  <iframe
+                    src={video.embed}
+                    title={`${project.name}: video`}
+                    allow="autoplay; fullscreen; picture-in-picture"
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                ) : (
+                  <video src={video.file} controls preload="metadata" playsInline />
+                )}
+              </div>
+            )}
+            <div className="sw-gallery">
+              {rest.map((shot, index) => (
+                <Figure key={shot.src} shot={shot} label={`${project.name}, screenshot ${index + 2}`} onOpen={() => open(index + 1)} />
+              ))}
+              {rest.length === 0 && (
+                <>
+                  <EmptySlot label="Screenshot" />
+                  <EmptySlot label="Screenshot" />
+                </>
+              )}
+            </div>
+          </section>
+        )}
+
+        {viewing !== null && (
+          <PhotoViewer
+            photos={shots.map((shot, index) => ({ src: shot.src, title: project.name, caption: shot.caption ?? `screenshot ${index + 1}` }))}
+            index={viewing}
+            onIndex={setViewing}
+            onClose={() => setViewing(null)}
+            noReferrer
+          />
         )}
 
         <section className="case-next" data-track="NEXT">

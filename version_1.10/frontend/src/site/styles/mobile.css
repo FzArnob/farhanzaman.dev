@@ -233,3 +233,147 @@ main,
     letter-spacing: 0.04em;
   }
 }
+
+/*
+ * Short first screens, by height: the scroll cue must show on the first
+ * screen, so the hero steps down with the window's height (a phone with its
+ * toolbars showing, a phone or tablet held sideways, a short laptop window).
+ * Each step: a smaller title (sized from the height too), tighter spacing,
+ * smaller intro and buttons, and smaller arrows (--cue-k).
+ */
+@media (max-width: 900px) and (max-height: 700px) {
+  html .hero {
+    padding-top: calc(72px + 6px + env(safe-area-inset-top));
+    padding-bottom: 86px;
+  }
+  html .hero .scroll-cue {
+    --cue-k: 0.82;
+    bottom: 12px;
+  }
+  html:not([data-theme='retro']) .hero .hero-title {
+    font-size: min(10.6vw, 7.2svh, 44px);
+  }
+  html[data-theme='retro'] .hero .hero-title {
+    font-size: min(8vw, 5.2svh, 32px);
+  }
+  html .hero .hero-copy {
+    padding: 12px 14px 14px;
+  }
+  html .hero .hero-copy .hero-roles {
+    margin-top: 8px;
+  }
+  html .hero .hero-copy .hero-intro {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  html[data-theme='classic'] .hero .hero-copy .hero-intro {
+    font-size: 15.5px;
+  }
+  html[data-theme='classic'] .hero .hero-copy .hero-intro::first-letter {
+    font-size: 50px;
+  }
+  html[data-theme='retro'] .hero .hero-copy .hero-intro {
+    font-size: 13px;
+  }
+  html .hero .hero-actions {
+    margin-top: 10px;
+  }
+  html .hero .hero-actions .btn {
+    height: 44px;
+  }
+}
+@media (max-width: 900px) and (max-height: 580px) {
+  html .hero {
+    padding-top: calc(66px + 4px + env(safe-area-inset-top));
+    padding-bottom: 70px;
+  }
+  html .hero .scroll-cue {
+    --cue-k: 0.68;
+    bottom: 8px;
+  }
+  html:not([data-theme='retro']) .hero .hero-title {
+    font-size: min(10.6vw, 6.4svh, 44px);
+  }
+  html[data-theme='retro'] .hero .hero-title {
+    font-size: min(8vw, 4.6svh, 32px);
+  }
+  html .hero .hero-copy {
+    padding: 10px 12px 12px;
+  }
+  html .hero .hero-copy .hero-roles {
+    margin-top: 6px;
+  }
+  html .hero .hero-copy .hero-intro {
+    margin-top: 6px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  html[data-theme='classic'] .hero .hero-copy .hero-intro {
+    font-size: 14.5px;
+  }
+  html[data-theme='retro'] .hero .hero-copy .hero-intro {
+    font-size: 12.5px;
+  }
+  html .hero .hero-actions {
+    margin-top: 8px;
+  }
+  html .hero .hero-actions .btn {
+    height: 40px;
+  }
+}
+/* Desktop windows that are short: the same idea on the wide layout. */
+@media (min-width: 901px) and (max-height: 760px) {
+  html .hero {
+    padding: 92px 0 100px;
+  }
+  /* Classic's serif intro runs larger: a step smaller here. */
+  html[data-theme='classic'] .hero .hero-intro {
+    font-size: 18px;
+  }
+  html .hero .hero-title {
+    font-size: min(7vw, 12svh);
+  }
+  html[data-theme='retro'] .hero .hero-title {
+    font-size: min(4.6vw, 8.4svh);
+  }
+  html .hero .hero-roles {
+    margin-top: 18px;
+  }
+  html .hero .hero-intro {
+    margin-top: 14px;
+  }
+  html .hero .hero-actions {
+    margin-top: 24px;
+  }
+  html .hero .scroll-cue {
+    --cue-k: 0.85;
+    top: calc(100svh - var(--dock-bottom) - 80px);
+  }
+}
+@media (min-width: 901px) and (max-height: 600px) {
+  html .hero {
+    padding: 80px 0 84px;
+  }
+  html[data-theme='classic'] .hero .hero-intro {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  html .hero .hero-title {
+    font-size: min(7vw, 10.5svh);
+  }
+  html[data-theme='retro'] .hero .hero-title {
+    font-size: min(4.6vw, 7.4svh);
+  }
+  html .hero .hero-intro {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  html .hero .hero-actions {
+    margin-top: 18px;
+  }
+  html .hero .scroll-cue {
+    --cue-k: 0.72;
+    top: calc(100svh - var(--dock-bottom) - 66px);
+  }
+}

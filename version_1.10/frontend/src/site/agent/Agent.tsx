@@ -410,6 +410,20 @@ export function Agent() {
     return () => query.removeEventListener('change', onChange);
   }, []);
   const covers = mode === 'full' || (mode === 'panel' && narrow);
+  /*
+   * On a phone the chat is always the full view: the panel would fill the
+   * screen anyway, so there is nothing to expand. Its chat list is a drawer
+   * that starts closed and closes again whenever the view changes.
+   */
+  useEffect(() => {
+    if (narrow && mode === 'panel') setMode('full');
+  }, [narrow, mode]);
+  useEffect(() => {
+    if (narrow) setSidebar(false);
+  }, [narrow, mode]);
+  const closeDrawer = () => {
+    if (narrow) setSidebar(false);
+  };
   useEffect(() => {
     lockScroll(covers);
     document.documentElement.classList.toggle('agent-covers', covers);
@@ -695,7 +709,8 @@ export function Agent() {
       if (document.querySelector('.viewer')) return; // the photo viewer has it
       event.preventDefault();
       if (listening) listenRef.current?.stop();
-      else if (mode === 'full') setMode('panel');
+      else if (narrow && sidebar) setSidebar(false);
+      else if (mode === 'full' && !narrow) setMode('panel');
       else {
         track('AGENT', 'CLICK', 'CLOSE_KEY');
         setMode('closed');
@@ -703,7 +718,7 @@ export function Agent() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, onPage, listening]);
+  }, [mode, onPage, listening, narrow, sidebar]);
 
   const invite = agent.invite;
   const suggestions = invite?.questions ?? [...data.syncbot.suggestions, 'Explain how transformers work, simply', 'What is in the tech news today?'];
@@ -748,11 +763,24 @@ export function Agent() {
 
   return (
     <div className={`agent ${full ? 'agent-is-full' : 'agent-is-panel'}`} role="dialog" aria-label="SyncBot chat">
+      {/* On a phone the chat list is a drawer over the chat: tapping beside it closes it. */}
+      {full && sidebar && narrow && (
+        <button type="button" className="agent-scrim" onClick={closeDrawer} aria-label="Close chats" tabIndex={-1} />
+      )}
       {full && sidebar && (
-        <aside className="agent-side" data-lenis-prevent>
+        <aside className="agent-side" aria-label="Chats">
           <div className="agent-side-head">
             <BotMark size={26} />
             <b>SyncBot</b>
+            <button
+              type="button"
+              className="agent-icon agent-side-close"
+              onClick={() => setSidebar(false)}
+              aria-label="Close chats"
+              title="Close chats"
+            >
+              <Icon name={narrow ? 'close' : 'sidebar'} size={17} />
+            </button>
           </div>
           <button
             type="button"
@@ -760,42 +788,81 @@ export function Agent() {
             onClick={() => {
               newChat();
               track('AGENT', 'CLICK', 'NEW_CHAT');
+              closeDrawer();
               inputRef.current?.focus();
             }}
           >
             <Icon name="plus" size={16} /> New chat
           </button>
-          <div className="agent-history">
-            {chats.length === 0 && <p className="agent-history-empty">Your chats stay in this browser.</p>}
-            {chats.map((item) => (
-              <div key={item.id} className={`agent-history-item${item.id === activeId ? ' is-on' : ''}`}>
-                <button type="button" onClick={() => selectChat(item.id)}>
-                  <span>{item.title}</span>
-                  <small>{timeAgo(item.updated)}</small>
-                </button>
-                <button type="button" className="agent-history-del" onClick={() => deleteChat(item.id)} aria-label="Delete chat">
-                  <Icon name="trash" size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-          {options.length > 0 && (
-            <div className="agent-quota">
-              {options.map((option) => (
-                <div key={option.key}>
-                  <span>{option.label}</span>
-                  <i style={{ ['--q' as string]: `${option.limit ? ((option.left ?? 0) / option.limit) * 100 : 0}%` }} />
+          {/* Fixed above: the name and New chat. Below, one scrolling area from "Recent" down. */}
+          <div className="agent-side-scroll" data-lenis-prevent>
+            <p className="agent-history-label">Recent</p>
+            <div className="agent-history">
+              {chats.length === 0 && <p className="agent-history-empty">Your chats stay in this browser.</p>}
+              {chats.map((item) => (
+                <div key={item.id} className={`agent-history-item${item.id === activeId ? ' is-on' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectChat(item.id);
+                      closeDrawer();
+                    }}
+                  >
+                    <span>{item.title}</span>
+                    <small>{timeAgo(item.updated)}</small>
+                  </button>
+                  <button type="button" className="agent-history-del" onClick={() => deleteChat(item.id)} aria-label="Delete chat">
+                    <Icon name="trash" size={14} />
+                  </button>
                 </div>
               ))}
             </div>
-          )}
+            {options.length > 0 && (
+              <div className="agent-quota">
+                {/* The heading, with this visitor's own questions left today beside it. */}
+                <div className="agent-usage-head">
+                  <p className="agent-history-label">Usage today</p>
+                  {left !== null && limits && (
+                    <span
+                      className={`agent-usage-you${spent ? ' is-spent' : ''}`}
+                      title={`Your questions left today: ${left} of ${limits.you.limit}`}
+                    >
+                      <Icon name="chat" size={13} />
+                      {left}/{limits.you.limit}
+                    </span>
+                  )}
+                </div>
+                {options.map((option) => {
+                  const share = option.limit ? Math.max(0, Math.min(100, ((option.left ?? 0) / option.limit) * 100)) : 0;
+                  const note = optionNote(option);
+                  return (
+                    <div key={option.key} className={`agent-quota-row is-${option.state}`}>
+                      <div className="agent-quota-top">
+                        <span>{option.label}</span>
+                        <b>{option.limit ? `${Math.round(share)}% left` : ''}</b>
+                      </div>
+                      <i style={{ ['--q' as string]: `${share}%` }} />
+                      {note && <small>{note}</small>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </aside>
       )}
 
       <section className="agent-main">
         <header className="agent-head">
           {full ? (
-            <button type="button" className="agent-icon" onClick={() => setSidebar(!sidebar)} aria-label="Chats">
+            <button
+              type="button"
+              className={`agent-icon${sidebar ? ' is-on' : ''}`}
+              onClick={() => setSidebar(!sidebar)}
+              aria-label={sidebar ? 'Hide chats' : 'Show chats'}
+              aria-expanded={sidebar}
+              title={sidebar ? 'Hide chats' : 'Show chats'}
+            >
               <Icon name="sidebar" size={18} />
             </button>
           ) : (
@@ -827,7 +894,8 @@ export function Agent() {
                 <Icon name="plus" size={18} />
               </button>
             )}
-            {!onPage && (
+            {/* Desktop only: a phone is always in the full view. */}
+            {!onPage && !narrow && (
               <button
                 type="button"
                 className="agent-icon"
@@ -979,7 +1047,7 @@ export function Agent() {
                 ·{' '}
               </>
             )}
-            SyncBot can make mistakes. Answers about {first} come from his own profile.
+            SyncBot can make mistakes.
           </p>
         </footer>
       </section>
