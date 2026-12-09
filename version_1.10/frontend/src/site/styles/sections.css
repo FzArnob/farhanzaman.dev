@@ -1264,11 +1264,13 @@
   .side-right .split {
     justify-content: flex-start;
   }
+  /* Centred between the nav and the scroll cue: pushed to the bottom, the
+     spare height of a tall phone all gathered above the text as an empty band. */
   .hero {
-    align-items: flex-end;
+    align-items: center;
+    padding-top: calc(76px + 14px + env(safe-area-inset-top));
     /* Room under the buttons for the scroll cue. */
-    padding-bottom: 128px;
-    padding-top: calc(76px + 30px + env(safe-area-inset-top));
+    padding-bottom: 118px;
   }
   .numbers {
     grid-template-columns: 1fr 1fr;

@@ -724,8 +724,7 @@ export class Stage {
 
     // After render, so the matrices are this frame's.
     if (this.watchers.size) {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const [w, h] = this.size();
       const v = this.projected;
       const markers = (this.pose.animate && this.current === this.pose.shape ? this.animMarks : []).map(([x, y, z]) => {
         v.set(x, y, z).applyMatrix4(g.matrixWorld).project(this.camera);
@@ -746,9 +745,21 @@ export class Stage {
     }
   };
 
+  /**
+   * The canvas's own box, in CSS pixels. On a phone it is the full screen
+   * height (100vh, the height with the browser's toolbars hidden), which is
+   * taller than innerHeight while the toolbars show. Drawing at innerHeight
+   * stretched every shape tall, so it looked squeezed until the first scroll
+   * hid the toolbar. Measured, the shapes keep their proportions and stay
+   * still as the toolbars come and go.
+   */
+  private size(): [number, number] {
+    const el = this.renderer.domElement;
+    return [el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight];
+  }
+
   private resize = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const [w, h] = this.size();
     const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);

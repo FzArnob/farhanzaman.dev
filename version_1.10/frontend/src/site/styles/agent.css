@@ -1739,6 +1739,16 @@
   color: var(--signal);
   font-weight: 600;
 }
+@media (max-width: 760px) {
+  .agent-hello {
+    padding: 10px 30px 10px 13px;
+    font-size: 13.5px;
+  }
+  .agent-hello-close {
+    top: 5px;
+    right: 5px;
+  }
+}
 .agent-hello-close {
   position: absolute;
   top: 8px;

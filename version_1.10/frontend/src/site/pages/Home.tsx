@@ -62,9 +62,23 @@ const LOOP: Pose = {
   flow: 'sweep',
   assemble: [0.2, 0.47],
   scrollSpin: { turn: -Math.PI * 1.5, range: [0.52, 0.78] },
-  // Small enough on a phone that Make and Fix fit beside it.
+  // On a phone, set by loopPose from the screen's width.
   narrowScale: 0.52,
 };
+/**
+ * The ring on a phone: its diameter about 64% of the screen's width, so it
+ * fills the screen and Make and Fix still fit beside it. The stage sizes
+ * shapes by the screen's height (a 35° view from 12.5 units on a tall
+ * screen), so the scale is worked out from the width over the height.
+ */
+function loopPose(): Pose {
+  const w = window.innerWidth;
+  const h = document.querySelector<HTMLElement>('.stage')?.clientHeight || window.innerHeight;
+  if (w >= 900 || w / h >= 1) return LOOP;
+  const unitsPerPx = (2 * 12.5 * Math.tan((35 / 2) * (Math.PI / 180))) / h;
+  const fit = (0.32 * w * unitsPerPx) / RING_R;
+  return { ...LOOP, narrowScale: Math.min(1, Math.max(0.45, fit)) };
+}
 const BEYOND: Pose = { shape: 'gamepad', x: 3, y: 0.9, scale: 0.6, rotX: -0.35, rotY: -0.4, spin: 0, scrollTurn: 0.8, dim: 0.7, flow: 'left' };
 const BEYOND_HALO: Pose = { shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' };
 const ASK: Pose = { shape: 'chat', x: -2.7, scale: 0.85, rotY: 0.35, spin: 0, scrollTurn: 0.6, flow: 'out' };
@@ -629,7 +643,7 @@ export function HomePage() {
   useScene(refs.focus, FOCUS);
   useScene(refs.career, CAREER);
   useScene(refs.work, WORK);
-  useScene(refs.loop, LOOP);
+  useScene(refs.loop, loopPose);
   useScene(refs.beyond, BEYOND);
   // Once the pictures come up the gamepad breaks into a loose halo round the
   // edges, so it never sits over the art or the gaming card.

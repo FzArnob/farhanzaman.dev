@@ -437,16 +437,34 @@ export function Agent() {
 
   // Every visit: SyncBot waves twice from its corner and says hello in a
   // bubble, which goes after a few seconds (or when closed, or the chat opens).
+  // On a phone the first screen has no room to spare, so the hello waits until
+  // the visitor has scrolled past it, instead of landing on the buttons.
   useEffect(() => {
-    const timers = [
-      window.setTimeout(() => {
-        setWaving(true);
-        setGreeting(true);
-      }, 800),
-      window.setTimeout(() => setWaving(false), 800 + 3300),
-      window.setTimeout(() => setGreeting(false), 800 + 7000),
-    ];
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timers: number[] = [];
+    const hello = (delay: number) => {
+      timers.push(
+        window.setTimeout(() => {
+          setWaving(true);
+          setGreeting(true);
+        }, delay),
+        window.setTimeout(() => setWaving(false), delay + 3300),
+        window.setTimeout(() => setGreeting(false), delay + 7000)
+      );
+    };
+    if (!window.matchMedia(NARROW).matches) {
+      hello(800);
+      return () => timers.forEach((timer) => window.clearTimeout(timer));
+    }
+    const onScroll = () => {
+      if (window.scrollY < window.innerHeight * 0.8) return;
+      window.removeEventListener('scroll', onScroll);
+      hello(400);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
   }, []);
 
   /*
