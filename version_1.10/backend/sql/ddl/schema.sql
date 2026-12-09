@@ -1,11 +1,7 @@
--- Portfolio 1.07 schema.
--- Profile content now lives in data/profile.json, so only visitor tracking and
--- contact messages are stored in the database. The visitor_locations and
--- visitor_tracking structures are carried over unchanged; the only difference is
--- that fk_profile_id is a plain column now that profile_info no longer exists.
-
-create database if not exists portfolio;
-use portfolio;
+-- Portfolio 1.10 schema, for a fresh database.
+-- Profile content lives in data/portfolio.json, so the database holds only
+-- visitor tracking and contact messages. An existing 1.07 database is brought
+-- to this shape by migrations/2026-12-09_align_1.10.sql.
 
 create table visitor_locations (
   visitor_ip varchar(45) not null primary key,
@@ -22,7 +18,7 @@ create table visitor_locations (
   tracked_date timestamp null,
   # Indexes for better performance
   index idx_country_state_city (country_name, state_name, city_name)
-);
+) engine = InnoDB default charset = utf8mb4 collate = utf8mb4_unicode_ci;
 
 create table visitor_tracking (
   tracking_id int auto_increment primary key,
@@ -55,8 +51,8 @@ create table visitor_tracking (
   index idx_visit_timestamp (visit_timestamp),
   index idx_profile_date (fk_profile_id, visit_timestamp),
   index idx_feature_activity (feature_tag, activity_tag),
-  foreign key (fk_visitor_ip) references visitor_locations (visitor_ip)
-);
+  constraint fk_tracking_location foreign key (fk_visitor_ip) references visitor_locations (visitor_ip)
+) engine = InnoDB default charset = utf8mb4 collate = utf8mb4_unicode_ci;
 
 create table direct_messages (
   message_id int auto_increment primary key,
@@ -65,9 +61,10 @@ create table direct_messages (
   subject varchar(255) not null,
   message text not null,
   created timestamp default current_timestamp not null,
-  delete_flag tinyint (1) default 0 null,
-  fk_profile_id varchar(20) not null
-);
+  delete_flag tinyint(1) not null default 0,
+  fk_profile_id varchar(20) not null,
+  index idx_profile_live_created (fk_profile_id, delete_flag, created)
+) engine = InnoDB default charset = utf8mb4 collate = utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
 -- Tag vocabulary written into visitor_tracking. Kept as documentation only so

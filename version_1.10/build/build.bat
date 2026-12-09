@@ -274,7 +274,9 @@ if not defined SITE_URL set "SITE_URL=see data/portfolio.json"
   echo 1. Apache with mod_rewrite and mod_headers enabled.
   echo 2. data/ must be writable by PHP; the admin editor writes portfolio.json
   echo    and keeps copies under data/backups/.
-  echo 3. Run backend/sql/ddl/schema.sql once to create the three tables.
+  echo 3. Database: a new one, run backend/sql/ddl/schema.sql once. The
+  echo    existing production one, run backend/sql/migrations/2026-12-09_align_1.10.sql
+  echo    once ^(back it up first^); it is safe to run again.
   echo 4. The API host comes from site.base_url inside data/portfolio.json -
   echo    change it there only.
   echo 5. SyncBot reads data/portfolio.json at deploy time: after editing the
