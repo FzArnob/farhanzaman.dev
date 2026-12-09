@@ -1,7 +1,7 @@
 /**
  * Development-only override, so a local XAMPP backend can be used without touching
- * portfolio.json. Production builds always derive the host from `site.base_url`,
- * which keeps the domain configured in exactly one place.
+ * portfolio.json. Production builds call the backend on the page's own origin (see
+ * configureApi).
  */
 const ENV_HOST = import.meta.env.DEV
   ? (import.meta.env.VITE_API_HOST as string | undefined)
@@ -14,7 +14,12 @@ let profileId = '';
 export function configureApi(site: { profileId: string; baseUrl: string }): void {
   profileId = site.profileId;
   if (!ENV_HOST) {
-    apiHost = site.baseUrl.replace(/\/+$/, '') + '/backend/api';
+    // The backend ships in the same folder as the site, so it is called on the
+    // page's own origin: www.fzarnob.com and fzarnob.com each talk to themselves.
+    // A call across the two is cross-origin, and the host's bot check answers it
+    // with a challenge page that has no CORS headers, so it would always fail.
+    const sameOrigin = typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol);
+    apiHost = (sameOrigin ? window.location.origin : site.baseUrl.replace(/\/+$/, '')) + '/backend/api';
   }
 }
 
