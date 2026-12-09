@@ -30,7 +30,8 @@ function admin_sections(): array
         'ideas' => 'Product ideas (hidden while empty)',
         'testimonials' => 'Quotes (hidden while empty)',
         'contact' => 'Contact section',
-        'syncbot' => 'SyncBot suggestions',
+        'syncbot' => 'SyncBot: suggested questions; idle_gap_seconds (pause between its little animations on the corner button) and chat_idle_gap_seconds (the same at the top of an empty chat); 0 turns them off',
+        'resume' => 'Resume: its own wording (summary, skills, bullets, project text). Facts come from the other sections. Supports **bold**, [text](url) and {years} {projects} {gaming_channel} {gaming_url} {gaming_views}',
         'meta' => 'Groups and version',
         'site' => 'Profile id and site address (used by the APIs)',
     );
@@ -92,6 +93,19 @@ function admin_validate_section(string $name, $value, array $data): array
             }
             if (!empty($p['period']['end']) && !preg_match('/^\d{4}(-(0[1-9]|1[0-2]))?$/', (string)$p['period']['end'])) {
                 $errors[] = "$at: period.end should look like 2025-09, 2025 or null.";
+            }
+        }
+    }
+    if ($name === 'syncbot' && is_array($value)) {
+        foreach (array('idle_gap_seconds', 'chat_idle_gap_seconds') as $key) {
+            if (!array_key_exists($key, $value)) {
+                continue;
+            }
+            $gap = $value[$key];
+            if (!is_int($gap) && !is_float($gap)) {
+                $errors[] = "$key must be a number of seconds, like 4.";
+            } elseif ($gap < 0 || $gap > 600) {
+                $errors[] = "$key must be between 0 (animations off) and 600.";
             }
         }
     }

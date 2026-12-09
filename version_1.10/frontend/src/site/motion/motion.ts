@@ -52,6 +52,13 @@ export function scrollToTop() {
   else window.scrollTo(0, 0);
 }
 
+/** Glides back to the top (the back-to-top button); a running preview stops first. */
+export function scrollToTopSmooth() {
+  stopPreview();
+  if (lenis) lenis.scrollTo(0, { duration: reducedMotion ? 0 : 1.2 });
+  else window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+
 export function scrollToElement(target: string | HTMLElement) {
   const element = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
   if (!element) return;
@@ -62,8 +69,130 @@ export function scrollToElement(target: string | HTMLElement) {
   else element.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 
+/* ------------------------------------------------------------- preview */
+
+/*
+ * Preview: the page scrolls itself from where it is to the bottom at a calm,
+ * steady pace, so every pinned scene and reveal plays in order. It stops at
+ * the bottom, on the stop button, or the moment the visitor scrolls, swipes
+ * or presses a key themselves (the preview's own buttons don't count).
+ */
+export interface PreviewState {
+  running: boolean;
+  /** 0 to 1, how far down the page. */
+  progress: number;
+  /** The pace, as a multiple of the default. */
+  speed: number;
+}
+
+/** The paces a visitor can pick, in the order the speed button steps through; 1 is the default. */
+export const PREVIEW_SPEEDS = [0.5, 1, 1.5] as const;
+// A new key: the old one stored paces on the earlier, faster scale.
+const SPEED_KEY = 'preview-pace';
+let previewSpeed = (() => {
+  try {
+    const kept = Number(localStorage.getItem(SPEED_KEY));
+    return (PREVIEW_SPEEDS as readonly number[]).includes(kept) ? kept : 1;
+  } catch {
+    return 1;
+  }
+})();
+let emitPreview: (() => void) | null = null;
+
+export function getPreviewSpeed(): number {
+  return previewSpeed;
+}
+
+/** The next pace, wrapping from the fastest back to the slowest; takes effect at once, even mid-run. */
+export function cyclePreviewSpeed(): number {
+  const index = (PREVIEW_SPEEDS as readonly number[]).indexOf(previewSpeed);
+  previewSpeed = PREVIEW_SPEEDS[(index + 1) % PREVIEW_SPEEDS.length];
+  try {
+    localStorage.setItem(SPEED_KEY, String(previewSpeed));
+  } catch {
+    /* private mode: the pace just is not kept */
+  }
+  emitPreview?.();
+  return previewSpeed;
+}
+type PreviewListener = (state: PreviewState) => void;
+const previewListeners = new Set<PreviewListener>();
+let stopCurrentPreview: (() => void) | null = null;
+
+export function onPreview(listener: PreviewListener): () => void {
+  previewListeners.add(listener);
+  return () => previewListeners.delete(listener);
+}
+
+export function isPreviewing(): boolean {
+  return stopCurrentPreview !== null;
+}
+
+export function stopPreview() {
+  stopCurrentPreview?.();
+}
+
+export function startPreview() {
+  if (stopCurrentPreview) return;
+  const root = document.documentElement;
+  const bottom = () => Math.max(0, root.scrollHeight - window.innerHeight);
+  // At 1x, about one screen every seven and a third seconds; the visitor can
+  // change the pace while it runs.
+  const speed = () => (window.innerHeight / 7.33) * previewSpeed;
+  let y = window.scrollY;
+  let last = performance.now();
+  let frame = 0;
+  const emit = (running: boolean) => {
+    const state = { running, progress: Math.min(1, y / Math.max(1, bottom())), speed: previewSpeed };
+    previewListeners.forEach((listener) => listener(state));
+  };
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    y = Math.min(bottom(), y + speed() * dt);
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo(0, y);
+    emit(true);
+    if (y >= bottom() - 1) {
+      stop();
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  // The visitor taking the wheel ends the preview at once; pressing the
+  // preview's own controls (the speed, say) is not taking over.
+  const own = (event: Event) => event.target instanceof Element && event.target.closest('.preview-ctl') !== null;
+  const takeOver = (event: Event) => {
+    if (!own(event)) stop();
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (own(event)) return;
+    if (['Escape', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) stop();
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('wheel', takeOver);
+    window.removeEventListener('touchstart', takeOver);
+    window.removeEventListener('keydown', onKey);
+    root.classList.remove('is-previewing');
+    stopCurrentPreview = null;
+    emitPreview = null;
+    emit(false);
+  };
+  stopCurrentPreview = stop;
+  emitPreview = () => emit(true);
+  window.addEventListener('wheel', takeOver, { passive: true });
+  window.addEventListener('touchstart', takeOver, { passive: true });
+  window.addEventListener('keydown', onKey);
+  root.classList.add('is-previewing');
+  lenis?.resize();
+  emit(true);
+  frame = requestAnimationFrame(tick);
+}
+
 /** Freezes the page behind a full-screen layer (the chat, the menu). */
 export function lockScroll(locked: boolean) {
+  if (locked) stopPreview();
   if (locked) lenis?.stop();
   else lenis?.start();
   document.documentElement.classList.toggle('is-locked', locked);

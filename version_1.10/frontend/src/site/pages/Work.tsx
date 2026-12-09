@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { openAgent } from '../agent/store';
 import { usePortfolio } from '../data/portfolio';
 import { formatPeriod, yearOf, type GroupId, type Project } from '../data/types';
-import { gsap, reducedMotion, scrollToElement } from '../motion/motion';
+import { gsap, isPreviewing, reducedMotion, scrollToElement } from '../motion/motion';
 import { stage, useProjectScene, worldAt } from '../stage/director';
 import { track } from '../track';
 import { BotMark, Icon } from '../ui/Icons';
@@ -48,52 +48,105 @@ export function WorkPage() {
   const list = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<GroupId | 'all'>('all');
   const [active, setActive] = useState<Project | null>(null);
+  // The project whose logo the particles are forming: the caption names this
+  // one, so it never sits under a different project's logo.
+  const [logo, setLogo] = useState<Project | null>(null);
   const hovering = useRef(false);
   usePage(root, { title: `Work · ${data.person.display_name}`, page: 'WORK' });
 
   const groups = filter === 'all' ? ORDER : [filter];
   const shown = useMemo(() => groups.flatMap((g) => sorted(data, g)), [data, filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The particles form the logo of the project you point at, or the one in the middle of the screen.
-  const show = (project: Project | null) => {
+  /*
+   * The particles form the logo of the project you point at, or of the row
+   * on the middle line of the screen. The row lights up at once; the logo
+   * follows once that row has held the middle for a moment, so rows that
+   * only flick past (a fast scroll, a preview) don't each start a morph that
+   * the next one cuts off: the particles flow from one settled logo to the next.
+   */
+  const formed = useRef<string | null>(null);
+  const settle = useRef(0);
+  const naming = useRef(0);
+  const show = (project: Project | null, wait = 0) => {
     if (!project) return;
-    setActive((current) => {
-      if (current?.slug !== project.slug) stage.goProject(project.slug, indexLogo(list.current, root.current));
-      return project;
-    });
+    setActive(project);
+    window.clearTimeout(settle.current);
+    if (formed.current === project.slug) return;
+    const form = () => {
+      formed.current = project.slug;
+      window.clearTimeout(naming.current);
+      // The caption changes halfway through the morph, as the new logo takes over.
+      stage.goProject(project.slug, indexLogo(list.current, root.current), 1000, () => {
+        window.clearTimeout(naming.current);
+        naming.current = window.setTimeout(() => setLogo(project), 450);
+      });
+    };
+    if (wait > 0) settle.current = window.setTimeout(form, wait);
+    else form();
   };
   useEffect(() => {
-    const rows = list.current?.querySelectorAll<HTMLElement>('[data-slug]');
-    if (!rows?.length) return;
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>('[data-slug]') ?? [])];
+    if (!rows.length) return;
     const bySlug = new Map(shown.map((p) => [p.slug, p]));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (hovering.current) return;
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (hit) show(bySlug.get((hit.target as HTMLElement).dataset.slug!) ?? null);
-      },
-      { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.5, 1] }
-    );
-    rows.forEach((row) => observer.observe(row));
+    formed.current = null;
     show(shown[0] ?? null);
+    // Every logo in the list sampled up front, so none is late to its row.
+    const stopPreload = stage.preloadProjects(shown.map((p) => p.slug));
+
+    /*
+     * One rule, no ties: the row the middle line runs through. Between rows
+     * (a gap, a group's heading) the last one stays. Comparing only the rows
+     * that had just changed, as before, let the outgoing and incoming rows
+     * take turns, and the logo flicked between them at every crossing.
+     */
+    let centred: string | null = null;
+    const pick = () => {
+      // A pointer left resting on the list doesn't steer a preview.
+      if (hovering.current && !isPreviewing()) return;
+      const middle = window.innerHeight / 2;
+      const row = rows.find((element) => {
+        const box = element.getBoundingClientRect();
+        return box.top <= middle && box.bottom > middle;
+      });
+      const slug = row?.dataset.slug ?? null;
+      if (!slug || slug === centred) return;
+      centred = slug;
+      show(bySlug.get(slug) ?? null, 180);
+    };
 
     // Past the end of the list the logo has nothing left to name: it dissolves
     // into a loose drift round the edges and its caption goes, so neither
     // meets the footer. Back up into the list, the row in the middle brings
     // its logo back.
     let gone = false;
+    let frame = 0;
     const onScroll = () => {
-      const past = (list.current?.getBoundingClientRect().bottom ?? Infinity) < window.innerHeight * 0.5;
-      if (past === gone) return;
-      gone = past;
-      if (!past) return;
-      hovering.current = false;
-      setActive(null);
-      stage.go({ shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' });
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const past = (list.current?.getBoundingClientRect().bottom ?? Infinity) < window.innerHeight * 0.5;
+        if (past !== gone) {
+          gone = past;
+          if (past) {
+            hovering.current = false;
+            window.clearTimeout(settle.current);
+            window.clearTimeout(naming.current);
+            formed.current = null;
+            centred = null;
+            setActive(null);
+            setLogo(null);
+            stage.go({ shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' });
+          }
+        }
+        if (!past) pick();
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      observer.disconnect();
+      stopPreload();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settle.current);
+      window.clearTimeout(naming.current);
       window.removeEventListener('scroll', onScroll);
     };
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,6 +204,8 @@ export function WorkPage() {
                     to={`/work/${project.slug}`}
                     className={`row${active?.slug === project.slug ? ' is-active' : ''}`}
                     onMouseEnter={() => {
+                      // Rows sliding under a resting pointer during a preview don't count.
+                      if (isPreviewing()) return;
                       hovering.current = true;
                       show(project);
                     }}
@@ -175,11 +230,11 @@ export function WorkPage() {
         ))}
       </div>
 
-      {active && (
-        <aside className="logo-caption" aria-live="polite">
-          <b>{active.name}</b>
+      {logo && (
+        <aside key={logo.slug} className="logo-caption" aria-live="polite">
+          <b>{logo.name}</b>
           <span>
-            {active.kind} · {formatPeriod(active.period)}
+            {logo.kind} · {formatPeriod(logo.period)}
           </span>
         </aside>
       )}

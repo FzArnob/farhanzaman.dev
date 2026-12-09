@@ -1092,7 +1092,14 @@
   gap: 4px;
   text-align: center;
   pointer-events: none;
-  animation: fade 0.5s var(--ease);
+  animation: caption-in 0.45s var(--ease) both;
+}
+/* Each new name rises in as its logo forms. */
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 .logo-caption b {
   font-size: 18px;

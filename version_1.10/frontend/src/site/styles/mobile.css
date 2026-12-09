@@ -29,8 +29,7 @@ main,
 .footer {
   text-shadow: var(--halo);
 }
-:where(main, .footer) :where(button, .btn, input, textarea, select, .chip),
-.scroll-label {
+:where(main, .footer) :where(button, .btn, input, textarea, select, .chip) {
   text-shadow: none;
 }
 @media (max-width: 900px) {
@@ -90,5 +89,57 @@ main,
   /* Room under the last line for the SyncBot button. */
   .footer {
     padding-bottom: calc(var(--dock-bottom) + var(--dock-size) + 20px);
+  }
+}
+
+/*
+ * The first screen on a phone: a compact card, the buttons close under it,
+ * splitting the full width between them. Selectors are a step stronger than
+ * the looks' own hero rules (themes.css loads after this file).
+ */
+@media (max-width: 600px) {
+  .hero .hero-copy {
+    margin-top: 0;
+    padding: 16px 16px 18px;
+  }
+  html:not([data-theme='retro']) .hero .hero-title {
+    font-size: clamp(36px, 10.6vw, 44px);
+  }
+  .hero .hero-copy .hero-roles {
+    margin-top: 14px;
+  }
+  .hero .hero-copy .hero-intro {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  [data-theme='classic'] .hero .hero-copy .hero-intro {
+    font-size: 17px;
+  }
+  [data-theme='classic'] .hero .hero-copy .hero-intro::first-letter {
+    font-size: 58px;
+    padding: 4px 8px 0 0;
+  }
+  [data-theme='retro'] .hero .hero-copy .hero-intro {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  /* Two equal halves, whatever the labels; the grid sizes them (retro's
+     buttons keep their 3px margin for the pixel border). */
+  .hero .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .hero .hero-actions .btn {
+    justify-content: center;
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  [data-theme='classic'] .hero .hero-actions .btn {
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
   }
 }

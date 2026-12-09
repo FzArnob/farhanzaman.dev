@@ -21,7 +21,7 @@
   --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --pad: clamp(20px, 5.2vw, 76px);
-  /* The two things in the bottom corners (scroll cue, SyncBot) share one line. */
+  /* SyncBot's button sits on this line in the bottom corner. */
   --dock-size: 60px;
   --dock-bottom: max(26px, env(safe-area-inset-bottom));
   /* How much colour every pane of glass carries; the blur does the rest. */
@@ -675,6 +675,213 @@ html:has(.nav-sheet) .agent-dock {
   flex-wrap: wrap;
   font: 12.5px var(--mono);
   color: var(--faint);
+}
+
+/* ------------------------------------------------- running gradient */
+
+/*
+ * One turning angle drives every running gradient on the site: the scroll
+ * SyncBot launcher and anything else that turns a gradient. Registered, so
+ * it animates; each theme's own --signal, --accent and --signal-2 colour it.
+ */
+@property --spin {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes spin-grad {
+  to {
+    --spin: 360deg;
+  }
+}
+
+/* ------------------------------------------------------ preview control */
+
+/*
+ * Beside the theme switch. At rest, a play button the size of the switch.
+ * While a preview plays it widens to hold the stop and the speed, and its
+ * border fills in as the progress: from the top centre, clockwise, round to
+ * the top again at the bottom of the page (the ring is an SVG path that
+ * Layout.tsx keeps fitted to the box).
+ */
+.preview-ctl {
+  --ring-a: var(--signal);
+  --ring-b: var(--accent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  /* 12px from the theme switch, not the bar's 28px. */
+  margin-right: -16px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--soft);
+  transition:
+    width 0.45s var(--ease),
+    color 0.3s,
+    background 0.3s;
+  animation: nav-in-right 0.9s var(--ease) 0.12s both;
+}
+.preview-ctl.is-running {
+  width: 82px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--signal) 9%, transparent);
+}
+.preview-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.preview-ring path {
+  fill: none;
+}
+.preview-ring-track {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.preview-ring-run {
+  stroke: url(#preview-ring-grad);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 100;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.preview-ctl.is-running .preview-ring-run {
+  opacity: 1;
+}
+.preview-toggle,
+.preview-rate {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: inherit;
+  color: inherit;
+}
+.preview-toggle svg {
+  fill: currentColor;
+  transition: transform 0.3s var(--ease);
+}
+.preview-toggle:hover {
+  color: var(--signal);
+}
+.preview-toggle:hover svg {
+  transform: scale(1.12);
+}
+.preview-ctl.is-running .preview-toggle {
+  color: var(--accent);
+}
+/* The speed: tap to step through the paces. A hairline sets it off the stop. */
+.preview-rate {
+  width: 38px;
+  margin-left: -2px;
+  font: 600 12.5px var(--mono);
+  color: var(--signal-2);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    color 0.2s;
+}
+.preview-rate::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  bottom: 11px;
+  width: 1px;
+  background: var(--line);
+}
+.preview-ctl.is-running .preview-rate {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.15s;
+}
+.preview-rate:hover {
+  color: var(--text);
+}
+:is(.preview-toggle, .preview-rate):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -4px;
+}
+@media (max-width: 900px) {
+  .preview-ctl {
+    margin-right: -18px;
+  }
+}
+
+/* A resume link while its PDF is being made (site/resume). */
+a.is-making {
+  cursor: progress;
+  opacity: 0.75;
+}
+.btn-download.is-making .dl-arrow {
+  animation: dl-drop 1.15s var(--ease) infinite;
+}
+
+/* --------------------------------------------------------- back to top */
+
+/*
+ * Bottom left, the mirror of SyncBot's button bottom right: the same distance
+ * from the edge, centred on the same line. Half strength until pointed at.
+ */
+.scroll-top {
+  --size: 48px;
+  position: fixed;
+  left: var(--pad);
+  bottom: calc(var(--dock-bottom) + (var(--dock-size) - var(--size)) / 2);
+  z-index: 55;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  background: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 14px;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s,
+    translate 0.5s var(--ease),
+    color 0.3s,
+    border-color 0.3s;
+}
+.scroll-top.is-shown {
+  opacity: 0.5;
+  visibility: visible;
+  translate: 0 0;
+}
+.scroll-top.is-shown:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--signal);
+  border-color: var(--signal);
+}
+.scroll-top svg {
+  transition: transform 0.35s var(--ease);
+}
+.scroll-top:hover svg {
+  transform: translateY(-3px);
+}
+.scroll-top:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+/* Out of the way while the menu is open. */
+html:has(.nav-sheet) .scroll-top {
+  visibility: hidden;
 }
 
 /* --------------------------------------------------- reduced motion */

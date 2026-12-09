@@ -5,7 +5,7 @@ import { sendDirectMessage } from '../../lib/api';
 import { openAgent } from '../agent/store';
 import { featured, loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatPeriod, grownTotal, isCurrent, newestFirst, numberShown, yearOf, type Growth, type Portfolio } from '../data/types';
-import { gsap, reducedMotion, SplitText } from '../motion/motion';
+import { gsap, reducedMotion, scrollToElement, SplitText } from '../motion/motion';
 import { stage, useScene } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { useTheme } from '../theme';
@@ -14,6 +14,7 @@ import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import type { GamingVideo } from '../../types/gaming';
+import { useResumeDownload } from '../resume/useResume';
 
 /* --------------------------------------------------------------- poses */
 
@@ -482,6 +483,7 @@ function useGamingClips(section: RefObject<HTMLElement | null>) {
 }
 export function HomePage() {
   const data = usePortfolio();
+  const onResume = useResumeDownload('HERO');
   const root = useRef<HTMLElement>(null);
   const refs = {
     hero: useRef<HTMLElement>(null),
@@ -546,27 +548,65 @@ export function HomePage() {
       return;
     }
     let split: SplitText | null = null;
-    const ctx = gsap.context(() => {
-      void document.fonts.ready.then(() => {
+    let alive = true;
+    /*
+     * The timeline is built once the fonts are in, so it is added to the
+     * context then (ctx.add): built inside a promise, it would escape the
+     * context, survive the clean-up, and a second run (React runs effects
+     * twice in development) would take its half-played offsets as home,
+     * leaving the buttons and lines stuck a few pixels low.
+     */
+    const ctx = gsap.context(() => undefined, hero);
+    void document.fonts.ready.then(() => {
+      if (!alive) return;
+      ctx.add(() => {
         const title = hero.querySelector<HTMLElement>('.hero-title');
         if (!title) return;
         split = SplitText.create(title, { type: 'lines,chars', mask: 'lines', aria: 'auto' });
         const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-        // The from() tweens below hide everything first, so showing the block now cannot flash.
-        tl.from(hero.querySelector('.eyebrow'), { autoAlpha: 0, y: 12, duration: 0.8 })
-          .from(split.chars, { yPercent: 118, rotate: 7, duration: 1.1, stagger: 0.016 }, '<0.1')
-          .from(hero.querySelector('.hero-roles'), { autoAlpha: 0, y: 16, duration: 0.9 }, '-=0.7')
-          .from(hero.querySelector('.hero-intro'), { autoAlpha: 0, y: 18, duration: 1 }, '-=0.6')
-          .from(hero.querySelectorAll('.hero-actions > *'), { autoAlpha: 0, y: 14, stagger: 0.08, duration: 0.8 }, '-=0.6')
+        // The tweens below hide everything first, so showing the block now cannot flash.
+        // Both ends are given (fromTo), and the movement is cleared at the end: a
+        // from() takes "where it is now" as home, and GSAP remembers an earlier
+        // run's offset, which left the buttons stuck 14px low.
+        const rise = (y: number) => [
+          { autoAlpha: 0, y },
+          { autoAlpha: 1, y: 0, clearProps: 'transform' },
+        ] as const;
+        const [rolesFrom, rolesTo] = rise(16);
+        const [introFrom, introTo] = rise(18);
+        const [actionsFrom, actionsTo] = rise(14);
+        tl.from(split.chars, { yPercent: 118, rotate: 7, duration: 1.1, stagger: 0.016 })
+          .fromTo(hero.querySelector('.hero-roles'), rolesFrom, { ...rolesTo, duration: 0.9 }, '-=0.7')
+          .fromTo(hero.querySelector('.hero-intro'), introFrom, { ...introTo, duration: 1 }, '-=0.6')
+          .fromTo(hero.querySelectorAll('.hero-actions > *'), actionsFrom, { ...actionsTo, stagger: 0.08, duration: 0.8 }, '-=0.6')
           .from(hero.querySelector('.scroll-cue'), { autoAlpha: 0, duration: 1 }, '-=0.3');
         hero.classList.add('is-shown');
       });
-    }, hero);
+    });
     return () => {
+      alive = false;
       ctx.revert();
       (split as SplitText | null)?.revert();
     };
   }, [arrived, refs.hero]);
+
+  /*
+   * The scroll cue shows only at the top of the page. Where the first screen
+   * is too short to hold it (a phone with a tall hero) it waits until it has
+   * scrolled into view, so it is always seen once before it goes.
+   */
+  const cue = useRef<HTMLButtonElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const rect = cue.current?.getBoundingClientRect();
+      const below = rect ? rect.bottom + window.scrollY - window.innerHeight + 24 : 0;
+      setScrolled(window.scrollY > Math.max(8, below));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const [viewing, setViewing] = useState<number | null>(null);
   const clips = useGamingClips(refs.beyond);
@@ -580,18 +620,6 @@ export function HomePage() {
       {/* ------------------------------------------------------------- arrival */}
       <section ref={refs.hero} className={`hero${arrived ? ' is-arrived' : ''}`} data-track="HERO">
         <div className="wrap hero-inner">
-          <p className="eyebrow">
-            {theme === 'classic' ? (
-              <>
-                The work of {person.display_name} · {person.location} ·{' '}
-                {new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-              </>
-            ) : (
-              <>
-                <span className="dot" /> {person.display_name} · {person.location}
-              </>
-            )}
-          </p>
           {/* On phones these sit on a pane of glass over the particles (mobile.css). */}
           <div className="hero-copy">
             <h1 className="hero-title">{pos.headline}</h1>
@@ -605,7 +633,7 @@ export function HomePage() {
             <Link to="/work" className="btn btn-solid" onClick={() => track('CTA', 'CLICK', 'HERO_WORK')}>
               {theme === 'classic' ? 'Read the work' : 'See the work'} <Icon name="arrow" size={16} />
             </Link>
-            <a className="btn btn-ghost btn-download" href={`/${person.resume}`} download onClick={() => track('RESUME', 'CLICK', 'HERO')}>
+            <a className="btn btn-ghost btn-download" href={`/${person.resume}`} download onClick={onResume}>
               Resume
               {/* Drawn in two parts so the arrow can drop into the tray on hover. */}
               <svg className="dl" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -615,23 +643,28 @@ export function HomePage() {
             </a>
           </div>
         </div>
-        <div className="scroll-cue" aria-hidden="true">
-          {/* A mouse on desktop; on touch screens a finger that presses and swipes up. */}
-          <span className="scroll-mouse">
+        {/*
+          * The way down: three chevrons, widest on top, that breathe downward
+          * in a moving gradient. It fades out once the page scrolls and comes back at the
+          * top. A click takes you to the next part.
+          */}
+        <button
+          ref={cue}
+          type="button"
+          className={`scroll-cue${scrolled ? ' is-gone' : ''}`}
+          aria-label="Scroll down"
+          tabIndex={scrolled ? -1 : 0}
+          onClick={() => {
+            track('CTA', 'CLICK', 'SCROLL_CUE');
+            if (refs.thesis.current) scrollToElement(refs.thesis.current);
+          }}
+        >
+          <span className="chevron" aria-hidden="true">
+            <i />
+            <i />
             <i />
           </span>
-          <span className="scroll-swipe">
-            <i className="swipe-trail" />
-            <i className="swipe-touch" />
-            <svg className="swipe-hand" viewBox="0 0 24 28" aria-hidden="true">
-              <path d="M9 13V4.5a2 2 0 0 1 4 0V12m0-1.5a2 2 0 0 1 4 0V13m0-1a2 2 0 0 1 4 0v5.5a8.5 8.5 0 0 1-8.5 8.5h-1.2a7 7 0 0 1-5.4-2.6L2.6 18.6a2 2 0 0 1 3-2.6L9 19.5" />
-            </svg>
-          </span>
-          <span className="scroll-label">
-            <span className="for-mouse">Scroll</span>
-            <span className="for-touch">Swipe up</span>
-          </span>
-        </div>
+        </button>
       </section>
 
       {/* -------------------------------------------------------------- thesis */}

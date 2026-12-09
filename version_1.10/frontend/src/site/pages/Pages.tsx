@@ -10,6 +10,7 @@ import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
+import { useResumeDownload } from '../resume/useResume';
 
 /* ------------------------------------------------------------- tool cloud */
 
@@ -235,6 +236,7 @@ function climbPose(page: HTMLElement | null, evolve: number, dim: number): Pose 
 
 export function AboutPage() {
   const data = usePortfolio();
+  const onResume = useResumeDownload('ABOUT');
   const root = useRef<HTMLElement>(null);
   const intro = useRef<HTMLDivElement>(null);
   const principles = useRef<HTMLElement>(null);
@@ -414,7 +416,7 @@ export function AboutPage() {
         </div>
         <ToolCloud toolbox={data.toolbox} projects={data.projects} />
         <div className="about-cta" data-reveal>
-          <a className="btn btn-solid" href={`/${person.resume}`} target="_blank" rel="noreferrer" onClick={() => track('RESUME', 'CLICK', 'ABOUT')}>
+          <a className="btn btn-solid" href={`/${person.resume}`} target="_blank" rel="noreferrer" onClick={onResume}>
             Resume <Icon name="download" size={16} />
           </a>
           <Link className="btn btn-ghost" to="/#contact">

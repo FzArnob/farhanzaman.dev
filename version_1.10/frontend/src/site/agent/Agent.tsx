@@ -24,10 +24,10 @@ import {
 import type { ChatTurn } from '../../lib/syncbot/prompt';
 import { detectVoiceSupport, startListening, type ListenSession } from '../../lib/syncbot/voice';
 import { usePortfolio } from '../data/portfolio';
-import { lockScroll } from '../motion/motion';
+import { lockScroll, reducedMotion } from '../motion/motion';
 import { stage } from '../stage/director';
 import { track } from '../track';
-import { BotMark, Icon } from '../ui/Icons';
+import { BOT_ACTS, BotMark, Icon, type BotAct } from '../ui/Icons';
 import { RichText } from './RichText';
 import {
   addMessage,
@@ -374,6 +374,8 @@ export function Agent() {
   const [voiceError, setVoiceError] = useState('');
   const [greeting, setGreeting] = useState(false);
   const [waving, setWaving] = useState(false);
+  const [act, setAct] = useState<BotAct | null>(null);
+  const [gaze, setGaze] = useState<{ x: number; y: number } | undefined>(undefined);
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760);
   const abortRef = useRef<AbortController | null>(null);
   const listenRef = useRef<ListenSession | null>(null);
@@ -446,6 +448,74 @@ export function Agent() {
     ];
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
+
+  /*
+   * While it waits (on its corner button, or at the top of an empty chat),
+   * SyncBot does something, then rests before the next: idle_gap_seconds for
+   * the button and chat_idle_gap_seconds for the chat, in portfolio.json's
+   * syncbot section (0 for none), counted from the end, so a long one is never cut:
+   * waves, hops, strolls out and jumps back, dozes off, sits and looks at the
+   * ground... Drawn from a shuffled bag, so every gesture comes round before
+   * any repeats, and never the same one twice in a row. Not while the visitor
+   * points at it (it waves then anyway), nor with reduced motion.
+   */
+  const emptyChat = !chat || chat.messages.length === 0;
+  const idling = mode === 'closed' || emptyChat;
+  const idleGap = mode === 'closed' ? (data.syncbot.idle_gap_seconds ?? 4) : (data.syncbot.chat_idle_gap_seconds ?? 3);
+  useEffect(() => {
+    if (!idling || reducedMotion || !(idleGap > 0)) return;
+    const all = Object.keys(BOT_ACTS) as BotAct[];
+    let bag: BotAct[] = [];
+    let last: BotAct | null = null;
+    const draw = (): BotAct => {
+      if (!bag.length) {
+        bag = [...all].sort(() => Math.random() - 0.5);
+        // The new round never opens with the gesture that closed the last one.
+        if (bag[0] === last) bag.push(bag.shift()!);
+      }
+      return bag.shift()!;
+    };
+    // Where the visitor's pointer last was, so "notice" can turn towards it.
+    let pointer: { x: number; y: number } | null = null;
+    const onPointer = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') pointer = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    const REST = Math.min(idleGap, 600) * 1000;
+    let timer = 0;
+    const play = () => {
+      // Hidden tab, or the visitor pointing at it: try again a little later.
+      if (document.hidden || document.querySelector('.agent-launcher:hover, .agent-empty-bot:hover')) {
+        timer = window.setTimeout(play, 1500);
+        return;
+      }
+      const next = draw();
+      last = next;
+      if (next === 'notice') {
+        const orb = document.querySelector('.agent-empty-bot, .agent-launcher-orb')?.getBoundingClientRect();
+        if (orb && pointer) {
+          const dx = pointer.x - (orb.left + orb.width / 2);
+          const dy = pointer.y - (orb.top + orb.height / 2);
+          const length = Math.hypot(dx, dy) || 1;
+          setGaze({ x: dx / length, y: dy / length });
+        } else {
+          // No pointer (a phone): it looks up into the page.
+          setGaze({ x: -0.6, y: -0.8 });
+        }
+      }
+      setAct(next);
+      timer = window.setTimeout(() => {
+        setAct(null);
+        timer = window.setTimeout(play, REST);
+      }, BOT_ACTS[next]);
+    };
+    timer = window.setTimeout(play, REST);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointermove', onPointer);
+      setAct(null);
+    };
+  }, [mode, idling, idleGap]);
 
   // Keep the newest words in view while they stream, unless the visitor scrolled up.
   useLayoutEffect(() => {
@@ -629,7 +699,7 @@ export function Agent() {
           </span>
           <span className="agent-launcher-orb">
             <span className="agent-launcher-glow" />
-            <BotMark size={36} waving={waving} />
+            <BotMark size={36} waving={waving} act={act} gaze={gaze} />
           </span>
         </button>
       </div>
@@ -752,7 +822,9 @@ export function Agent() {
           <div className="agent-thread">
             {empty ? (
               <div className="agent-empty">
-                <BotMark size={full ? 64 : 40} />
+                <span className="agent-empty-bot">
+                  <BotMark size={full ? 64 : 40} act={act} gaze={gaze} />
+                </span>
                 {invite?.topic ? (
                   <>
                     <h3>Ask about {invite.topic}</h3>

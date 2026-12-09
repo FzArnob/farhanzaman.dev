@@ -9,7 +9,7 @@ import { AboutPage, HobbiesPage, NotFoundPage, SyncBotPage } from './site/pages/
 import { CaseStudyPage, WorkPage } from './site/pages/Work';
 import { stage } from './site/stage/director';
 import { currentTheme, ensureFonts, useTheme } from './site/theme';
-import { Footer, Nav, PageTransition, StageCanvas } from './site/ui/Layout';
+import { Footer, Nav, PageTransition, ScrollTopButton, StageCanvas } from './site/ui/Layout';
 
 /** "/#contact" and friends: scroll there once the page has rendered. */
 function HashScroll() {
@@ -77,6 +77,7 @@ export function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <FooterGate />
+      <ScrollTopButton />
       <Agent />
       <PageTransition />
     </PortfolioContext.Provider>

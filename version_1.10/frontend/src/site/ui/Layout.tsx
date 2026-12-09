@@ -2,12 +2,25 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePortfolio } from '../data/portfolio';
-import { lockScroll, reducedMotion, reveal, scrollToTop, ScrollTrigger } from '../motion/motion';
+import {
+  cyclePreviewSpeed,
+  getPreviewSpeed,
+  lockScroll,
+  onPreview,
+  reducedMotion,
+  reveal,
+  scrollToTop,
+  scrollToTopSmooth,
+  ScrollTrigger,
+  startPreview,
+  stopPreview,
+} from '../motion/motion';
 import { mountStage, stage } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { nextTheme, setTheme, takeKeptScroll, THEMES, useTheme } from '../theme';
 import { track, trackPage, trackSections, type PageTag } from '../track';
 import { Icon, Mark, ThemeIcon } from './Icons';
+import { useResumeDownload } from '../resume/useResume';
 
 /** The fixed particle canvas behind every page. */
 export function StageCanvas() {
@@ -86,6 +99,117 @@ export function ThemeButton() {
   );
 }
 
+/** A rounded box traced from the top centre, clockwise, inset by half the stroke. */
+function ringPath(w: number, h: number, radius: number, inset: number) {
+  const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+  const r = Math.max(0, Math.min(radius - inset, (y1 - y0) / 2, (x1 - x0) / 2));
+  return [
+    `M ${w / 2} ${y0}`,
+    `H ${x1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1} ${y0 + r}`,
+    `V ${y1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1 - r} ${y1}`,
+    `H ${x0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0} ${y1 - r}`,
+    `V ${y0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0 + r} ${y0}`,
+    'Z',
+  ].join(' ');
+}
+
+/**
+ * Beside the theme switch: play the page from top to bottom. While it plays,
+ * the button widens to hold the stop and the pace (tap to step through the
+ * speeds), and its own border fills in as the progress: from the top centre,
+ * clockwise, all the way round at the bottom of the page. Leaving the page
+ * stops it.
+ */
+export function PreviewControl() {
+  const [running, setRunning] = useState(false);
+  const [speed, setSpeed] = useState(getPreviewSpeed);
+  const box = useRef<HTMLDivElement>(null);
+  const ring = useRef<SVGSVGElement>(null);
+  const run = useRef<SVGPathElement>(null);
+  const { pathname } = useLocation();
+  const theme = useTheme();
+
+  useEffect(
+    () =>
+      onPreview(({ running: on, progress, speed: pace }) => {
+        setRunning(on);
+        setSpeed(pace);
+        run.current?.style.setProperty('stroke-dasharray', `${(progress * 100).toFixed(2)} 100`);
+      }),
+    []
+  );
+  useEffect(() => stopPreview(), [pathname]);
+
+  // The ring follows the box as it widens and narrows, corners and all
+  // (each look rounds them differently, so a theme switch redraws it).
+  useEffect(() => {
+    const element = box.current;
+    const svg = ring.current;
+    if (!element || !svg) return;
+    const draw = () => {
+      const { width, height } = element.getBoundingClientRect();
+      const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      const d = ringPath(width, height, radius, 1);
+      svg.querySelectorAll('path').forEach((path) => path.setAttribute('d', d));
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [theme]);
+
+  return (
+    <div ref={box} className={`preview-ctl${running ? ' is-running' : ''}`}>
+      <svg ref={ring} className="preview-ring" aria-hidden="true">
+        <defs>
+          <linearGradient id="preview-ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: 'var(--ring-a)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--ring-b)' }} />
+          </linearGradient>
+        </defs>
+        <path className="preview-ring-track" />
+        <path ref={run} className="preview-ring-run" pathLength={100} />
+      </svg>
+      <button
+        type="button"
+        className="preview-toggle"
+        onClick={() => {
+          track('CTA', 'CLICK', running ? 'STOP_PREVIEW_NAV' : 'PREVIEW_NAV');
+          if (running) stopPreview();
+          else startPreview();
+        }}
+        aria-label={running ? 'Stop the preview' : 'Preview: play this page from top to bottom'}
+        aria-pressed={running}
+        title={running ? 'Stop preview' : 'Preview this page'}
+      >
+        <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+          {running ? (
+            <rect x="6" y="6" width="12" height="12" rx="2.5" />
+          ) : (
+            <path d="M8.5 5.6v12.8a1.2 1.2 0 0 0 1.84 1.01l10.06-6.4a1.2 1.2 0 0 0 0-2.02L10.34 4.6A1.2 1.2 0 0 0 8.5 5.6z" />
+          )}
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="preview-rate"
+        tabIndex={running ? 0 : -1}
+        aria-hidden={!running}
+        aria-label={`Preview speed ${speed}×, tap for the next speed`}
+        title="Change the speed"
+        onClick={() => track('CTA', 'CLICK', `PREVIEW_SPEED_${cyclePreviewSpeed()}`)}
+      >
+        {speed}×
+      </button>
+    </div>
+  );
+}
+
 /**
  * Between pages: a short cover-and-reveal in the current look. The new page
  * renders underneath at once; the overlay only hides the swap.
@@ -158,6 +282,7 @@ export function Nav() {
           )
         )}
       </nav>
+      <PreviewControl />
       <ThemeButton />
       <button type="button" className="nav-menu" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
         <Icon name={open ? 'close' : 'menu'} size={22} />
@@ -211,8 +336,43 @@ export function Nav() {
   );
 }
 
+/**
+ * Back to the top: bottom left, mirroring SyncBot's button on the right (the
+ * same line and the same centre). It shows once the page has scrolled most
+ * of a screen, at half strength, and comes up fully when pointed at.
+ */
+export function ScrollTopButton() {
+  const [shown, setShown] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > window.innerHeight * 0.6);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
+  // The full-page chat has its own scrolling.
+  if (pathname === '/syncbot') return null;
+  return (
+    <button
+      type="button"
+      className={`scroll-top${shown ? ' is-shown' : ''}`}
+      onClick={() => {
+        track('CTA', 'CLICK', 'SCROLL_TOP');
+        scrollToTopSmooth();
+      }}
+      aria-label="Back to the top"
+      title="Back to the top"
+      tabIndex={shown ? 0 : -1}
+      aria-hidden={!shown}
+    >
+      <Icon name="arrow-up" size={20} />
+    </button>
+  );
+}
+
 export function Footer() {
   const data = usePortfolio();
+  const onResume = useResumeDownload('FOOTER');
   const { links } = data.person;
   const social = (name: string) => () => track('SOCIAL', 'CLICK', name.toUpperCase());
   return (
@@ -230,7 +390,7 @@ export function Footer() {
           <a href={`mailto:${data.contact.email}`} onClick={social('email')}>Email</a>
           <a href={links.github} target="_blank" rel="noreferrer" onClick={social('github')}>GitHub</a>
           <a href={links.linkedin} target="_blank" rel="noreferrer" onClick={social('linkedin')}>LinkedIn</a>
-          <a href={`/${data.person.resume}`} target="_blank" rel="noreferrer" onClick={() => track('RESUME', 'CLICK', 'FOOTER')}>Resume</a>
+          <a href={`/${data.person.resume}`} target="_blank" rel="noreferrer" onClick={onResume}>Resume</a>
           <Link to="/hobbies#art">Art</Link>
           <Link to="/hobbies#gaming">Gaming</Link>
         </nav>

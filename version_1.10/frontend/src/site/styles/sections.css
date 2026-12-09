@@ -34,24 +34,6 @@
   opacity: 1;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font: 500 12.5px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin-bottom: 30px;
-}
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 60%, transparent);
-  animation: beat 2.4s infinite;
-}
 @keyframes beat {
   70% {
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--signal) 0%, transparent);
@@ -163,213 +145,158 @@
 }
 
 /*
- * Centred at the foot of the hero: the rolling mouse, and "Scroll" under it.
- * On phones the same stack sits at the top, under the bar, clear of SyncBot.
+ * The way down: three chevrons that narrow as they point down (the widest on
+ * top, the smallest at the tip), breathing downward in a wave from top to
+ * bottom and drawn in a gradient that keeps turning. The upper ones are
+ * fainter, so the eye runs down to the brightest. Centred at the foot of the
+ * first screen; they fade out once the page scrolls and come back at the top.
  */
 .scroll-cue {
   position: absolute;
   left: 50%;
   /* The foot of the first screen, even where the hero runs taller (retro). */
-  top: calc(100svh - var(--dock-bottom) - 68px);
+  top: calc(100svh - var(--dock-bottom) - 96px);
   translate: -50% 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 88px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.scroll-cue.is-gone {
+  pointer-events: none;
+}
+/* On phones the copy can run past the first screen: the cue sits under the buttons. */
+@media (max-width: 900px) {
+  .scroll-cue {
+    top: auto;
+    bottom: 18px;
+  }
+}
+.chevron {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  font: 500 11.5px var(--mono);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--soft);
+  gap: 3px;
+  /*
+   * A turned box draws its V in its lower half and below, so the stack is
+   * lifted to sit in the middle of the button, less half a breath.
+   */
+  margin-top: -20px;
+  transition:
+    opacity 0.5s,
+    transform 0.5s var(--ease);
 }
-@media (max-width: 900px) {
-  .scroll-cue {
-    top: calc(76px + env(safe-area-inset-top));
-    gap: 8px;
-  }
-  .scroll-mouse {
-    width: 22px;
-    height: 34px;
-  }
-}
-/* A mouse whose wheel keeps rolling down. */
-.scroll-mouse {
-  position: relative;
-  flex: none;
-  width: 26px;
-  height: 40px;
-  border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, var(--signal) 75%, transparent);
-  box-shadow:
-    0 0 18px color-mix(in srgb, var(--signal) 28%, transparent),
-    inset 0 0 10px color-mix(in srgb, var(--signal) 10%, transparent);
-  animation: cue-bob 2.4s var(--ease) infinite;
-}
-.scroll-mouse i {
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  width: 4px;
-  height: 8px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--signal);
-  box-shadow: 0 0 8px var(--signal);
-  animation: cue-wheel 1.6s var(--ease) infinite;
-}
-.scroll-label {
-  background: linear-gradient(90deg, var(--text), var(--signal-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-@keyframes cue-wheel {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  70% {
-    transform: translateY(13px);
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes cue-bob {
-  50% {
-    transform: translateY(5px);
-  }
+.scroll-cue.is-gone .chevron {
+  opacity: 0;
+  transform: translateY(12px);
 }
 /*
- * On touch screens: a finger that presses (a ripple at its tip) and swipes
- * up, leaving a fading trail. 26 x 40, the mouse's own box.
+ * One wave of colour runs down the three arrows, top to bottom, over and
+ * over, through the look's three colours (--cue-1, 2, 3). Each arrow is
+ * shaded from its arms (--cue-a) to its tip (--cue-b), and every point down
+ * the stack takes the colour a moment after the one above it, so the wave
+ * flows from arrow to arrow as one gradient.
  */
-.scroll-swipe,
-.scroll-label .for-touch {
-  display: none;
+@property --cue-a {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
 }
-.scroll-swipe {
-  position: relative;
-  width: 26px;
-  height: 40px;
+@property --cue-b {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
 }
-.swipe-hand {
-  position: absolute;
-  left: 2px;
-  top: 12px;
-  width: 22px;
-  height: 26px;
-  fill: none;
-  stroke: var(--signal);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--signal) 45%, transparent));
-  animation: swipe-hand 2.2s var(--ease) infinite;
+.chevron {
+  --cue-1: var(--signal);
+  --cue-2: var(--accent);
+  --cue-3: var(--signal-2);
 }
-/* The fingertip is at (11, 13) in the hand's box: the press ripples there. */
-.swipe-touch {
-  position: absolute;
-  left: 7px;
-  top: 10px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid var(--signal);
-  opacity: 0;
-  animation: swipe-touch 2.2s var(--ease) infinite;
+.chevron i {
+  --s: 22px;
+  display: block;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  border-style: solid;
+  border-width: 0 3.5px 3.5px 0;
+  /* Turned 45deg, the box's top-left to bottom-right is the screen's top to bottom. */
+  border-image: linear-gradient(to bottom right, var(--cue-a), var(--cue-b)) 1;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--signal) 55%, transparent));
+  animation:
+    chevron-breathe 1.5s ease-in-out infinite,
+    cue-a 2.4s linear infinite,
+    cue-b 2.4s linear infinite;
+  transition: filter 0.3s;
 }
-.swipe-trail {
-  position: absolute;
-  left: 12px;
-  top: 0;
-  width: 2px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(to top, var(--signal), transparent);
-  transform-origin: bottom;
-  opacity: 0;
-  animation: swipe-trail 2.2s var(--ease) infinite;
+/*
+ * Widest and faintest on top, a step smaller and brighter each way down.
+ * The colour lags 0.4s per third of the stack: arms, then tip, then the
+ * next arrow's arms...
+ */
+.chevron i:nth-child(1) {
+  --s: 34px;
+  opacity: 0.4;
+  animation-delay: 0s, -2.4s, -2s;
 }
-@keyframes swipe-hand {
+.chevron i:nth-child(2) {
+  --s: 28px;
+  opacity: 0.7;
+  animation-delay: 0.15s, -2s, -1.6s;
+}
+.chevron i:nth-child(3) {
+  animation-delay: 0.3s, -1.6s, -1.2s;
+}
+@keyframes cue-a {
   0%,
-  15% {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-  25% {
-    transform: translateY(6px);
-    opacity: 1;
-  }
-  65% {
-    transform: translateY(-8px);
-    opacity: 1;
-  }
-  85%,
   100% {
-    transform: translateY(-8px);
-    opacity: 0;
+    --cue-a: var(--cue-1);
+  }
+  33.3% {
+    --cue-a: var(--cue-2);
+  }
+  66.6% {
+    --cue-a: var(--cue-3);
   }
 }
-@keyframes swipe-touch {
+@keyframes cue-b {
   0%,
-  22% {
-    transform: translateY(6px) scale(0.4);
-    opacity: 0;
-  }
-  30% {
-    transform: translateY(6px) scale(1);
-    opacity: 0.9;
-  }
-  45% {
-    transform: translateY(2px) scale(1.5);
-    opacity: 0;
-  }
   100% {
-    opacity: 0;
+    --cue-b: var(--cue-1);
+  }
+  33.3% {
+    --cue-b: var(--cue-2);
+  }
+  66.6% {
+    --cue-b: var(--cue-3);
   }
 }
-@keyframes swipe-trail {
+.scroll-cue:hover .chevron i {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 75%, transparent));
+}
+@keyframes chevron-breathe {
   0%,
-  30% {
-    transform: translateY(14px) scaleY(0);
-    opacity: 0;
-  }
-  60% {
-    transform: translateY(0) scaleY(1);
-    opacity: 0.9;
-  }
-  85%,
   100% {
-    transform: translateY(-4px) scaleY(1);
-    opacity: 0;
+    translate: 0 0;
   }
-}
-@media (max-width: 900px) {
-  .scroll-mouse,
-  .scroll-label .for-mouse {
-    display: none;
-  }
-  .scroll-swipe {
-    display: block;
-  }
-  .scroll-label .for-touch {
-    display: inline;
+  50% {
+    translate: 0 7px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scroll-mouse,
-  .scroll-mouse i,
-  .swipe-hand,
-  .swipe-touch,
-  .swipe-trail {
+  .chevron i {
     animation: none;
-  }
-  .swipe-hand {
-    opacity: 1;
   }
 }
 
@@ -1281,9 +1208,9 @@
   }
   .hero {
     align-items: flex-end;
-    padding-bottom: 110px;
-    /* Room at the top for the scroll cue (under the bar), then a clear gap. */
-    padding-top: calc(76px + 66px + 30px + env(safe-area-inset-top));
+    /* Room under the buttons for the scroll cue. */
+    padding-bottom: 128px;
+    padding-top: calc(76px + 30px + env(safe-area-inset-top));
   }
   .numbers {
     grid-template-columns: 1fr 1fr;

@@ -165,7 +165,39 @@ export interface Portfolio {
     whatsapp: string;
     references: string;
   };
-  syncbot: { suggestions: string[] };
+  syncbot: {
+    suggestions: string[];
+    /** Seconds SyncBot rests between its idle animations on its button (default 5; 0 turns them off). */
+    idle_gap_seconds?: number;
+    /** The same, for the SyncBot at the top of an empty chat (default 3). */
+    chat_idle_gap_seconds?: number;
+  };
+  /** The resume's own wording; everything factual comes from the sections above (site/resume/resume.ts). */
+  resume?: ResumeConfig;
+}
+
+/**
+ * The words that are the resume's alone. Text may use **bold**, [text](url)
+ * and the placeholders {years}, {projects}, {gaming_channel}, {gaming_url}
+ * and {gaming_views}, filled in from the live data when the PDF is made.
+ */
+export interface ResumeConfig {
+  file_name?: string;
+  /** Under the name; the roles joined with " | " when left out. */
+  title?: string;
+  summary?: string;
+  skills?: { label: string; items: string }[];
+  /** Per job, matched on `org`: a different title or type (null hides it), a line under it, and the bullets. */
+  experience?: { org: string; title?: string; type?: string | null; line?: string; text?: string; points?: string[] }[];
+  /** The projects listed, in order: which link to print, and the resume's own text and tech line. */
+  projects?: { slug: string; link?: 'live' | 'source' | 'download' | null; text?: string; tech?: string }[];
+  /** The closing line under the projects. */
+  projects_more?: string;
+  /** Per degree, matched on `degree`: a grade, and whether to print only the final year. */
+  education?: { degree: string; grade?: string; end_year_only?: boolean }[];
+  research_line?: string;
+  /** The activities list; the competitive-programming line is made from problem_solving and goes first. */
+  activities?: string[];
 }
 
 /* ----------------------------------------------------------------- dates */

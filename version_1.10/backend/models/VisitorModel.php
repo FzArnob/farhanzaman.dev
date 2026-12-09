@@ -135,30 +135,35 @@ class VisitorModel
     }
 
     // Helper function to extract browser version
+    // Each helper returns '' when the user agent lacks the part it looks for
+    // (bots, curl, unusual browsers) instead of reading past the end of it.
     function getBrowserVersion($userAgent, $browser)
     {
-        $startPos = strpos($userAgent, $browser) + strlen($browser) + 1;
+        $at = strpos($userAgent, $browser);
+        if ($at === false) return '';
+        $startPos = min($at + strlen($browser) + 1, strlen($userAgent));
         $endPos = strpos($userAgent . ' ', ' ', $startPos);
-        $version = substr($userAgent, $startPos, $endPos - $startPos);
-        return $version;
+        return substr($userAgent, $startPos, $endPos - $startPos);
     }
 
     // Helper function to extract device manufacturer
     function getDeviceManufacturer($userAgent)
     {
-        $startPos = strpos($userAgent, '(') + 1;
-        $endPos = strpos($userAgent, ')', $startPos);
-        $manufacturer = substr($userAgent, $startPos, $endPos - $startPos);
-        return $manufacturer;
+        $open = strpos($userAgent, '(');
+        if ($open === false) return '';
+        $endPos = strpos($userAgent, ')', $open + 1);
+        if ($endPos === false) return '';
+        return substr($userAgent, $open + 1, $endPos - $open - 1);
     }
 
     // Helper function to extract rendering engine
     function getRenderingEngine($userAgent)
     {
-        $startPos = strpos($userAgent, 'AppleWebKit/') + strlen('AppleWebKit/');
-        $endPos = strpos($userAgent, ' ', $startPos);
-        $engine = substr($userAgent, $startPos, $endPos - $startPos);
-        return $engine;
+        $at = strpos($userAgent, 'AppleWebKit/');
+        if ($at === false) return '';
+        $startPos = $at + strlen('AppleWebKit/');
+        $endPos = strpos($userAgent . ' ', ' ', $startPos);
+        return substr($userAgent, $startPos, $endPos - $startPos);
     }
 
     // Helper function to generate UUID v7
@@ -242,6 +247,9 @@ class VisitorModel
         $stmt = $this->conn->prepare($checkQuery);
         $stmt->bind_param('s', $ip);
         $stmt->execute();
+        // Declared first: bind_result() fills them by reference.
+        $isTracked = null;
+        $trackedDate = null;
         $stmt->bind_result($isTracked, $trackedDate);
         $exists = $stmt->fetch();
         $stmt->close();

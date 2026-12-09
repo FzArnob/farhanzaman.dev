@@ -102,23 +102,104 @@ export function ThemeIcon({ theme }: { theme: Theme }) {
  * down its left and along its bottom, two eyes, a body on two legs, and two
  * arms in the look's accent; the right one waves. `size` is its height.
  * `busy`: its eyes glance about while it thinks. `waving`: it waves twice.
+ * `act`: one of its idle gestures (BOT_ACTS), played once; the head and the
+ * body are grouped so a gesture can nod the one or lower the other. `gaze`:
+ * which way to look during "notice" (towards the visitor's pointer), -1..1.
  */
-export function BotMark({ size = 28, busy = false, waving = false }: { size?: number; busy?: boolean; waving?: boolean }) {
+export function BotMark({
+  size = 28,
+  busy = false,
+  waving = false,
+  act,
+  gaze,
+}: {
+  size?: number;
+  busy?: boolean;
+  waving?: boolean;
+  act?: BotAct | null;
+  gaze?: { x: number; y: number };
+}) {
+  const style: Record<string, string> = { fontSize: `${size / 19.5}px` };
+  if (gaze) {
+    style['--gx'] = gaze.x.toFixed(3);
+    style['--gy'] = gaze.y.toFixed(3);
+  }
   return (
     <span
-      className={`bot${busy ? ' is-busy' : ''}${waving ? ' is-waving' : ''}`}
-      style={{ fontSize: `${size / 19.5}px` }}
+      className={`bot${busy ? ' is-busy' : ''}${waving ? ' is-waving' : ''}${act ? ` act-${act}` : ''}`}
+      style={style}
       aria-hidden="true"
     >
-      <i className="bot-antenna" />
-      <i className="bot-head" />
-      <i className="bot-eye l" />
-      <i className="bot-eye r" />
-      <i className="bot-arm l" />
-      <i className="bot-arm r" />
-      <i className="bot-torso" />
+      <span className="bot-upper">
+        <i className="bot-antenna" />
+        <i className="bot-head" />
+        <i className="bot-eye l" />
+        <i className="bot-eye r" />
+      </span>
+      <span className="bot-mid">
+        <i className="bot-arm l" />
+        <i className="bot-arm r" />
+        <i className="bot-torso" />
+      </span>
       <i className="bot-leg l" />
       <i className="bot-leg r" />
+      {act && BOT_FX[act] && <span className={`bot-fx bot-fx-${act}`}>{BOT_FX[act]}</span>}
     </span>
   );
 }
+
+/** The little marks some gestures make: z's, radio rings, ? and !, notes. */
+const BOT_FX: Partial<Record<BotAct, JSX.Element>> = {
+  sleep: (
+    <>
+      <b>z</b>
+      <b>z</b>
+      <b>Z</b>
+    </>
+  ),
+  signal: (
+    <>
+      <b />
+      <b />
+      <b />
+    </>
+  ),
+  think: (
+    <>
+      <b>?</b>
+      <b>!</b>
+    </>
+  ),
+  groove: (
+    <>
+      <b>♪</b>
+      <b>♫</b>
+      <b>♪</b>
+    </>
+  ),
+  notice: <b>!</b>,
+};
+
+/**
+ * SyncBot's idle gestures on its button, with how long each one runs (ms).
+ * The button stays put; only the little robot moves.
+ */
+export const BOT_ACTS = {
+  wave: 2800, // a hop, then leans in, antenna wiggling, and waves twice
+  hop: 2000, // hops left, hops right, then a flip back home
+  stroll: 6400, // walks out of its circle, waves back at it, runs back and jumps in
+  sleep: 6800, // slouches and nods off (z z Z), starts awake, shakes its head
+  sit: 6000, // sits, looks at the ground, then up at you with two nods, and stands
+  spin: 2000, // a double twirl in the air, arms out, landing in a pose
+  look: 4600, // leans and peers left, then right, up on tiptoe, then nods
+  dance: 4400, // sways and pumps its arms, moonwalks away and back, strikes a pose
+  signal: 3800, // the antenna picks something up, it shivers, then nods: got it
+  stretch: 4000, // arms up on tiptoe, a long yawn, a twist each way, a shake out
+  think: 4600, // paces tapping its head (?), has an idea (!), hurries back
+  perch: 6000, // jumps up and sits on top of its button, legs swinging, nods, hops back
+  orbit: 4600, // leaps out and runs a lap round its button, then drops back in
+  groove: 4400, // music notes; it nods to the beat, bouncing and tapping a foot
+  notice: 3600, // spots your pointer, turns to it, waves and nods
+  peek: 5000, // ducks down into its button, peeks out, looks about, pops up
+} as const;
+export type BotAct = keyof typeof BOT_ACTS;

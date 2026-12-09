@@ -280,13 +280,6 @@ html[data-theme='classic'] {
   color: var(--accent);
 }
 
-[data-theme='classic'] .eyebrow {
-  font: italic 400 16px var(--sans);
-  letter-spacing: 0;
-  text-transform: none;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--text);
-}
 [data-theme='classic'] .hero-roles {
   font: italic 400 20px var(--serif);
   color: var(--accent);
@@ -306,32 +299,17 @@ html[data-theme='classic'] {
   padding: 6px 10px 0 0;
   color: var(--accent);
 }
-[data-theme='classic'] .scroll-cue {
-  font: italic 16px var(--serif);
-  letter-spacing: 0;
-  text-transform: none;
+/* Classic: the chevrons in ink, seal red and teal, with no glow on paper. */
+[data-theme='classic'] .chevron {
+  --cue-1: var(--text);
+  --cue-2: var(--accent);
+  --cue-3: var(--signal);
 }
-[data-theme='classic'] .scroll-mouse {
-  border-color: var(--accent);
-  box-shadow: none;
-}
-[data-theme='classic'] .scroll-mouse i {
-  background: var(--accent);
-  box-shadow: none;
-}
-[data-theme='classic'] .swipe-hand {
-  stroke: var(--accent);
+[data-theme='classic'] .chevron i {
   filter: none;
 }
-[data-theme='classic'] .swipe-touch {
-  border-color: var(--accent);
-}
-[data-theme='classic'] .swipe-trail {
-  background: linear-gradient(to top, var(--accent), transparent);
-}
-[data-theme='classic'] .scroll-label {
-  background: none;
-  color: var(--text);
+[data-theme='classic'] .scroll-cue:hover .chevron i {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 35%, transparent));
 }
 [data-theme='classic'] .agent-launcher-label {
   background: none;
@@ -634,9 +612,15 @@ html[data-theme='classic'] {
 /* SyncBot as a letter on paper; the launcher is a wax seal. */
 /* A paper button ringed in ink, so SyncBot shows in its own ink and red. */
 [data-theme='classic'] .agent-launcher {
-  background: #f7f3ea;
-  border: 1.5px solid var(--text);
+  background: conic-gradient(from var(--spin), var(--accent), var(--signal), var(--text), var(--accent));
+  border: 0;
   box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
+}
+[data-theme='classic'] .agent-launcher::before {
+  background: #f7f3ea;
+}
+[data-theme='classic'] .agent-launcher::after {
+  opacity: 0.3;
 }
 [data-theme='classic'] .agent-launcher-glow {
   display: none;
@@ -797,20 +781,29 @@ html[data-theme='retro'] {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-[data-theme='retro'] :is(.kicker, .btn, .eyebrow, .scroll-cue, .filters button, .picker-button,
+[data-theme='retro'] :is(.kicker, .btn, .filters button, .picker-button,
     .steps-n, .focus-n, .row-n, .timeline-when, .case-meta dt, .back, .stack-row b, .coders-label,
     .story-cell span, .loop-row b, .form label span, .footer-base) {
   font-family: var(--pixel);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
+/*
+ * Mono letters are wide (0.6em each, against about 0.38em in the other
+ * looks), so the same point size would run twice as far. The sizes here make
+ * a heading take the same room as it does in the other looks.
+ */
 [data-theme='retro'] h1 {
-  font-size: clamp(28px, 3.3vw, 50px);
-  line-height: 1.1;
+  font-size: clamp(30px, 4.85vw, 74px);
+  line-height: 1.08;
 }
-/* Mono letters are wide: give the line more of them. */
+/*
+ * The headline breaks where the other looks break it: "I build living
+ * tools: / software with AI at / its core." (21 characters to a line).
+ */
 [data-theme='retro'] .hero-title {
-  max-width: 19ch;
+  max-width: 21.6ch;
+  font-size: clamp(30px, 4.6vw, 70px);
 }
 [data-theme='retro'] h2 {
   font-size: clamp(26px, 3.1vw, 44px);
@@ -951,10 +944,6 @@ html[data-theme='retro'] {
 }
 
 /* --- hero */
-[data-theme='retro'] .eyebrow {
-  font-size: 12.5px;
-  color: var(--dim);
-}
 [data-theme='retro'] .hero-roles {
   font: 500 18px var(--display);
   color: var(--signal);
@@ -967,38 +956,51 @@ html[data-theme='retro'] {
   font-size: 16px;
   line-height: 1.7;
 }
-[data-theme='retro'] .scroll-cue {
-  font-size: 12.5px;
+/* Retro: thick square chevrons in gold and cyan that move in pixel steps. */
+[data-theme='retro'] .chevron {
+  --cue-1: var(--gold);
+  --cue-2: var(--signal);
+  --cue-3: var(--accent);
+}
+[data-theme='retro'] .chevron i {
+  border-width: 0 5px 5px 0;
+  filter: none;
+  animation-timing-function: steps(3), steps(4), steps(4);
+}
+[data-theme='retro'] .scroll-cue:hover .chevron i {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 60%, transparent));
+}
+/* Retro: a square pixel-bordered button; the progress fills its border in gold and cyan. */
+[data-theme='retro'] .preview-ctl {
+  --ring-a: var(--gold);
+  --ring-b: var(--signal);
+  border-radius: 0;
+  overflow: visible;
+  background: var(--night);
+  box-shadow: var(--px);
+  margin-left: 3px;
+  margin-right: -13px;
   color: var(--gold);
 }
-/* A square mouse in gold. */
-[data-theme='retro'] .scroll-mouse {
-  border-radius: 0;
-  border: 3px solid var(--gold);
-  box-shadow: none;
+[data-theme='retro'] .preview-ctl.is-running {
+  background: var(--night);
 }
-[data-theme='retro'] .scroll-mouse i {
-  border-radius: 0;
-  background: var(--gold);
-  box-shadow: none;
+[data-theme='retro'] .preview-ring-track {
+  stroke: none;
 }
-[data-theme='retro'] .swipe-hand {
-  stroke: var(--gold);
-  stroke-width: 2.2;
-  stroke-linejoin: miter;
-  filter: none;
+[data-theme='retro'] .preview-ring-run {
+  stroke-width: 3;
+  stroke-linecap: butt;
 }
-[data-theme='retro'] .swipe-touch {
-  border-radius: 0;
-  border-color: var(--gold);
+[data-theme='retro'] .preview-ctl.is-running .preview-toggle {
+  color: var(--gold);
 }
-[data-theme='retro'] .swipe-trail {
-  border-radius: 0;
-  background: var(--gold);
+[data-theme='retro'] .preview-toggle:hover {
+  color: var(--signal);
 }
-[data-theme='retro'] .scroll-label {
-  background: none;
-  color: inherit;
+[data-theme='retro'] .preview-rate {
+  font: 400 10px var(--pixel);
+  color: var(--signal);
 }
 
 /* --- thesis and numbers (player stats) */
@@ -1278,9 +1280,18 @@ html[data-theme='retro'] {
 /* --- SyncBot as a dialog box; the launcher a pixel robot */
 [data-theme='retro'] .agent-launcher {
   border-radius: 0;
-  background: var(--surface);
+  background: conic-gradient(from var(--spin), var(--gold), var(--signal), var(--accent), var(--gold));
   border: 0;
-  box-shadow: var(--px-on), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+  animation-timing-function: steps(12);
+}
+[data-theme='retro'] .agent-launcher::before {
+  inset: 3px;
+  background: var(--surface);
+}
+[data-theme='retro'] .agent-launcher::after {
+  filter: blur(8px);
+  opacity: 0.45;
 }
 [data-theme='retro'] .agent-launcher-glow {
   display: none;
@@ -1503,4 +1514,60 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] :is(.viewer-count, .viewer-zoom, .viewer-caption) {
   font-family: var(--display);
+}
+
+/* Classic: back to top as a paper button in ink, like SyncBot's. */
+[data-theme='classic'] .scroll-top {
+  background: #f7f3ea;
+  border-color: var(--text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
+}
+[data-theme='classic'] .scroll-top.is-shown:is(:hover, :focus-visible) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* Retro: a square pixel button in gold, like SyncBot's. */
+[data-theme='retro'] .scroll-top {
+  border-radius: 0;
+  border: 0;
+  color: var(--gold);
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    var(--px),
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+[data-theme='retro'] .scroll-top.is-shown:is(:hover, :focus-visible) {
+  color: var(--signal);
+}
+[data-theme='retro'] .scroll-top:hover svg {
+  transform: translateY(-3px);
+  transition-timing-function: steps(2);
+}
+
+/* Classic: a square in ink; the progress is drawn in red and teal over the rule. */
+[data-theme='classic'] .preview-ctl {
+  --ring-a: var(--accent);
+  --ring-b: var(--signal);
+  border-radius: 0;
+  color: var(--text);
+}
+[data-theme='classic'] .preview-ctl.is-running {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+[data-theme='classic'] .preview-ring-track {
+  stroke: var(--text);
+}
+[data-theme='classic'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+[data-theme='classic'] .preview-toggle:hover {
+  color: var(--accent);
+}
+[data-theme='classic'] .preview-rate {
+  font: italic 600 14px var(--serif);
+  color: var(--accent);
 }

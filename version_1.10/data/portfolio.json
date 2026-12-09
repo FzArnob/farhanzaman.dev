@@ -3592,11 +3592,137 @@
     "references": "Available on request."
   },
   "syncbot": {
+    "idle_gap_seconds": 4,
+    "chat_idle_gap_seconds": 3,
     "suggestions": [
       "How does Farhan approach a new project?",
       "Tell me about the IR meeting assistant",
       "What is a living tool?",
       "Is Farhan open to new work?"
+    ]
+  },
+  "resume": {
+    "file_name": "Md-Farhan-Zaman-Resume.pdf",
+    "title": "Solution Architect | AI Engineer | Senior Software Engineer",
+    "summary": "Senior Software Engineer at BJIT Group with {years}+ years of professional experience, working as a solution architect and AI engineer. I start with the problem's story, then design and build the whole solution: enterprise backends on Java and Spring Boot, legacy PowerBuilder systems rebuilt for the web rule for rule, and AI workflows (speech-to-text, LLM pipelines, agents) that companies can trust. On my own I build living tools: AI software that plans the work, checks its own result and fixes it.",
+    "skills": [
+      {
+        "label": "Languages",
+        "items": "Java, Python, TypeScript, JavaScript, SQL, PHP, Dart"
+      },
+      {
+        "label": "Backend",
+        "items": "Spring Boot, Spring Security, Spring AOP, JPA, Hibernate, JdbcTemplate, FastAPI, SQLAlchemy, Node.js, Express, GraphQL, REST APIs, JWT, OAuth"
+      },
+      {
+        "label": "Frontend and apps",
+        "items": "React, Redux Toolkit, Ant Design, Vite, HTML, CSS, Electron, Flutter, JavaFX, Android"
+      },
+      {
+        "label": "AI and ML",
+        "items": "Claude API, Claude Code, LLM agents with JSON-schema output, Azure Speech, Azure OpenAI, Vertex AI, Gemini, PyTorch, Transformers fine-tuning, ONNX Runtime, OpenCV, voice cloning and TTS, local LLMs (Gemma, Qwen), WebLLM"
+      },
+      {
+        "label": "Cloud and data",
+        "items": "GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (Lambda, AppSync, DynamoDB, Cognito, S3, SES, SQS), Cloudflare Workers, Docker, Kubernetes, nginx, Oracle, PostgreSQL, MySQL, SQLite, Firebase"
+      },
+      {
+        "label": "Quality and delivery",
+        "items": "JUnit 5, Mockito, AssertJ, JaCoCo, Playwright, Selenium, OWASP Dependency-Check, OSV-Scanner, GitHub Actions, GitLab, Gerrit, Gradle, Maven"
+      },
+      {
+        "label": "Design",
+        "items": "Photoshop, Illustrator"
+      }
+    ],
+    "experience": [
+      {
+        "org": "BJIT Group",
+        "line": "Enterprise systems and AI tools for Japanese companies.",
+        "points": [
+          "**IR Meeting Assistant (2026):** built an AI platform for an investor relations team in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes with Claude, with Azure OpenAI as a fallback. Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.",
+          "**Data Integration and Access Platform (2025–2026):** lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.",
+          "**Patent Cost and Inventor Compensation System (2026–present):** make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.",
+          "**Pocketalk Ventana (2022–2025):** core backend engineer on Sourcenext's device-management console: dashboards, groups, remote settings, reports and role-based access changed at runtime, on Spring Boot, GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (S3, SES, SQS) and Kubernetes."
+        ]
+      },
+      {
+        "org": "Independent",
+        "title": "AI Products and Tools",
+        "type": null,
+        "text": "Design, build and release my own AI tools and apps: three AI video and art studios in daily use, SyncBot, Adit, and two Windows apps (CuteTube, CuteMute). Details under Selected Projects."
+      },
+      {
+        "org": "Doodle Inc.",
+        "title": "Full Stack Engineer, MERN",
+        "points": [
+          "Built feeds, search, profiles, groups and connections for [Tribel](https://www.tribel.com/), a social network that ranks posts by quality (React, Redux, GraphQL).",
+          "Helped move the backend to serverless on AWS Lambda, AppSync, DynamoDB, Cognito and S3."
+        ]
+      },
+      {
+        "org": "Forecast",
+        "points": [
+          "Taught higher mathematics and coordinated physics."
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "slug": "3d-explainer-studio",
+        "link": null,
+        "text": "Makes 3D-animated explainer videos, Shorts and long form. Claude researches the topic, writes the narration and plans each shot; Claude Code writes every shot as a Three.js scene, renders a contact sheet, reviews it and fixes it. Its sister, Golpo Studio, makes Bangla story videos in my cloned voice.",
+        "tech": "Python, JavaScript, Three.js, Claude Opus, Claude Code, Blender, Playwright, ffmpeg"
+      },
+      {
+        "slug": "ai-ink-studio",
+        "link": null,
+        "text": "Turns an idea, a sketch or a photo into a reel of a hand drawing it, then plans a month of posts with Claude and schedules them on YouTube, TikTok, Instagram and Facebook.",
+        "tech": "Python, FastAPI, PyTorch, Electron, Claude, Z-Image-Turbo, DWPose, Playwright, ffmpeg"
+      },
+      {
+        "slug": "syncbot",
+        "link": "live",
+        "text": "Portfolio assistant that answers anything, and answers about me only from my profile. Tracks every provider's daily and per-minute limits, cites live web sources, and falls back to a model running in the visitor's browser.",
+        "tech": "Cloudflare Workers, Durable Objects, Gemini, Groq, OpenRouter, WebLLM, React, TypeScript"
+      },
+      {
+        "slug": "cutetube",
+        "link": "source",
+        "text": "Windows app that opens YouTube, Instagram, Facebook and TikTok with ads and trackers blocked, and saves a video, a playlist or a whole channel in one click.",
+        "tech": "Python, WebView2, React, Vite, yt-dlp, adblock-rust, PyInstaller, GitHub Actions"
+      },
+      {
+        "slug": "adit",
+        "link": null,
+        "text": "Desktop app that finds every kill in hours of Valorant recordings with OCR and a vision model, cuts my own kills without re-encoding, and builds a montage with one kill on every beat of the music.",
+        "tech": "Python, PyTorch, ONNX Runtime, RapidOCR, OpenCV, PyAV, ffmpeg, librosa, Electron, SQLite"
+      }
+    ],
+    "projects_more": "All {projects} projects, with full case studies: [fzarnob.com/work](https://fzarnob.com/work)",
+    "education": [
+      {
+        "degree": "BSc in Computer Science and Engineering",
+        "grade": "CGPA 3.76/4.00"
+      },
+      {
+        "degree": "HSC, Science",
+        "grade": "GPA 5.00/5.00",
+        "end_year_only": true
+      },
+      {
+        "degree": "SSC, Science",
+        "grade": "GPA 5.00/5.00",
+        "end_year_only": true
+      }
+    ],
+    "research_line": "Finds each person's pose in a frame, turns the joints into coordinates and classifies behaviour from them.",
+    "activities": [
+      "Directed the National Science Fair as General Secretary of Dhaka College Science Club, 2015",
+      "Senior Executive, BRAC University Community Service Club; ran 3 campaigns, 2018–2019",
+      "Volunteered at the International Nutrition Olympiad, Dhaka, 2018; three-month training in animated film making, 2017",
+      "Government scholarship, Junior School Certificate exam, 2011",
+      "Outside work: drawing, painting and photography; Valorant clips on YouTube as [{gaming_channel}]({gaming_url}) ({gaming_views}+ views)"
     ]
   }
 }

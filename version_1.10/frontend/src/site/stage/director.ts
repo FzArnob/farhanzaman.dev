@@ -100,11 +100,16 @@ export const stage = {
   burst() {
     instance?.burst();
   },
-  /** Forms a project's logo (loaded on first use). The latest call wins. */
-  goProject(slug: string, pose: Omit<Pose, 'shape'> = LOGO_POSE) {
+  /**
+   * Forms a project's logo (loaded on first use). The latest call wins.
+   * `onStart` runs when the particles actually begin to move, which can be a
+   * moment later the first time a logo is sampled.
+   */
+  goProject(slug: string, pose: Omit<Pose, 'shape'> = LOGO_POSE, duration = 1500, onStart?: () => void) {
     const token = ++projectToken;
     if (!hasLogo(slug)) {
       this.go({ ...pose, shape: 'grid' });
+      onStart?.();
       return;
     }
     const run = () => {
@@ -116,11 +121,41 @@ export const stage = {
         .then((cloud) => {
           if (token !== projectToken || !instance) return;
           registerCloud(`logo:${slug}`, cloud);
-          instance.go({ ...pose, shape: `logo:${slug}` }, 1500);
+          instance.go({ ...pose, shape: `logo:${slug}` }, duration);
+          onStart?.();
         })
         .catch(() => token === projectToken && this.go({ ...pose, shape: 'grid' }));
     };
     run();
+  },
+  /**
+   * Samples these projects' logos ahead of time, one at a time in idle
+   * moments, so a list that switches logo as it scrolls never waits on one.
+   * The returned function stops whatever is still queued.
+   */
+  preloadProjects(slugs: string[]): () => void {
+    let stopped = false;
+    const queue = slugs.filter(hasLogo);
+    const idle = (next: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(next, { timeout: 600 });
+      else setTimeout(next, 60);
+    };
+    const step = () => {
+      if (stopped) return;
+      if (!instance) {
+        window.setTimeout(step, 200);
+        return;
+      }
+      const slug = queue.shift();
+      if (!slug) return;
+      void logoCloud(slug, instance.count)
+        .catch(() => undefined)
+        .then(() => idle(step));
+    };
+    idle(step);
+    return () => {
+      stopped = true;
+    };
   },
   /**
    * A picture (a transparent PNG) as the shape, once it has been sampled.
