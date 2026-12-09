@@ -552,8 +552,130 @@ const LOGOS: Record<string, LogoSpec> = {
   'simba-csa': { color: '#f0a020', image: 'https://live.staticflickr.com/65535/53012612530_3747ce77e1.jpg' },
   covidease: { color: '#e04050', image: 'https://live.staticflickr.com/65535/53012710548_c1b97d9f48.jpg' },
   'c-academy-tms': { color: '#1e7fd6', image: 'https://live.staticflickr.com/65535/53324609719_205bc13f8b_w.jpg' },
-  examiner: { color: '#9fe3f5', image: 'https://live.staticflickr.com/65535/53012612545_7553f6762f.jpg' },
-  'qr-queen': { color: '#33a8f0', image: 'https://live.staticflickr.com/65535/53012396049_ce14507917.jpg' },
+  examiner: {
+    color: '#7dd3fc',
+    draw: (ctx) => {
+      // Line art, nothing filled: a big cube (a hexagon with its three seams)
+      // in sky blue, and inside it a ring linking three small cubes, in white.
+      const hex = (cx: number, cy: number, r: number) =>
+        Array.from({ length: 6 }, (_, i) => {
+          const a = ((-90 + 60 * i) * Math.PI) / 180;
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as [number, number];
+        });
+      // Corners in order: top, upper right, lower right, bottom, lower left, upper left.
+      const R = 96;
+      const outer = hex(C, C, R);
+      const ring = hex(C, C, R * 0.48);
+      pen(ctx, '#7dd3fc', 7);
+      line(ctx, outer, true);
+      ctx.stroke();
+      pen(ctx, '#7dd3fc', 6);
+      for (const i of [5, 1, 3]) {
+        line(ctx, [outer[i], ring[i]]);
+        ctx.stroke();
+      }
+      pen(ctx, '#e8f6ff', 5);
+      line(ctx, ring, true);
+      ctx.stroke();
+      // The small cubes sit on the ring's top and lower corners; the ring stops at their edges.
+      const cubes = [ring[0], ring[2], ring[4]];
+      const r = R * 0.22;
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const [x, y] of cubes) {
+        line(ctx, hex(x, y, r + 4), true);
+        ctx.fill();
+      }
+      ctx.restore();
+      pen(ctx, '#e8f6ff', 4.5);
+      for (const [x, y] of cubes) {
+        const k = hex(x, y, r);
+        line(ctx, k, true);
+        ctx.stroke();
+        // The top face: from the middle to the upper corners, and down to the bottom one.
+        line(ctx, [k[5], [x, y], k[1]]);
+        ctx.stroke();
+        line(ctx, [[x, y], k[3]]);
+        ctx.stroke();
+      }
+    },
+  },
+  'qr-queen': {
+    color: '#7dd3fc',
+    draw: (ctx) => {
+      // Line art, nothing filled: the rounded QR tile and its crown in sky
+      // blue; the three finder squares and a few QR strokes in white.
+      const at = (u: number) => 24 + u * 192; // a point on the tile, 0..1 across it
+      pen(ctx, '#7dd3fc', 7);
+      rr(ctx, at(0), at(0), 192, 192, 26);
+      ctx.stroke();
+      // Finder squares in three corners, each with a dot in the middle.
+      pen(ctx, '#e8f6ff', 5.5);
+      for (const [u, v] of [
+        [0.1, 0.1],
+        [0.7, 0.1],
+        [0.1, 0.7],
+      ]) {
+        rr(ctx, at(u), at(v), 38, 38, 10);
+        ctx.stroke();
+        dot(ctx, at(u) + 19, at(v) + 19, 5.5, '#e8f6ff');
+      }
+      // A few rounded QR strokes, kept clear of the crown.
+      pen(ctx, '#e8f6ff', 5);
+      line(ctx, [
+        [at(0.12), at(0.43)],
+        [at(0.12), at(0.56)],
+        [at(0.22), at(0.56)],
+      ]);
+      ctx.stroke();
+      line(ctx, [
+        [at(0.84), at(0.47)],
+        [at(0.9), at(0.47)],
+        [at(0.9), at(0.58)],
+      ]);
+      ctx.stroke();
+      line(ctx, [
+        [at(0.4), at(0.81)],
+        [at(0.55), at(0.81)],
+        [at(0.55), at(0.9)],
+      ]);
+      ctx.stroke();
+      line(ctx, [
+        [at(0.9), at(0.72)],
+        [at(0.9), at(0.9)],
+        [at(0.72), at(0.9)],
+      ]);
+      ctx.stroke();
+      dot(ctx, at(0.75), at(0.78), 4.5, '#e8f6ff');
+      // The crown: three points with a ball on each, and a band under it.
+      pen(ctx, '#7dd3fc', 6);
+      line(
+        ctx,
+        [
+          [at(0.36), at(0.63)],
+          [at(0.27), at(0.45)],
+          [at(0.42), at(0.54)],
+          [at(0.5), at(0.36)],
+          [at(0.58), at(0.54)],
+          [at(0.73), at(0.45)],
+          [at(0.64), at(0.63)],
+        ],
+        true
+      );
+      ctx.stroke();
+      for (const [u, v] of [
+        [0.27, 0.45],
+        [0.5, 0.36],
+        [0.73, 0.45],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(at(u), at(v) - 7, 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      rr(ctx, at(0.34), at(0.67), at(0.66) - at(0.34), 11, 5.5);
+      ctx.stroke();
+    },
+  },
 };
 
 /* --------------------------------------------------------------- sampling */
