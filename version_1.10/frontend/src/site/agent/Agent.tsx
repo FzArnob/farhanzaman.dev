@@ -48,6 +48,9 @@ import {
   type Message,
 } from './store';
 
+/** `writingsuggestions` is not in React's types yet; React passes it through as written. */
+const NO_WRITING_SUGGESTIONS = { writingsuggestions: 'false' } as Record<string, string>;
+
 const ACTIVITY: Record<string, string> = {
   connecting: 'Connecting',
   searching: 'Searching the web',
@@ -999,6 +1002,9 @@ export function Agent() {
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={onKey}
                 aria-label="Your message"
+                // Asks Edge and Chrome not to add their writing suggestions
+                // (and the marks they draw) to the box; spellcheck stays on.
+                {...NO_WRITING_SUGGESTIONS}
               />
             )}
             <div className="composer-row">

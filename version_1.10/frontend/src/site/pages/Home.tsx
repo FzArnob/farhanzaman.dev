@@ -561,7 +561,8 @@ function ContactForm({ email }: { email: string }) {
       </label>
       <label className="form-wide">
         <span>What do you want to build?</span>
-        <textarea name="message" rows={4} required />
+        {/* No browser writing suggestions here either (see the chat box). */}
+        <textarea name="message" rows={4} required {...({ writingsuggestions: 'false' } as Record<string, string>)} />
       </label>
       <div className="form-foot">
         {state === 'failed' && <p className="form-error">{error}</p>}
