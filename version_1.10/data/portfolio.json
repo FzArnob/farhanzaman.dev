@@ -289,6 +289,7 @@
   "loop": {
     "title": "How a living tool works",
     "line": "Software where AI does the thinking, checks its own work and fixes it, on its own.",
+    "intro": "Let me show you how Living Software works...",
     "what": "A living tool is software where AI does the thinking work. It plans the job, does it, checks its own result against what was asked, and fixes what's wrong, round and round until the result is right. It can automate a whole job and keep running in the background. Making videos is just what some of Farhan's living tools do; others answer questions, sort and summarise, or run a channel.",
     "tools": [
       "3d-explainer-studio",

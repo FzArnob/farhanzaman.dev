@@ -121,6 +121,8 @@ export interface Portfolio {
   loop: {
     title: string;
     line: string;
+    /** Said word by word as the ring section scrolls in, before the ring closes. */
+    intro?: string;
     steps: Step[];
     /** What a living tool is, in full (SyncBot's answer to "what is a living tool?"). */
     what?: string;

@@ -166,7 +166,7 @@
   background: none;
   border: 0;
   border-radius: 20px;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .scroll-cue:focus-visible {
   outline: 2px solid var(--signal);
@@ -638,10 +638,10 @@
 
 /* ---------------------------------------------------------------- loop */
 
-/* About a screen and a half of scroll with the ring held in view (see LoopRing in Home.tsx). */
+/* Two screens of scroll with the view held: the intro line, then the ring (see LoopRing in Home.tsx). */
 .loop {
   padding: 0;
-  height: 260vh;
+  height: 300vh;
 }
 .loop-pin {
   height: 100%;
@@ -714,6 +714,64 @@
 }
 .loop-core .kicker::before {
   display: none;
+}
+/* Plan · Make · Look · Fix, the step at the top of the ring lit. */
+.loop-steps span {
+  transition:
+    color 0.35s,
+    opacity 0.35s;
+}
+.loop-steps span + span::before {
+  content: '·';
+  margin: 0 0.55em;
+  opacity: 0.5;
+}
+.loop-view.is-live .loop-steps span {
+  opacity: 0.55;
+}
+.loop-view.is-live .loop-steps span.is-on {
+  opacity: 1;
+  color: var(--text);
+}
+
+/* The line before the ring: one row, centred, each word placed by LoopRing as you scroll. */
+.loop-intro {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  font: 600 clamp(30px, 4.6vw, 72px) / 1.15 var(--display, var(--sans));
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.loop-intro .hl {
+  color: var(--signal);
+}
+/* "Let me", in the look's other colour. */
+.loop-intro .lead {
+  color: var(--accent);
+}
+.loop-view.is-live .loop-intro {
+  width: 0;
+  height: 0;
+}
+.loop-view.is-live .loop-intro-w {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+/* Without the stage: the whole line, above the ring. */
+.loop-view:not(.is-live) .loop-intro {
+  top: 9%;
+  left: 0;
+  right: 0;
+  padding: 0 var(--pad);
+  text-align: center;
+  white-space: normal;
 }
 .loop-line {
   font-size: clamp(17px, 1.7vw, 22px);
@@ -845,7 +903,7 @@
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
-  cursor: zoom-in;
+  cursor: var(--cur-zoom-in);
   transition:
     translate 0.5s var(--ease),
     box-shadow 0.5s var(--ease);
@@ -1247,6 +1305,14 @@
   }
   .loop-core {
     width: min(46vw, 240px);
+  }
+  .loop-steps {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    flex-wrap: wrap;
+  }
+  .loop-steps span + span::before {
+    margin: 0 0.35em;
   }
   .loop-line {
     font-size: 15px;

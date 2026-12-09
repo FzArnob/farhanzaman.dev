@@ -668,6 +668,25 @@ export function Agent() {
     if (onPage) window.history.length > 1 ? window.history.back() : (window.location.href = '/');
   };
 
+  // Escape steps back: stops listening first, then full view to the panel,
+  // then the panel away. On the /syncbot page the chat is the page, so it stays.
+  useEffect(() => {
+    if (mode === 'closed' || onPage) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('.viewer')) return; // the photo viewer has it
+      event.preventDefault();
+      if (listening) listenRef.current?.stop();
+      else if (mode === 'full') setMode('panel');
+      else {
+        track('AGENT', 'CLICK', 'CLOSE_KEY');
+        setMode('closed');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, onPage, listening]);
+
   const invite = agent.invite;
   const suggestions = invite?.questions ?? [...data.syncbot.suggestions, 'Explain how transformers work, simply', 'What is in the tech news today?'];
 

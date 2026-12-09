@@ -49,18 +49,19 @@ const WORK: Pose = {
   flow: 'down',
   animate: { perSection: 1, evolve: 1 },
 };
-// The loop holds the screen for about a screen and a half of scroll: the ring draws itself out
-// of a halo from Plan round to Fix, then rolls a three-quarter turn so each step
-// takes the top in order, and holds on Fix.
-// Ranges are fractions of the section's scroll (its sticky stretch is ~0.22-0.78).
+// The loop holds the screen for two screens of scroll. First a line says what's coming,
+// word by word (LoopRing), while the ring starts gathering behind it; the line leaves, the ring
+// closes from Plan round to Fix, then rolls a three-quarter turn so each step takes the top in
+// order, and holds on Fix.
+// Ranges are fractions of the section's scroll (its sticky stretch is ~0.2-0.8).
 const LOOP: Pose = {
   shape: 'ring',
   x: 0,
   scale: 1,
   spin: 0,
   flow: 'sweep',
-  assemble: [0.17, 0.4],
-  scrollSpin: { turn: -Math.PI * 1.5, range: [0.44, 0.7] },
+  assemble: [0.2, 0.47],
+  scrollSpin: { turn: -Math.PI * 1.5, range: [0.52, 0.78] },
   // Small enough on a phone that Make and Fix fit beside it.
   narrowScale: 0.52,
 };
@@ -182,6 +183,47 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 /** The ring's radius in shapes.ts, and how far outside it the words sit. */
 const RING_R = 2.0;
 const WORD_OUT = 1.3;
+/** The line before the ring, unless the data has its own. */
+const LOOP_INTRO = 'Let me show you how Living Software works...';
+/** Parts of the section's scroll (0..1, as the stage measures it) where the line comes in, word by word, and goes. */
+const INTRO_IN: [number, number] = [0.06, 0.24];
+const INTRO_OUT: [number, number] = [0.33, 0.39];
+/** The section's scroll as the stage measures it: from its top at 62% of the screen to its bottom at 38%. */
+const sectionProgress = (rect: DOMRect, vh: number) => (vh * 0.62 - rect.top) / (rect.height + vh * 0.24);
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * Splits words (their widths) into the fewest lines, two at least, that fit
+ * `room`, choosing the breaks that keep the longest line shortest.
+ */
+function balanceLines(widths: number[], gap: number, room: number): number[][] {
+  const n = widths.length;
+  const span = (a: number, b: number) => widths.slice(a, b).reduce((sum, w) => sum + w, 0) + gap * (b - a - 1);
+  for (let count = Math.min(2, n); count <= n; count += 1) {
+    let best: number[][] | null = null;
+    let bestWidth = Infinity;
+    const walk = (from: number, left: number, acc: number[][], widest: number) => {
+      if (left === 1) {
+        const w = span(from, n);
+        if (w > room) return;
+        const top = Math.max(widest, w);
+        if (top < bestWidth) {
+          bestWidth = top;
+          best = [...acc, Array.from({ length: n - from }, (_, k) => from + k)];
+        }
+        return;
+      }
+      for (let to = from + 1; to <= n - left + 1; to += 1) {
+        const w = span(from, to);
+        if (w > room) break;
+        walk(to, left - 1, [...acc, Array.from({ length: to - from }, (_, k) => from + k)], Math.max(widest, w));
+      }
+    };
+    walk(0, count, [], 0);
+    if (best) return best;
+  }
+  return widths.map((_, i) => [i]);
+}
 
 /**
  * Plan, Make, Look, Fix on the particle ring. The words aren't laid out by CSS
@@ -195,6 +237,10 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
   const core = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
   const words = useRef<(HTMLSpanElement | null)[]>([]);
+  const steps = useRef<(HTMLSpanElement | null)[]>([]);
+  const intro = useRef<HTMLParagraphElement>(null);
+  const introWords = useRef<(HTMLSpanElement | null)[]>([]);
+  const sentence = (loop.intro || LOOP_INTRO).split(/\s+/).filter(Boolean);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -209,6 +255,57 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
     let shown = 0;
     // The step whose words are in the centre: whichever node is at the top.
     let active = -1;
+    const mark = (index: number) => steps.current.forEach((el, i) => el?.classList.toggle('is-on', i === index));
+
+    // The intro's word widths and its lines, worked out once per screen width.
+    let measuredAt = -1;
+    let widths: number[] = [];
+    let gap = 0;
+    let lineHeight = 0;
+    let lines: number[][] = [];
+    const measure = (vw: number) => {
+      if (measuredAt === vw) return;
+      measuredAt = vw;
+      widths = introWords.current.map((el) => el?.offsetWidth ?? 0);
+      const size = parseFloat(getComputedStyle(intro.current ?? document.body).fontSize);
+      gap = size * 0.28;
+      lineHeight = size * 1.22;
+      // At least two lines, as even as the words allow, none wider than the screen.
+      const room = vw * 0.88;
+      lines = balanceLines(widths, gap, room);
+    };
+
+    /**
+     * The line before the ring. Each word comes in at the right end of its line
+     * as you scroll, and the line stays centred, so the words already there
+     * slide left to make room. Then they leave, first word first, drifting left.
+     */
+    const drawIntro = (p: number, vw: number) => {
+      if (!intro.current) return;
+      measure(vw);
+      const n = widths.length;
+      const told = clamp01((p - INTRO_IN[0]) / (INTRO_IN[1] - INTRO_IN[0])) * n;
+      const gone = clamp01((p - INTRO_OUT[0]) / (INTRO_OUT[1] - INTRO_OUT[0]));
+      const ks = widths.map((_, i) => smooth(clamp01(told - i)));
+      lines.forEach((line, row) => {
+        const y = (row - (lines.length - 1) / 2) * lineHeight;
+        const total = line.reduce((sum, i, j) => sum + (widths[i] + (j < line.length - 1 ? gap : 0)) * ks[i], 0);
+        let x = -total / 2;
+        line.forEach((i) => {
+          const el = introWords.current[i];
+          if (!el) return;
+          const k = ks[i];
+          const out = smooth(clamp01(gone * 1.7 - (i / Math.max(1, n - 1)) * 0.7));
+          const shift = (1 - k) * 28 - out * 70;
+          el.style.transform = `translate(${x + shift}px, calc(-50% + ${y.toFixed(1)}px)) translateY(${((1 - k) * 0.35).toFixed(3)}em)`;
+          el.style.opacity = String(k * (1 - out));
+          const blur = (1 - k) * 8 + out * 8;
+          el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : '';
+          x += (widths[i] + gap) * k;
+        });
+      });
+    };
+
     const start = () => {
       if (stop) return;
       stop = stage.watch(points, (frame) => {
@@ -219,10 +316,12 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
           // Live, the centre speaks for the step at the top: Plan, until the ring turns.
           if (line.current) line.current.textContent = loop.steps[0]?.text ?? loop.line;
           active = 0;
+          mark(0);
         }
         const rect = box.getBoundingClientRect();
         const vh = window.innerHeight;
         const vw = window.innerWidth;
+        drawIntro(sectionProgress(section.getBoundingClientRect(), vh), vw);
         // Gathered as far as the particles are; fades as the section lets go of the screen.
         const target = frame.shape === 'ring' ? frame.form : 0;
         shown += (target - shown) * 0.18;
@@ -237,8 +336,9 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
           const el = words.current[i];
           if (!el) return;
           // Each word lands as the stroke reaches its knot (Plan first, Fix last),
-          // flying in from far out and swinging round as it comes.
-          const e = easeOut(clamp01((shown - 0.05 - i * 0.08) / 0.58));
+          // flying in from far out and swinging round as it comes. They wait
+          // for the intro line to leave the middle first.
+          const e = easeOut(clamp01((shown - 0.66 - i * 0.06) / 0.16));
           const swing = (1 - e) * 1.5;
           const reach = 1 + (1 - e) * 1.9;
           const dx = p.x - centre.x;
@@ -257,6 +357,7 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
         // As the ring turns, the centre decodes into the step that has reached the top.
         if (shown > 0.97 && top !== active && line.current && loop.steps[top]) {
           active = top;
+          mark(top);
           decodeInto(line.current, loop.steps[top].text);
         }
 
@@ -281,19 +382,38 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
       seen.disconnect();
       halt();
       view.current?.classList.remove('is-live');
+      mark(-1);
     };
   }, [loop, sectionRef]);
 
   return (
     <div className="loop-pin">
       <div ref={view} className="loop-view">
+        <p ref={intro} className="loop-intro" aria-label={sentence.join(' ')}>
+          {sentence.map((word, index) => (
+            <span
+              key={index}
+              ref={(el) => void (introWords.current[index] = el)}
+              className={`loop-intro-w${/living/i.test(word) ? ' hl' : index < 2 ? ' lead' : ''}`}
+              aria-hidden="true"
+            >
+              {word}{' '}
+            </span>
+          ))}
+        </p>
         {loop.steps.map((step, index) => (
           <span key={step.id} ref={(el) => void (words.current[index] = el)} className={`loop-word k${index}`}>
             {step.title}
           </span>
         ))}
         <div ref={core} className="loop-core">
-          <p className="kicker">Living tools</p>
+          <p className="kicker loop-steps">
+            {loop.steps.map((step, index) => (
+              <span key={step.id} ref={(el) => void (steps.current[index] = el)}>
+                {step.title}
+              </span>
+            ))}
+          </p>
           {/* Without the stage, the loop's own line; live, the step at the top of the ring. */}
           <p ref={line} className="loop-line">
             {loop.line}

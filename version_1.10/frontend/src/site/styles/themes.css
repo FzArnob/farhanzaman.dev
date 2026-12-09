@@ -440,6 +440,13 @@ html[data-theme='classic'] {
   letter-spacing: 0;
   text-transform: none;
 }
+[data-theme='classic'] .loop-intro {
+  font-family: var(--serif);
+  font-weight: 500;
+}
+[data-theme='classic'] .loop-intro .hl {
+  font-style: italic;
+}
 
 [data-theme='classic'] .masonry-item,
 [data-theme='classic'] .video-thumb {
@@ -749,9 +756,6 @@ html[data-theme='retro'] {
   /* A crisp 2px square frame, drawn as a shadow so it takes no room. */
   --px: 0 0 0 2px var(--line-2);
   --px-on: 0 0 0 2px var(--signal);
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM0 1h2v1H0zM0 2h3v1H0zM0 3h4v1H0zM0 4h5v1H0zM0 5h6v1H0zM0 6h4v1H0zM0 7h1v1H0zM2 7h2v1H2zM3 8h1v2H3z' fill='%23f4f4f4'/%3E%3Cpath d='M1 2h1v1H1zM1 3h2v1H1zM1 4h3v1H1zM1 5h4v1H1z' fill='%2373eff7'/%3E%3C/svg%3E")
-      0 0,
-    auto;
 }
 [data-theme='retro'] body {
   font-size: 15.5px;
@@ -1155,6 +1159,17 @@ html[data-theme='retro'] {
 }
 [data-theme='retro'] .loop-word {
   font-size: 18px;
+}
+@media (max-width: 760px) {
+  [data-theme='retro'] .loop-steps {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+[data-theme='retro'] .loop-intro {
+  font-weight: 500;
+  font-size: clamp(26px, 3.6vw, 54px);
+  letter-spacing: 0;
 }
 
 /* --- pictures */

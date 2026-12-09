@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import './site/styles/base.css';
+import './site/styles/cursors.css';
 import './site/styles/sections.css';
 import './site/styles/pages.css';
 import './site/styles/agent.css';

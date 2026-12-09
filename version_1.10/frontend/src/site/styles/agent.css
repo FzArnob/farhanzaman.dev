@@ -2093,7 +2093,7 @@
 }
 .agent-suggest button:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--cur-default);
 }
 
 .msg {
@@ -2490,7 +2490,7 @@
 }
 .composer-send:disabled {
   opacity: 0.25;
-  cursor: default;
+  cursor: var(--cur-default);
 }
 .composer-send.is-stop {
   background: var(--accent);
@@ -2570,7 +2570,7 @@
   opacity: 0.55;
 }
 .composer.is-spent textarea {
-  cursor: not-allowed;
+  cursor: var(--cur-not-allowed);
 }
 
 /* The day's questions are used: said once, plainly, above the box. */

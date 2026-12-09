@@ -605,7 +605,7 @@
   backdrop-filter: var(--glass-blur);
   font: 500 14.5px var(--mono);
   color: var(--text);
-  cursor: default;
+  cursor: var(--cur-default);
   outline: none;
   transition:
     transform 0.5s var(--ease),
@@ -721,7 +721,7 @@
   border: 1px solid var(--line);
   background: transparent;
   color: var(--dim);
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   transition:
     border-color 0.25s,
     color 0.25s;
@@ -763,7 +763,7 @@
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--soft);
-  cursor: default;
+  cursor: var(--cur-default);
   transition:
     color 0.25s,
     opacity 0.3s,
@@ -896,7 +896,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--surface);
-  cursor: zoom-in;
+  cursor: var(--cur-zoom-in);
   transition:
     border-color 0.3s,
     translate 0.5s var(--ease),
@@ -1322,7 +1322,7 @@
 }
 .viewer-tools button:disabled {
   opacity: 0.35;
-  cursor: default;
+  cursor: var(--cur-default);
 }
 .viewer-zoom {
   font: 500 13px var(--mono);
@@ -1337,13 +1337,13 @@
   display: grid;
   place-items: center;
   padding: 72px 16px 140px;
-  cursor: grab;
+  cursor: var(--cur-grab);
 }
 .viewer.is-zoomed .viewer-stage {
-  cursor: move;
+  cursor: var(--cur-move);
 }
 .viewer-stage:active {
-  cursor: grabbing;
+  cursor: var(--cur-grabbing);
 }
 .viewer-img,
 .viewer-blur {

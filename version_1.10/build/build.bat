@@ -113,7 +113,9 @@ if not exist "%ROOT%\frontend\dist\view\static\favicon.svg" (
 )
 
 rem The API host must come from portfolio.json, never from a local .env override.
-findstr /I /C:"localhost" "%ROOT%\frontend\dist\assets\*.js" >nul 2>&1
+rem A leaked host looks like localhost/..., localhost:port or 127.0.0.1. React
+rem Router's own placeholder base (a bare "http://localhost") is not one.
+findstr /I /C:"localhost/" /C:"localhost:" /C:"127.0.0.1" "%ROOT%\frontend\dist\assets\*.js" >nul 2>&1
 if not errorlevel 1 (
   echo   [ERROR] A localhost URL leaked into the JS bundle.
   echo           Check VITE_API_HOST handling in src\lib\api.ts.

@@ -116,7 +116,7 @@ textarea {
 }
 
 button {
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   background: none;
   border: 0;
   padding: 0;
@@ -279,7 +279,7 @@ h3 {
 }
 .btn-solid:disabled {
   opacity: 0.6;
-  cursor: progress;
+  cursor: var(--cur-progress);
 }
 
 .btn-ghost {
@@ -819,7 +819,7 @@ html:has(.nav-sheet) .agent-dock {
 
 /* A resume link while its PDF is being made (site/resume). */
 a.is-making {
-  cursor: progress;
+  cursor: var(--cur-progress);
   opacity: 0.75;
 }
 .btn-download.is-making .dl-arrow {
