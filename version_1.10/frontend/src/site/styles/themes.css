@@ -1622,8 +1622,8 @@ html[data-theme='retro'] {
 [data-theme='classic'] .preview-ctl.is-running {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
-[data-theme='classic'] .preview-ring-track {
-  stroke: var(--text);
+[data-theme='classic'] .preview-ctl {
+  box-shadow: inset 0 0 0 1px var(--text);
 }
 [data-theme='classic'] .preview-ring-run {
   stroke-linecap: butt;

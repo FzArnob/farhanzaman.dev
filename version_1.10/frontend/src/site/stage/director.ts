@@ -9,7 +9,7 @@ import { ScrollTrigger } from '../motion/motion';
 import { hasLogo, logoCloud } from './logos';
 import { pictureCloud } from './picture';
 import { registerCloud } from './shapes';
-import type { Pose, Stage, StageFrame, StageStyle } from './Stage';
+import type { Pose, Stage, StageFrame, StageSkin, StageStyle } from './Stage';
 
 export type { StageFrame };
 
@@ -19,6 +19,7 @@ let queued: { pose: Pose; duration?: number } | null = null;
 const watching = new Set<{ points: [number, number, number][]; listener: (frame: StageFrame) => void; twist: boolean; stop?: () => void }>();
 let lastPose: Pose | null = null;
 let style: StageStyle = 'dark';
+let skin: StageSkin | null = null;
 let projectToken = 0;
 
 /**
@@ -67,6 +68,7 @@ export function mountStage(canvas: HTMLCanvasElement, reduced: boolean): () => v
     try {
       instance = new Stage(canvas, { reduced });
       instance.setStyle(style);
+      instance.setSkin(skin);
     } catch {
       // No WebGL: the site reads fine without the particles.
       canvas.remove();
@@ -182,6 +184,11 @@ export const stage = {
   setStyle(next: StageStyle) {
     style = next;
     instance?.setStyle(next);
+  },
+  /** A skin's particle palette over the style, or none. */
+  setSkin(next: StageSkin | null) {
+    skin = next;
+    instance?.setSkin(next);
   },
   /**
    * Hears, every frame, where these points of the current shape are on screen,

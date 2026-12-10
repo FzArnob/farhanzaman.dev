@@ -8,6 +8,8 @@ import './site/styles/pages.css';
 import './site/styles/agent.css';
 import './site/styles/mobile.css';
 import './site/styles/themes.css';
+// The seven looks built on dark or classic, and the look picker (after themes.css).
+import './site/styles/skins.css';
 
 // StrictMode is left out on purpose: the particle stage and the reveals are
 // one-shot imperative effects that must not run twice.

@@ -69,8 +69,59 @@ export function Mark({ size = 28 }: { size?: number }) {
   );
 }
 
-/** The look switcher's icon: a moon, a serif "Aa", or a console prompt. */
+/** The new looks' icons: line drawings in the current colour. */
+const SKIN_ICONS: Partial<Record<Theme, JSX.Element>> = {
+  // a drafting grid
+  blueprint: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" />
+      <path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17" strokeWidth={1} />
+    </>
+  ),
+  // a neon sun over the horizon
+  neon: (
+    <>
+      <path d="M5.5 13a6.5 6.5 0 0113 0z" />
+      <path d="M3 16h18M5 19h14" />
+    </>
+  ),
+  // a chip with its pins
+  pcb: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="1" />
+      <path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5" />
+    </>
+  ),
+  // a circle and a triangle
+  bauhaus: (
+    <>
+      <circle cx="8.5" cy="8.5" r="4.5" />
+      <path d="M14 20.5l4-7 4 7z" transform="translate(-2 -1)" />
+    </>
+  ),
+  // two bands of light
+  aurora: <path d="M3 10c3-4 6 2 9-1s6-5 9-2M3 16c3-4 6 2 9-1s6-5 9-2" />,
+  // an ensō, the brush circle
+  sumi: <path d="M18.5 8.5A7.5 7.5 0 1 0 16 18.2" strokeWidth={2.4} />,
+  // a square with a hard shadow
+  brutal: (
+    <>
+      <rect x="6" y="6" width="13" height="13" fill="currentColor" stroke="none" />
+      <rect x="3.5" y="3.5" width="13" height="13" fill="var(--night)" />
+    </>
+  ),
+};
+
+/** The look switcher's icon: a moon, a serif "Aa", a console prompt, or the new looks' own. */
 export function ThemeIcon({ theme }: { theme: Theme }) {
+  const skin = SKIN_ICONS[theme];
+  if (skin) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {skin}
+      </svg>
+    );
+  }
   if (theme === 'retro') {
     // A console prompt: >_
     return (

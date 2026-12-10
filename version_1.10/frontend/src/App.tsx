@@ -8,7 +8,7 @@ import { HomePage } from './site/pages/Home';
 import { AboutPage, HobbiesPage, NotFoundPage, SyncBotPage } from './site/pages/Pages';
 import { CaseStudyPage, WorkPage } from './site/pages/Work';
 import { stage } from './site/stage/director';
-import { currentTheme, ensureFonts, useTheme } from './site/theme';
+import { baseOf, currentTheme, ensureFonts, themeInfo, useTheme } from './site/theme';
 import { Footer, Nav, PageTransition, ScrollTopButton, StageCanvas } from './site/ui/Layout';
 
 /** "/#contact" and friends: scroll there once the page has rendered. */
@@ -27,7 +27,11 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const theme = useTheme();
 
-  useEffect(() => stage.setStyle(theme), [theme]);
+  // The base look's particle style, with the skin's own palette over it.
+  useEffect(() => {
+    stage.setStyle(baseOf(theme));
+    stage.setSkin(themeInfo(theme).particles ?? null);
+  }, [theme]);
 
   useEffect(() => {
     // The saved look's fonts must be in before any text is split into lines.

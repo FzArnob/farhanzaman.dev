@@ -110,6 +110,12 @@ const VERTEX = /* glsl */ `
   uniform float uStyle;
   uniform vec2 uRes;
   uniform float uGrid;
+  uniform float uSkin;
+  uniform vec3 uInk;
+  uniform vec3 uLight;
+  uniform vec3 uHot;
+  uniform vec3 uCold;
+  uniform float uGlow;
   uniform float uTwist;
   uniform vec3 uTwistAxis;
   attribute vec3 aFrom;
@@ -186,15 +192,43 @@ const VERTEX = /* glsl */ `
       // Dark: in flight a particle glows; the stream is what leads the eye.
       vColor = c;
     }
+
+    // A skin's own palette (styles/skins.css, theme.ts): teal parts take its
+    // hot colour, crimson parts its cold one, the rest its ink, the brightest
+    // its light colour.
+    if (uSkin > 0.5 && uStyle < 1.5) {
+      vec3 base = mix(uInk, uLight, smoothstep(0.45, 0.85, light));
+      vColor = mix(mix(base, uHot, teal), uCold, crimson);
+      if (uGlow > 0.5) gl_PointSize *= 1.7;
+    }
   }
 `;
 
 const FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   uniform float uStyle;
+  uniform float uSkin;
+  uniform float uSquare;
+  uniform float uGlow;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
+    if (uSkin > 0.5 && uStyle < 1.5) {
+      if (uSquare > 0.5) {
+        // Square points with hard edges.
+        vec2 q = abs(gl_PointCoord - 0.5);
+        if (max(q.x, q.y) > 0.36) discard;
+        gl_FragColor = vec4(vColor, vAlpha * uOpacity);
+        return;
+      }
+      if (uGlow > 0.5) {
+        // A soft orb: bright in the middle, fading wide.
+        float g = length(gl_PointCoord - 0.5);
+        float glow = smoothstep(0.5, 0.0, g);
+        gl_FragColor = vec4(vColor, glow * glow * vAlpha * uOpacity);
+        return;
+      }
+    }
     if (uStyle > 1.5) {
       // Square pixels, hard edges.
       if (vAlpha < 0.5) discard;
@@ -226,6 +260,15 @@ export interface StageOptions {
 }
 
 export type StageStyle = 'dark' | 'classic' | 'retro';
+/** A skin's particle palette (theme.ts ParticleSkin): rgb 0..1. */
+export interface StageSkin {
+  ink: [number, number, number];
+  light: [number, number, number];
+  hot: [number, number, number];
+  cold: [number, number, number];
+  square?: boolean;
+  glow?: boolean;
+}
 const STYLE_INDEX: Record<StageStyle, number> = { dark: 0, classic: 1, retro: 2 };
 
 export class Stage {
@@ -339,6 +382,13 @@ export class Stage {
         uPointer: { value: this.pointerWorld },
         uPush: { value: 0 },
         uStyle: { value: 0 },
+        uSkin: { value: 0 },
+        uInk: { value: new Vector3(1, 1, 1) },
+        uLight: { value: new Vector3(1, 1, 1) },
+        uHot: { value: new Vector3(1, 1, 1) },
+        uCold: { value: new Vector3(1, 1, 1) },
+        uSquare: { value: 0 },
+        uGlow: { value: 0 },
         uRes: { value: new Vector2(1, 1) },
         uGrid: { value: 6 },
         uTwist: { value: 0 },
@@ -444,6 +494,19 @@ export class Stage {
     return () => {
       this.watchers.delete(watcher);
     };
+  }
+
+  /** A skin's palette over the current style, or none (null). */
+  setSkin(skin: StageSkin | null) {
+    const u = this.material.uniforms;
+    u.uSkin.value = skin ? 1 : 0;
+    if (!skin) return;
+    (u.uInk.value as Vector3).set(...skin.ink);
+    (u.uLight.value as Vector3).set(...skin.light);
+    (u.uHot.value as Vector3).set(...skin.hot);
+    (u.uCold.value as Vector3).set(...skin.cold);
+    u.uSquare.value = skin.square ? 1 : 0;
+    u.uGlow.value = skin.glow ? 1 : 0;
   }
 
   /** Glow, ink or pixels. */

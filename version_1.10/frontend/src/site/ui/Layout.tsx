@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePortfolio } from '../data/portfolio';
@@ -17,7 +17,7 @@ import {
 } from '../motion/motion';
 import { mountStage, stage } from '../stage/director';
 import type { Pose } from '../stage/Stage';
-import { nextTheme, setTheme, takeKeptScroll, THEMES, useTheme } from '../theme';
+import { baseOf, ensureFonts, setTheme, takeKeptScroll, THEMES, themeInfo, useTheme, type Theme } from '../theme';
 import { track, trackPage, trackSections, type PageTag } from '../track';
 import { Icon, Mark, ThemeIcon } from './Icons';
 import { useResumeDownload } from '../resume/useResume';
@@ -77,25 +77,118 @@ const LINKS = [
   { to: '/#contact', label: 'Contact' },
 ];
 
-/** One button, three looks: dark → classic → retro. */
+/**
+ * The look picker: the button shows the current look's icon; a click opens a
+ * panel of all ten looks, each as a mini page in that look (its background,
+ * type, accent and signature decoration, with the real logo). Any one can be
+ * chosen from any other; choosing, clicking outside or Escape closes it.
+ */
 export function ThemeButton() {
   const theme = useTheme();
-  const next = nextTheme();
-  const label = THEMES.find((item) => item.id === theme)?.label ?? 'Dark';
-  const nextLabel = THEMES.find((item) => item.id === next)?.label ?? 'Dark';
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const current = themeInfo(theme);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        box.current?.querySelector<HTMLButtonElement>('.theme-button')?.focus();
+      }
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    // Every look's own type in its preview: fetch the fonts now, without waiting.
+    THEMES.forEach((item) => void ensureFonts(item.id));
+    // Start on the current look, so the arrow keys and Enter work at once.
+    box.current?.querySelector<HTMLButtonElement>('.theme-menu .is-on')?.focus();
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const choose = (next: Theme) => {
+    setOpen(false);
+    if (next === theme) return;
+    track('THEME', 'CLICK', `${theme.toUpperCase()}>${next.toUpperCase()}`);
+    void setTheme(next);
+  };
+
+  // The arrow keys move through the cards.
+  const onMenuKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>('.theme-menu button') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(at + step + items.length) % items.length]?.focus();
+  };
+
   return (
-    <button
-      type="button"
-      className="theme-button"
-      onClick={() => {
-        track('THEME', 'CLICK', `${theme.toUpperCase()}>${next.toUpperCase()}`);
-        void setTheme(next);
-      }}
-      aria-label={`Look: ${label}. Switch to ${nextLabel}`}
-      title={`${label} · switch to ${nextLabel}`}
-    >
-      <ThemeIcon theme={theme} />
-    </button>
+    <div ref={box} className={`theme-picker${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="theme-button"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Look: ${current.label}. Choose another`}
+        title={`Look: ${current.label}`}
+      >
+        <ThemeIcon theme={theme} />
+      </button>
+      {open && (
+        <div className="theme-menu" role="menu" aria-label="Looks" onKeyDown={onMenuKey}>
+          <p className="theme-menu-title">Choose a look</p>
+          <div className="theme-grid">
+            {THEMES.map((item) => {
+              const look = item.preview;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={item.id === theme}
+                  className={item.id === theme ? 'is-on' : ''}
+                  onClick={() => choose(item.id)}
+                >
+                  {/* A mini page in that look: the real logo, a headline in its type, its accent. */}
+                  <span
+                    className="theme-card"
+                    aria-hidden="true"
+                    style={{
+                      background: look.deco ? `${look.deco}, ${look.bg}` : look.bg,
+                      color: look.fg,
+                      border: look.border ?? '1px solid rgba(127,127,127,.25)',
+                      fontFamily: look.font,
+                    }}
+                  >
+                    <span className="theme-card-logo">
+                      <Mark size={13} />
+                    </span>
+                    <b>Living tools</b>
+                    <i style={{ background: look.fg }} />
+                    <i style={{ background: look.fg }} className="short" />
+                    <span className="theme-card-btn" style={{ background: look.accent, color: look.onAccent, borderRadius: look.radius }}>
+                      Work
+                    </span>
+                  </span>
+                  <span className="theme-name">
+                    {item.label}
+                    {item.id === theme && <Icon name="check" size={13} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -228,13 +321,15 @@ export function PageTransition() {
     setRun((value) => value + 1);
   }, [pathname]);
   if (!run) return null;
-  const cells = theme === 'retro' ? Array.from({ length: 96 }, (_, i) => i) : [];
+  // The base look's cover, in the skin's colours (it reads the page's tokens).
+  const base = baseOf(theme);
+  const cells = base === 'retro' ? Array.from({ length: 96 }, (_, i) => i) : [];
   return (
-    <div key={run} className={`pt pt-${theme}`} aria-hidden="true">
-      {theme === 'retro' &&
+    <div key={run} className={`pt pt-${base} pt-skin-${theme}`} aria-hidden="true">
+      {base === 'retro' &&
         cells.map((i) => <i key={i} style={{ ['--d' as string]: `${((i * 37) % 96) / 96}` }} />)}
-      {theme === 'dark' && <span className="pt-line" />}
-      {theme === 'classic' && <span className="pt-fold" />}
+      {base === 'dark' && <span className="pt-line" />}
+      {base === 'classic' && <span className="pt-fold" />}
     </div>
   );
 }

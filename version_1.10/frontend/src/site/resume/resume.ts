@@ -65,6 +65,15 @@ const LOOKS: Record<Theme, Look> = {
     band: '#fbf4e2',
     muted: '#555b75',
   },
+  // The new looks: the page stays white and the fonts standard (ATS); colour
+  // follows the look, darkened where needed to print well.
+  blueprint: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#0b2f6e', heading: '#0d3b8a', link: '#0d3b8a', rule: '#c3d5f1', band: '#edf3fc', muted: '#4b5f80' },
+  neon: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#14062f', heading: '#a3129b', link: '#0b7f8c', rule: '#e6c8ef', band: '#fbeffd', muted: '#5d4b70' },
+  pcb: { body: 'Helvetica', head: 'Courier', size: 9.2, name: '#0b3d24', heading: '#0b5e36', link: '#9a6a1c', rule: '#c5dfcf', band: '#edf6f0', muted: '#4b6253' },
+  bauhaus: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#111111', heading: '#c81e16', link: '#1f4bd1', rule: '#e3dccb', band: '#fdf3cf', muted: '#555048' },
+  aurora: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#14161f', heading: '#5a3ae0', link: '#00876f', rule: '#ddd6fb', band: '#f2eeff', muted: '#5f6578' },
+  sumi: { body: 'Times', head: 'Times', size: 10.1, name: '#1a1714', heading: '#1a1714', link: '#b32b22', rule: '#ddd3c3', band: '#f6f1e7', muted: '#6b6156' },
+  brutal: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#000000', heading: '#000000', link: '#000000', rule: '#000000', band: '#f2ffb0', muted: '#333333' },
 };
 
 /* ------------------------------------------------------------- the text */

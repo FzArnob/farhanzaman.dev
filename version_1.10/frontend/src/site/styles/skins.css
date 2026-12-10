@@ -1,0 +1,721 @@
+/* ================================================================ looks */
+
+/*
+ * The look picker, and the seven looks that build on dark or classic
+ * (theme.ts). <html data-theme> is the base look, so everything the base look
+ * styles stays; <html data-skin> adds the look's own colours, type, background
+ * and details here. The logo, the photo and SyncBot keep their shapes.
+ * Loaded after themes.css, with html[...] for the specificity to win.
+ */
+
+/* ------------------------------------------------------------- picker */
+
+.theme-picker {
+  position: relative;
+}
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 50;
+  width: min(620px, calc(100vw - 2 * var(--pad)));
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: theme-menu-in 0.3s var(--ease) both;
+}
+@keyframes theme-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+.theme-menu-title {
+  margin: 0 4px 10px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.theme-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  border-radius: 12px;
+}
+/* The mini page. */
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 92px;
+  padding: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s;
+}
+.theme-card-logo {
+  display: flex;
+  line-height: 0;
+}
+.theme-card b {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.theme-card i {
+  display: block;
+  width: 70%;
+  height: 3px;
+  border-radius: 2px;
+  opacity: 0.35;
+}
+.theme-card i.short {
+  width: 45%;
+}
+.theme-card-btn {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 2px 7px;
+  font: 600 8.5px/1.5 system-ui, sans-serif;
+}
+.theme-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.theme-grid button:is(:hover, :focus-visible) .theme-card {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+.theme-grid button:focus-visible {
+  outline: none;
+}
+.theme-grid button:focus-visible .theme-card {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.theme-grid button.is-on .theme-card {
+  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--signal);
+}
+.theme-grid button.is-on .theme-name {
+  color: var(--text);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .theme-menu {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    right: var(--pad);
+    left: var(--pad);
+    width: auto;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+  }
+  .theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .theme-card {
+    height: 84px;
+  }
+}
+html[data-theme='retro'] .theme-menu,
+html[data-theme='classic'] .theme-menu {
+  border-radius: 0;
+}
+
+/* ----------------------------------------------- shared: on the classic base */
+
+/* Classic sets type in italic serif in places; the looks built on it use their own faces upright. */
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) * {
+  font-style: normal !important;
+}
+/* Classic's drop cap belongs to its print look (Sumi keeps it, in red). */
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-intro::first-letter,
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-copy .hero-intro::first-letter {
+  float: none;
+  font: inherit;
+  padding: 0;
+  color: inherit;
+}
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='sumi'], [data-skin='brutal']) body {
+  font-size: 17px;
+}
+
+/* --------------------------------------------------------- 4 Blueprint */
+
+html[data-skin='blueprint'] {
+  --night: #0d3b8a;
+  --surface: #0f4499;
+  --raise: #134da8;
+  --line: rgba(234, 243, 255, 0.18);
+  --line-2: rgba(234, 243, 255, 0.34);
+  --text: #eaf3ff;
+  --soft: #dbe8ff;
+  --dim: #b9d0f5;
+  --faint: #9db8e6;
+  --signal: #ffffff;
+  --signal-2: #ffd166;
+  --signal-soft: rgba(255, 255, 255, 0.12);
+  --accent: #ffd166;
+  --accent-soft: rgba(255, 209, 102, 0.14);
+  --sans: 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+/* The drafting grid: fine lines every 24px, bold every 120px. */
+html[data-skin='blueprint'] body {
+  background:
+    linear-gradient(rgba(234, 243, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(234, 243, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgba(234, 243, 255, 0.14) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(234, 243, 255, 0.14) 1px, transparent 1px) 0 0 / 120px 120px,
+    var(--night);
+  background-attachment: fixed;
+}
+html[data-skin='blueprint'] .grain {
+  display: none;
+}
+html[data-skin='blueprint'] :is(h1, h2, .hero-title) {
+  letter-spacing: -0.025em;
+}
+html[data-skin='blueprint'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .theme-card, .sw-spec, .sw-layer, .sw-problem, .sw-shot, .agent-hello, .agent-is-panel) {
+  border-radius: 0;
+}
+html[data-skin='blueprint'] .btn {
+  font: 600 13px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html[data-skin='blueprint'] .btn-solid {
+  background: var(--text);
+  color: var(--night);
+}
+html[data-skin='blueprint'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border-style: dashed;
+  border-color: var(--line-2);
+}
+html[data-skin='blueprint'] :is(.kicker, .sw-num) {
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------- 5 Neon Noir */
+
+html[data-skin='neon'] {
+  --night: #0a0420;
+  --surface: #140a33;
+  --raise: #1c0f45;
+  --line: rgba(253, 242, 255, 0.12);
+  --line-2: rgba(253, 242, 255, 0.22);
+  --text: #fdf2ff;
+  --soft: #efdfff;
+  --dim: #c9b0e8;
+  --faint: #a089c4;
+  --signal: #29f0ff;
+  --signal-2: #8af8ff;
+  --signal-soft: rgba(41, 240, 255, 0.12);
+  --accent: #ff3df2;
+  --accent-soft: rgba(255, 61, 242, 0.14);
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+/* A glow on the horizon, and a grid floor that rolls toward you. */
+html[data-skin='neon'] body::before {
+  content: '';
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 38vh;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(41, 240, 255, 0.45) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(41, 240, 255, 0.45) 1px, transparent 1px) 0 0 / 56px 100%;
+  transform: perspective(360px) rotateX(64deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+  animation: neon-floor 2.8s linear infinite;
+}
+html[data-skin='neon'] body {
+  background: radial-gradient(70% 45% at 50% 100%, rgba(255, 61, 242, 0.32), transparent 70%), var(--night);
+  background-attachment: fixed;
+}
+@keyframes neon-floor {
+  to {
+    background-position: 0 32px, 0 0;
+  }
+}
+html[data-skin='neon'] :is(h1, h2, .hero-title, .nav-brand-name) {
+  font-family: 'Orbitron', var(--sans);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+html[data-skin='neon'] :is(h1, .hero-title) {
+  text-shadow:
+    0 0 6px rgba(255, 61, 242, 0.9),
+    0 0 24px rgba(255, 61, 242, 0.6),
+    0 0 48px rgba(123, 43, 255, 0.5);
+}
+html[data-skin='neon'] .btn {
+  font-family: 'Orbitron', var(--sans);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+html[data-skin='neon'] .btn-solid {
+  background: linear-gradient(90deg, #ff3df2, #7b2bff);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(255, 61, 242, 0.55);
+}
+html[data-skin='neon'] .btn-ghost {
+  border-color: rgba(41, 240, 255, 0.6);
+  box-shadow: inset 0 0 12px rgba(41, 240, 255, 0.15);
+}
+html[data-skin='neon'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  box-shadow: 0 0 0 1px rgba(255, 61, 242, 0.3), 0 0 26px rgba(123, 43, 255, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='neon'] body::before {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------- 6 Circuit */
+
+html[data-skin='pcb'] {
+  --night: #0b3d24;
+  --surface: #0e4a2c;
+  --raise: #125535;
+  --line: rgba(233, 227, 208, 0.14);
+  --line-2: rgba(233, 227, 208, 0.28);
+  --text: #eafff1;
+  --soft: #d3f3df;
+  --dim: #a9d4b8;
+  --faint: #86b597;
+  --signal: #f2b544;
+  --signal-2: #ffd98a;
+  --signal-soft: rgba(242, 181, 68, 0.14);
+  --accent: #4dff88;
+  --accent-soft: rgba(77, 255, 136, 0.12);
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+/* Copper traces running under the board. */
+html[data-skin='pcb'] body {
+  background:
+    linear-gradient(90deg, transparent 0 18%, rgba(201, 141, 46, 0.16) 18% 18.25%, transparent 18.25%),
+    linear-gradient(transparent 0 62%, rgba(201, 141, 46, 0.16) 62% 62.3%, transparent 62.3%),
+    linear-gradient(90deg, transparent 0 81%, rgba(201, 141, 46, 0.12) 81% 81.2%, transparent 81.2%),
+    radial-gradient(circle at 18.1% 62.1%, rgba(242, 181, 68, 0.5) 0 5px, transparent 6px),
+    var(--night);
+  background-attachment: fixed;
+}
+html[data-skin='pcb'] :is(h1, h2, .hero-title) {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+/* Monospace runs wide: a smaller headline, three lines on a desktop. */
+html[data-skin='pcb'] .hero .hero-title {
+  max-width: 17ch;
+  font-size: clamp(30px, 4.7vw, 72px);
+}
+html[data-skin='pcb'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-card, .sw-layer, .sw-problem, .sw-spec, .sw-shot) {
+  border-radius: 4px;
+}
+html[data-skin='pcb'] .btn {
+  font: 600 13px var(--mono);
+}
+html[data-skin='pcb'] .btn-solid {
+  background: linear-gradient(#f6c76a, #c98d2e);
+  color: #2a1a00;
+}
+html[data-skin='pcb'] .btn-ghost {
+  border-color: #c98d2e;
+}
+html[data-skin='pcb'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border-color: rgba(201, 141, 46, 0.6);
+}
+
+/* ----------------------------------------------------------- 7 Bauhaus */
+
+html[data-skin='bauhaus'] {
+  --night: #f2ebdc;
+  --surface: #e9e0cc;
+  --raise: #e2d7bf;
+  --line: rgba(17, 17, 17, 0.16);
+  --line-2: rgba(17, 17, 17, 0.34);
+  --text: #111111;
+  --soft: #1f1f1f;
+  --dim: #3f3a33;
+  --faint: #625b50;
+  --signal: #1f4bd1;
+  --signal-2: #1f4bd1;
+  --signal-soft: rgba(31, 75, 209, 0.1);
+  --accent: #e1251b;
+  --accent-soft: rgba(225, 37, 27, 0.1);
+  --serif: 'Archivo Black', 'Inter', sans-serif;
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'Inter', system-ui, sans-serif;
+}
+/* A yellow sun and a blue triangle, composed behind the page. */
+html[data-skin='bauhaus'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 92% 22%, #f7c21a 0 15vmax, transparent calc(15vmax + 1px)),
+    conic-gradient(from 150deg at 6% 104%, #1f4bd1 0 60deg, transparent 60deg);
+  opacity: 0.85;
+}
+html[data-skin='bauhaus'] :is(h1, h2, .hero-title) {
+  font-family: 'Archivo Black', var(--sans);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+/* Wide capitals: a smaller headline, so the buttons stay on the first screen. */
+html[data-skin='bauhaus'] .hero .hero-title {
+  max-width: 15ch;
+  font-size: clamp(32px, 4.9vw, 74px);
+  line-height: 1.02;
+}
+html[data-skin='bauhaus'] :is(.btn, .chip, .theme-button, .nav-menu) {
+  border-radius: 0;
+  border-width: 3px;
+  border-color: #111;
+}
+html[data-skin='bauhaus'] .btn {
+  font: 800 13px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html[data-skin='bauhaus'] .btn-solid {
+  background: #e1251b;
+  color: #fff;
+}
+html[data-skin='bauhaus'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border: 3px solid #111;
+  background: #f2ebdc;
+  box-shadow: 8px 8px 0 #1f4bd1;
+}
+
+/* ------------------------------------------------------------ 8 Aurora */
+
+html[data-skin='aurora'] {
+  --night: #f5f6fb;
+  --surface: #ffffff;
+  --raise: #eef0f8;
+  --line: rgba(20, 22, 31, 0.1);
+  --line-2: rgba(20, 22, 31, 0.2);
+  --text: #14161f;
+  --soft: #252938;
+  --dim: #464c5f;
+  --faint: #676d82;
+  --signal: #6d4aff;
+  --signal-2: #5a3ae0;
+  --signal-soft: rgba(109, 74, 255, 0.1);
+  --accent: #00a88f;
+  --accent-soft: rgba(0, 168, 143, 0.1);
+  --serif: 'Bricolage Grotesque', 'Inter', sans-serif;
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'Inter', system-ui, sans-serif;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-blur: blur(18px) saturate(160%);
+  --glass-radius: 18px;
+}
+/* Two bands of light drifting behind everything. */
+html[data-skin='aurora'] body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 75% 20%, rgba(185, 166, 255, 0.7), transparent 70%),
+    radial-gradient(35% 32% at 65% 75%, rgba(127, 240, 221, 0.6), transparent 70%),
+    radial-gradient(30% 30% at 15% 60%, rgba(255, 196, 230, 0.35), transparent 70%);
+  filter: blur(30px);
+  animation: aurora-drift 18s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  to {
+    transform: translate(-6%, 5%) scale(1.08);
+  }
+}
+html[data-skin='aurora'] :is(h1, h2, .hero-title) {
+  font-family: 'Bricolage Grotesque', var(--sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+/* Solid ink: the intro sets the headline letter by letter, which a gradient clip can't follow. */
+html[data-skin='aurora'] .hero-title {
+  color: #14161f;
+}
+html[data-skin='aurora'] :is(.btn, .chip, .theme-button, .nav-menu) {
+  border-radius: 999px;
+}
+html[data-skin='aurora'] .btn {
+  font: 600 14px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-skin='aurora'] .btn-solid {
+  background: #14161f;
+  color: #fff;
+}
+html[data-skin='aurora'] :is(.sw-layer, .sw-problem, .sw-spec, .sw-shot, .theme-menu, .agent-hello) {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 18px 44px rgba(60, 40, 140, 0.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='aurora'] body::before {
+    animation: none;
+  }
+}
+
+/* -------------------------------------------------------------- 9 Sumi */
+
+html[data-skin='sumi'] {
+  --night: #f3ede2;
+  --surface: #ebe3d4;
+  --raise: #e4dac8;
+  --line: rgba(26, 23, 20, 0.16);
+  --line-2: rgba(26, 23, 20, 0.32);
+  --text: #1a1714;
+  --soft: #2e2924;
+  --dim: #564d44;
+  --faint: #776c60;
+  --signal: #1a1714;
+  --signal-2: #3b352e;
+  --signal-soft: rgba(26, 23, 20, 0.08);
+  --accent: #b32b22;
+  --accent-soft: rgba(179, 43, 34, 0.1);
+  --serif: 'Shippori Mincho', Georgia, serif;
+  --sans: 'Shippori Mincho', Georgia, serif;
+  --mono: 'Shippori Mincho', Georgia, serif;
+}
+/* Ink washes on the paper, and 仕事 (work) as a faint vertical watermark. */
+html[data-skin='sumi'] body::before {
+  content: '仕事';
+  position: fixed;
+  right: 2vw;
+  top: 14vh;
+  z-index: 0;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+  font: 800 clamp(70px, 10vw, 150px) / 1 'Shippori Mincho', serif;
+  letter-spacing: 0.25em;
+  color: rgba(26, 23, 20, 0.06);
+}
+html[data-skin='sumi'] body {
+  background:
+    radial-gradient(40% 30% at 82% 26%, rgba(26, 23, 20, 0.08), transparent 70%),
+    radial-gradient(30% 22% at 20% 80%, rgba(26, 23, 20, 0.05), transparent 70%),
+    var(--night);
+  background-attachment: fixed;
+}
+html[data-skin='sumi'] :is(h1, h2, .hero-title) {
+  font-family: 'Shippori Mincho', serif;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+html[data-skin='sumi'] .hero .hero-intro::first-letter {
+  color: #b32b22;
+}
+html[data-skin='sumi'] :is(.kicker, .sw-num, .sw-problem-n) {
+  color: #b32b22;
+}
+html[data-skin='sumi'] .btn-solid {
+  background: #1a1714;
+  color: #f3ede2;
+}
+
+/* --------------------------------------------------------- 10 Brutalist */
+
+html[data-skin='brutal'] {
+  --night: #fbfbf7;
+  --surface: #ffffff;
+  --raise: #f0f0ea;
+  --line: rgba(0, 0, 0, 0.22);
+  --line-2: #000000;
+  --text: #000000;
+  --soft: #111111;
+  --dim: #262626;
+  --faint: #444444;
+  --signal: #000000;
+  --signal-2: #000000;
+  --signal-soft: rgba(0, 0, 0, 0.08);
+  --accent: #ff4d00;
+  --accent-soft: rgba(255, 77, 0, 0.12);
+  --serif: 'Archivo Black', 'Inter', sans-serif;
+  --sans: 'JetBrains Mono', ui-monospace, monospace;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+html[data-skin='brutal'] ::selection {
+  background: #e7ff3d;
+  color: #000;
+}
+html[data-skin='brutal'] :is(h1, h2, .hero-title) {
+  font-family: 'Archivo Black', sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-card, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel) {
+  border-radius: 0;
+}
+html[data-skin='brutal'] .btn {
+  border: 3px solid #000;
+  font: 700 13px var(--mono);
+  text-transform: uppercase;
+  box-shadow: 5px 5px 0 #000;
+  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
+}
+html[data-skin='brutal'] .btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #000;
+}
+html[data-skin='brutal'] .btn-solid {
+  background: #e7ff3d;
+  color: #000;
+}
+html[data-skin='brutal'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border: 3px solid #000;
+  background: #fff;
+  box-shadow: 10px 10px 0 #000;
+}
+html[data-skin='brutal'] main a:not(.btn):not(.row):not(.next) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------ the play button, per look */
+/*
+ * The preview button sits beside the theme button, so it takes that
+ * button's shape: its corners, its border and its weight. The progress ring
+ * reads the corner radius (Layout.tsx), so a pill stays a pill as it widens.
+ */
+html[data-skin='blueprint'] .preview-ctl {
+  --ring-a: var(--accent);
+  --ring-b: var(--signal);
+  border-radius: 0;
+}
+html[data-skin='blueprint'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+html[data-skin='blueprint'] .preview-rate {
+  color: var(--accent);
+}
+
+html[data-skin='neon'] .preview-ctl {
+  --ring-a: #ff3df2;
+  --ring-b: #29f0ff;
+}
+html[data-skin='neon'] .preview-ctl.is-running {
+  background: rgba(255, 61, 242, 0.1);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 0 18px rgba(255, 61, 242, 0.35);
+}
+html[data-skin='neon'] .preview-ring-run {
+  filter: drop-shadow(0 0 3px rgba(255, 61, 242, 0.9));
+}
+html[data-skin='neon'] .preview-rate {
+  font-family: 'Orbitron', var(--sans);
+  font-size: 11px;
+  color: #29f0ff;
+}
+
+html[data-skin='pcb'] .preview-ctl {
+  --ring-a: #f6c76a;
+  --ring-b: #4dff88;
+  border-radius: 4px;
+}
+html[data-skin='pcb'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+
+/* Bauhaus: a square in a 3px black frame; the progress is drawn over it in red and blue. */
+html[data-skin='bauhaus'] .preview-ctl {
+  --ring-a: #e1251b;
+  --ring-b: #1f4bd1;
+  border-radius: 0;
+  color: #111;
+  box-shadow: inset 0 0 0 3px #111;
+}
+html[data-skin='bauhaus'] .preview-ring-run {
+  stroke-width: 4;
+}
+html[data-skin='bauhaus'] .preview-rate {
+  font: 800 13px var(--sans);
+  color: #e1251b;
+}
+
+/* Aurora: a pill, like the theme button and the hero buttons. */
+html[data-skin='aurora'] .preview-ctl {
+  --ring-a: #6d4aff;
+  --ring-b: #00a88f;
+  border-radius: 999px;
+}
+html[data-skin='aurora'] .preview-ctl.is-running {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-skin='aurora'] .preview-ring-run {
+  stroke-linecap: round;
+}
+html[data-skin='aurora'] .preview-rate {
+  font: 600 13px var(--sans);
+  color: var(--signal);
+}
+
+html[data-skin='sumi'] .preview-ctl {
+  --ring-a: #b32b22;
+  --ring-b: #1a1714;
+}
+html[data-skin='sumi'] .preview-rate {
+  font-style: normal;
+  color: #b32b22;
+}
+
+html[data-skin='brutal'] .preview-ctl {
+  --ring-a: #000;
+  --ring-b: #ff4d00;
+  border-radius: 0;
+}
+html[data-skin='brutal'] .preview-ctl.is-running {
+  background: #e7ff3d;
+}
+html[data-skin='brutal'] .preview-rate {
+  font: 700 12.5px var(--mono);
+  color: #000;
+}
