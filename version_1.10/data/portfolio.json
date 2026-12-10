@@ -67,9 +67,9 @@
     ],
     "about": [
       "I've liked maths and machines since school. At Dhaka College I ran the science club and organised a national science fair. At BRAC University I studied computer science and wrote my thesis on pose estimation: teaching a model to read behaviour from the way people stand and move.",
-      "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of a 270k-line PowerBuilder system rebuilt for the web, and now make a patent system behave exactly like the one it replaces.",
-      "The work I enjoy most is where a real business problem meets AI. For an investor relations team I helped build a platform that listens to their meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
-      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR meeting assistant I built for an investor relations team is one too.",
+      "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of Shin-Etsu Chemical's CyberBridge System (CBS), a 270k-line PowerBuilder system rebuilt for the web, and now make their Patent Management System (PAT) behave exactly like the one it replaces.",
+      "The work I enjoy most is where a real business problem meets AI. For CEC, a Tokyo Stock Exchange Prime-listed system integrator, I helped build an investor-relations platform that listens to meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
+      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR Meeting Assistant I helped build for CEC is one too.",
       "Whatever the project, I start the same way. I learn the problem's story from the people who live it, work out what they need rather than only what they ask for, and design the whole solution around that, from the data to the screen they use every day.",
       "Away from the keyboard I draw, paint and take photos. I also play Valorant and post the best moments on my channel, Run Fz Run."
     ],
@@ -116,13 +116,13 @@
       "value": 6,
       "suffix": "",
       "label": "enterprise projects",
-      "basis": "IR meeting assistant, data integration platform, patent cost system, Pocketalk Ventana, Tribel, Clothelo"
+      "basis": "IR Meeting Assistant, CyberBridge System (CBS), Patent Management System (PAT), Pocketalk Ventana, Tribel, Clothelo"
     },
     {
       "value": 9,
       "suffix": "",
       "label": "AI-infused products",
-      "basis": "3D Explainer Studio, Golpo Studio, AI Ink Studio, SyncBot, ADIT, Silicon Agent, Simba, IR meeting assistant, Clothelo"
+      "basis": "3D Explainer Studio, Golpo Studio, AI Ink Studio, SyncBot, ADIT, Silicon Agent, Simba, IR Meeting Assistant, Clothelo"
     },
     {
       "value": 1.36,
@@ -333,7 +333,7 @@
       "name": "3D Explainer Studio",
       "group": "living-tools",
       "featured": true,
-      "order": 1,
+      "order": 7,
       "tagline": "Give it a topic and it hands back a finished 3D explainer video.",
       "kind": "Desktop studio",
       "status": "In use",
@@ -473,7 +473,7 @@
       "name_local": "গল্প স্টুডিও",
       "group": "living-tools",
       "featured": true,
-      "order": 2,
+      "order": 8,
       "tagline": "Animated Bangla story videos with a lesson, from a three-line idea.",
       "kind": "Desktop studio",
       "status": "In use",
@@ -619,7 +619,7 @@
       "name": "AI Ink Studio",
       "group": "living-tools",
       "featured": true,
-      "order": 3,
+      "order": 9,
       "tagline": "Drawing-timelapse reels that get planned, made and posted on their own.",
       "kind": "Desktop app",
       "status": "In use",
@@ -772,7 +772,7 @@
       "name": "SyncBot",
       "group": "models-agents",
       "featured": true,
-      "order": 4,
+      "order": 10,
       "tagline": "The assistant on this site. Free to run, and honest about its limits.",
       "kind": "AI assistant (web)",
       "status": "Live",
@@ -912,8 +912,8 @@
       "slug": "adit",
       "name": "Adit",
       "group": "models-agents",
-      "featured": false,
-      "order": 5,
+      "featured": true,
+      "order": 11,
       "tagline": "Finds every kill in hours of gameplay and cuts them to the beat.",
       "kind": "Desktop app",
       "status": "In use",
@@ -1048,7 +1048,7 @@
       "name": "Silicon Agent",
       "group": "models-agents",
       "featured": false,
-      "order": 6,
+      "order": 12,
       "tagline": "An agent that plans and posts a month of content for a social channel.",
       "kind": "Desktop app and agent",
       "status": "Prototype",
@@ -1155,7 +1155,7 @@
       "name": "Simba",
       "group": "models-agents",
       "featured": false,
-      "order": 7,
+      "order": 13,
       "tagline": "My first fine-tune: a customer support agent for online shops.",
       "kind": "Fine-tuned model",
       "status": "Research",
@@ -1231,8 +1231,8 @@
       "slug": "cutetube",
       "name": "CuteTube",
       "group": "products",
-      "featured": true,
-      "order": 8,
+      "featured": false,
+      "order": 14,
       "tagline": "Browse YouTube, Instagram, Facebook and TikTok without ads, and keep what you want.",
       "kind": "Windows app",
       "status": "Released",
@@ -1354,7 +1354,7 @@
       "name": "CuteMute",
       "group": "products",
       "featured": false,
-      "order": 9,
+      "order": 15,
       "tagline": "One key to mute your microphone.",
       "kind": "Windows app",
       "status": "Released",
@@ -1469,7 +1469,7 @@
       "name": "Tally",
       "group": "products",
       "featured": false,
-      "order": 10,
+      "order": 16,
       "tagline": "Books for small shops and makers: stock, costs, and who owes what.",
       "kind": "Web and mobile app",
       "status": "In development",
@@ -1569,13 +1569,13 @@
       "name": "IR Meeting Assistant",
       "group": "client-work",
       "featured": true,
-      "order": 11,
-      "tagline": "An AI platform that turns investor meetings into transcripts, sorted questions and minutes.",
+      "order": 1,
+      "tagline": "An investor-relations GenAI platform that turns meetings into transcripts, sorted questions and minutes.",
       "kind": "AI web platform",
       "status": "Delivered (UAT)",
       "visibility": "client",
       "client": {
-        "name": "Confidential: a Japanese IT solutions company",
+        "name": "CEC (Computer Engineering & Consulting), Japan",
         "via": "BJIT Group",
         "url": null
       },
@@ -1584,8 +1584,8 @@
         "end": "2026-07"
       },
       "role": "Full-stack developer (Python / FastAPI)",
-      "team": "3 developers on our side, working with the client's engineers",
-      "summary": "A platform that helps a company's investor relations team prepare for and record investor and board meetings. They upload the audio and documents; the system transcribes the meeting, splits it into questions and answers, sorts each investor question into categories, and writes the minutes. Around the AI sits a full business app: meetings, users, permissions, categories, files and a job queue.",
+      "team": "3 developers on the IR Meeting Assistant, in a 7-engineer team (5 offshore, 2 onsite QA/bridge in Japan) across both platforms",
+      "summary": "The IR Meeting Assistant is one of two investor-relations GenAI platforms delivered in parallel for CEC, a Tokyo Stock Exchange Prime-listed system integrator in Japan; I worked on this one. IR staff upload meeting audio and documents; the system transcribes the meeting, splits it into questions and answers, sorts each investor question into categories and writes the minutes, on a multi-provider LLM layer that switches between Claude, Vertex AI and Azure OpenAI. Around the AI sits a full business app: meetings, users, permissions, categories, files and a job queue.",
       "story": {
         "problem": "An investor relations team prepares for every investor and board meeting by guessing what will be asked, and afterwards someone has to turn hours of audio into minutes and sort every question by topic. It's slow, and the result depends on who does it.",
         "people": "IR staff who run and record the meetings, managers who review the minutes, and admins who decide who can see which meetings.",
@@ -1603,7 +1603,7 @@
         "Meeting list with participants and processing status",
         "Users, roles and permissions that apply at once; file access by user group",
         "Background job queue with live status; failed jobs can be run again",
-        "Several AI providers, with Azure OpenAI as a fallback"
+        "A multi-provider LLM layer that switches between Claude, Vertex AI and Azure OpenAI"
       ],
       "contributions": [
         {
@@ -1730,7 +1730,7 @@
         {
           "title": "Never stuck on one AI provider",
           "problem": "An AI provider can be down or slow at the moment a meeting needs processing.",
-          "fix": "Claude and Vertex AI do the analysis and writing, with Azure OpenAI as a fallback."
+          "fix": "A multi-provider LLM layer that switches between Claude, Vertex AI and Azure OpenAI."
         }
       ],
       "links": {
@@ -1747,44 +1747,42 @@
     },
     {
       "slug": "data-integration-platform",
-      "name": "Data Integration and Access Platform",
+      "name": "CyberBridge System (CBS)",
       "group": "client-work",
       "featured": true,
-      "order": 12,
-      "tagline": "A 270k-line PowerBuilder system rebuilt for the web, with every legacy rule kept.",
+      "order": 2,
+      "tagline": "A 270k-line PowerBuilder system rebuilt in Spring Boot and React, with every legacy rule kept.",
       "kind": "Enterprise web app (legacy migration)",
       "status": "Delivered",
       "visibility": "client",
       "client": {
-        "name": "Confidential: a large Japanese manufacturer",
+        "name": "Shin-Etsu Chemical, Japan",
         "via": "BJIT Group",
         "url": null
       },
       "period": {
-        "start": "2025-09",
-        "end": "2026-02"
+        "start": "2025-07",
+        "end": "2026-05"
       },
       "role": "Lead backend developer",
-      "team": "7 backend and 8 frontend engineers",
-      "summary": "A large manufacturer replaced a PowerBuilder desktop system of about 270k lines and 100+ windows with a web app. Half of it runs security and access for the whole company; the other half is a data-integration hub. The new system had to keep the old business rules, messages and Oracle stored procedures. I was the top backend contributor and wrote about 60% of the final backend.",
+      "team": "18 engineers: 15 offshore (7 backend, 8 frontend) and 3 onsite QA/bridge in Japan",
+      "summary": "Shin-Etsu Chemical's CyberBridge System moves order, batch and shipping data between offices, plants and partners. It was migrated from a PowerBuilder desktop app of about 270k lines and 100+ windows to Spring Boot and React, and had to keep the old business rules and messages. I was the top backend contributor and wrote about 60% of the final backend.",
       "story": {
-        "problem": "A 270k-line desktop system ran the company's access control and data feeds. It had to move to the web without changing a single rule people depended on.",
-        "people": "Administrators managing access for the whole company, and staff moving data between systems.",
+        "problem": "A 270k-line desktop system moved the company's order, batch and shipping data. It had to move to the web without changing a single rule people depended on.",
+        "people": "Staff at offices and plants who move data between systems, and the administrators who look after it.",
         "approach": "Keep the legacy rules where they live, in the original Oracle procedures; replace scattered checks with one permission framework; build shared pieces every screen reuses."
       },
       "features": [
-        "Login, passwords and screen lock",
-        "Users, terminals, screens, departments and special permissions",
-        "System initialisation",
-        "Table, item and column masters",
+        "Sign-in and access management",
+        "Master data maintenance",
         "A data-reference viewer for any table",
-        "Import counts and file layouts",
-        "Mail-notification settings"
+        "Data imports and file layouts",
+        "Notification settings"
       ],
       "contributions": [
         {
           "title": "Sign-in and security",
-          "detail": "Spring Security with JWT and refresh tokens; login checks the user's host and IP against terminal masters and logs every attempt"
+          "detail": "Spring Security with JWT and refresh tokens, with every sign-in logged"
         },
         {
           "title": "Permission framework",
@@ -1792,7 +1790,7 @@
         },
         {
           "title": "Legacy procedures",
-          "detail": "Login, password check and logout call the original Oracle procedures, so the rules match exactly"
+          "detail": "Key flows call the original Oracle procedures, so the rules match exactly"
         },
         {
           "title": "Screens",
@@ -1826,7 +1824,7 @@
         },
         {
           "part": "Security",
-          "detail": "JWT, terminal checks, AOP permission aspect"
+          "detail": "JWT and an AOP permission aspect"
         },
         {
           "part": "Data",
@@ -1891,7 +1889,7 @@
         {
           "title": "Keeping rules people depend on",
           "problem": "The new web app had to behave exactly like a 270k-line PowerBuilder system.",
-          "fix": "Login, password checks and logout call the original Oracle procedures, so the rules match exactly, and every module returns the legacy message codes."
+          "fix": "Key flows call the original Oracle procedures, so the rules match exactly, and every module returns the legacy message codes."
         },
         {
           "title": "Permission checks everywhere",
@@ -1923,39 +1921,39 @@
     },
     {
       "slug": "patent-cost-system",
-      "name": "Patent Cost and Inventor Compensation System",
+      "name": "Patent Management System (PAT)",
       "group": "client-work",
       "featured": true,
-      "order": 13,
-      "tagline": "A patent system moved from PowerBuilder to the web, behaving exactly like the old one.",
+      "order": 3,
+      "tagline": "A patent management system moved from PowerBuilder to the web, behaving exactly like the old one.",
       "kind": "Enterprise web app (legacy migration)",
       "status": "In progress",
       "visibility": "client",
       "client": {
-        "name": "Confidential: a large Japanese manufacturer",
+        "name": "Shin-Etsu Chemical, Japan",
         "via": "BJIT Group",
         "url": null
       },
       "period": {
-        "start": "2026-09",
+        "start": "2026-08",
         "end": null
       },
       "role": "Full-stack developer (Spring Boot + React)",
-      "team": "9 developers per repository",
-      "summary": "A large manufacturer is moving its PowerBuilder patent-management system (147 windows, about 280k lines) to the web. The rule is that the web app must behave exactly like the old one: the same numbers, sort order, messages, keys and focus. My job is closing every gap found in QA, with the legacy app as the reference, and proving each fix with measurements. Since joining I'm the top backend contributor by commits.",
+      "team": "14 engineers: 10 offshore and 4 onsite QA/bridge in Japan",
+      "summary": "Shin-Etsu Chemical's patent management system is moving from a legacy PowerBuilder desktop app (147 windows, about 280k lines) to a Java and React web platform. Working with connected systems, it covers patent applications, filing deadlines, R&D disclosures and licensing. The rule is that the web app must behave exactly like the old one: the same numbers, sort order, messages, keys and focus. My job is closing every gap found in QA, with the legacy app as the reference, and proving each fix with measurements. Since joining I'm the top backend contributor by commits.",
       "story": {
-        "problem": "Patent and finance staff trust the old app's numbers, sort order and keys. Any difference on the web looks like an error and stops their work.",
-        "people": "IP and finance staff who calculate inventor compensation and patent costs.",
+        "problem": "Patent staff trust the old app's numbers, sort order and keys. Any difference on the web looks like an error and stops their work.",
+        "people": "Intellectual-property staff who manage patent applications, filing deadlines, R&D disclosures and licensing.",
         "approach": "Treat the legacy app as the specification: measure how it really behaves with probes and comparison kits, then match it and prove the match with data."
       },
       "features": [
-        "Invoice import and payments",
-        "Patent surveys",
-        "Inventor compensation calculations and statements",
-        "Budget and actuals Excel imports",
-        "Lifecycle-cost entry for domestic and foreign filings",
-        "FTP and SFTP data exchange with other systems",
-        "Users, menu permissions and login history"
+        "Patent applications",
+        "Filing deadlines",
+        "R&D disclosures",
+        "Licensing",
+        "Data exchange with connected systems",
+        "Excel and CSV imports",
+        "Users and permissions"
       ],
       "contributions": [
         {
@@ -1984,7 +1982,7 @@
         },
         {
           "title": "Excel macros",
-          "detail": "Pulled the VBA macros from the workbook the client really uses and re-implemented them"
+          "detail": "Re-implemented the logic of the legacy Excel macros in the web app"
         },
         {
           "title": "Bulk CSV import",
@@ -1993,10 +1991,6 @@
         {
           "title": "Unicode lengths",
           "detail": "Length checks count characters the way Oracle does, so emoji and rare kanji pass"
-        },
-        {
-          "title": "Launcher and login",
-          "detail": "AES-256 encrypted launch parameters with a server-side time window"
         },
         {
           "title": "Grid behaviour",
@@ -2139,7 +2133,7 @@
       "name": "Pocketalk Ventana",
       "group": "client-work",
       "featured": false,
-      "order": 14,
+      "order": 4,
       "tagline": "The console companies use to manage their Pocketalk translators.",
       "kind": "Enterprise web app",
       "status": "Live",
@@ -2251,7 +2245,7 @@
       "name": "Tribel",
       "group": "client-work",
       "featured": false,
-      "order": 15,
+      "order": 5,
       "tagline": "A social network built to get good posts to the right people.",
       "kind": "Social network",
       "status": "Live",
@@ -2382,7 +2376,7 @@
       "name": "Clothelo",
       "group": "client-work",
       "featured": false,
-      "order": 16,
+      "order": 6,
       "tagline": "A clothing store with virtual try-on: see it on you before you buy.",
       "kind": "E-commerce platform",
       "status": "Live",
@@ -2925,11 +2919,11 @@
         "start": "2022-04",
         "end": null
       },
-      "line": "Solutions for Japanese companies: an AI platform, legacy migrations and device management.",
+      "line": "Software Engineer from April 2022, promoted to Senior in July 2025. Solutions for Japanese clients including Shin-Etsu Chemical, CEC and Sourcenext: AI platforms, legacy migrations and device management.",
       "points": [
-        "Built an AI meeting assistant for an investor relations team: transcripts, question sorting and minutes with Claude and Azure",
-        "Lead backend developer on a 270k-line PowerBuilder to web migration; wrote about 60% of the backend",
-        "Make a patent system behave exactly like its legacy app, and prove it with measurements",
+        "IR Meeting Assistant for CEC: transcripts, question sorting and minutes with Claude and Azure",
+        "Lead backend developer on CyberBridge System (CBS) for Shin-Etsu Chemical, a 270k-line PowerBuilder to web migration; wrote about 60% of the backend",
+        "Patent Management System (PAT) for Shin-Etsu Chemical: make it behave exactly like its legacy app, and prove it with measurements",
         "Backend engineer on Pocketalk Ventana for Sourcenext, 2022 to December 2025"
       ],
       "projects": [
@@ -3015,7 +3009,7 @@
       "field": "Computer Science",
       "period": {
         "start": "2017-01",
-        "end": "2022-01"
+        "end": "2021-09"
       },
       "note": "Senior Executive, BRAC University Community Service Club"
     },
@@ -3025,8 +3019,8 @@
       "degree": "HSC, Science",
       "field": "Science",
       "period": {
-        "start": "2015-01",
-        "end": "2016-12"
+        "start": "2014-03",
+        "end": "2016-03"
       },
       "note": "General Secretary, Dhaka College Science Club"
     },
@@ -3037,7 +3031,7 @@
       "field": "Science",
       "period": {
         "start": "2009-01",
-        "end": "2014-12"
+        "end": "2014-03"
       },
       "note": "Government scholarship, JSC 2011"
     }
@@ -3057,6 +3051,12 @@
     }
   ],
   "certifications": [
+    {
+      "name": "Prompt Engineering with GitHub Copilot",
+      "issuer": "Microsoft",
+      "date": "2026-03",
+      "url": null
+    },
     {
       "name": "SQL (Advanced)",
       "issuer": "HackerRank",
@@ -3998,11 +3998,11 @@
     "experience": [
       {
         "org": "BJIT Group",
-        "line": "Enterprise systems and AI tools for Japanese companies.",
+        "line": "Enterprise systems and AI tools for Japanese companies. Joined as Software Engineer; Senior since July 2025.",
         "points": [
-          "**IR Meeting Assistant (2026):** built an AI platform for an investor relations team in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes with Claude, with Azure OpenAI as a fallback. Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.",
-          "**Data Integration and Access Platform (2025–2026):** lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.",
-          "**Patent Cost and Inventor Compensation System (2026–present):** make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.",
+          "**IR Meeting Assistant, CEC (2026):** built an investor-relations GenAI platform in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes on a multi-provider LLM layer (Claude, Vertex AI, Azure OpenAI). Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.",
+          "**CyberBridge System (CBS), Shin-Etsu Chemical (2025–2026):** lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.",
+          "**Patent Management System (PAT), Shin-Etsu Chemical (2026–present):** make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.",
           "**Pocketalk Ventana (2022–2025):** core backend engineer on Sourcenext's device-management console: dashboards, groups, remote settings, reports and role-based access changed at runtime, on Spring Boot, GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (S3, SES, SQS) and Kubernetes."
         ]
       },
@@ -4041,6 +4041,12 @@
         "tech": "Python, FastAPI, PyTorch, Electron, Claude, Z-Image-Turbo, DWPose, Playwright, ffmpeg"
       },
       {
+        "slug": "adit",
+        "link": null,
+        "text": "Desktop app that finds every kill in hours of Valorant recordings with OCR and a vision model, cuts my own kills without re-encoding, and builds a montage with one kill on every beat of the music.",
+        "tech": "Python, PyTorch, ONNX Runtime, RapidOCR, OpenCV, PyAV, ffmpeg, librosa, Electron, SQLite"
+      },
+      {
         "slug": "syncbot",
         "link": "live",
         "text": "Portfolio assistant that answers anything, and answers about me only from my profile. Tracks every provider's daily and per-minute limits, cites live web sources, and falls back to a model running in the visitor's browser.",
@@ -4051,15 +4057,9 @@
         "link": "source",
         "text": "Windows app that opens YouTube, Instagram, Facebook and TikTok with ads and trackers blocked, and saves a video, a playlist or a whole channel in one click.",
         "tech": "Python, WebView2, React, Vite, yt-dlp, adblock-rust, PyInstaller, GitHub Actions"
-      },
-      {
-        "slug": "adit",
-        "link": null,
-        "text": "Desktop app that finds every kill in hours of Valorant recordings with OCR and a vision model, cuts my own kills without re-encoding, and builds a montage with one kill on every beat of the music.",
-        "tech": "Python, PyTorch, ONNX Runtime, RapidOCR, OpenCV, PyAV, ffmpeg, librosa, Electron, SQLite"
       }
     ],
-    "projects_more": "All {projects} projects, with full case studies: [fzarnob.com/work](https://fzarnob.com/work)",
+    "projects_more": "All {projects} projects, with full descriptions: [fzarnob.com/work](https://fzarnob.com/work)",
     "education": [
       {
         "degree": "BSc in Computer Science and Engineering",

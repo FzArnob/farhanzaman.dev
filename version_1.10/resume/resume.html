@@ -18,7 +18,7 @@
 <style>
   @page {
     size: A4;
-    margin: 11mm 0 10mm;
+    margin: 9mm 0 8mm;
   }
   * {
     box-sizing: border-box;
@@ -89,7 +89,7 @@
     break-after: avoid;
   }
   .body {
-    padding: 2.2mm 2.6mm 2.6mm;
+    padding: 2mm 2.6mm 2.2mm;
   }
   p {
     margin: 0;
@@ -201,11 +201,11 @@
     <div class="body">
       <div class="entry">
         <div class="row"><span><b><a href="https://bjitgroup.com/">BJIT Group</a></b>, Senior Software Engineer (Full-time)</span><span class="when">Apr 2022 – Present</span></div>
-        <p class="sub">Enterprise systems and AI tools for Japanese companies.</p>
+        <p class="sub">Enterprise systems and AI tools for Japanese companies. Joined as Software Engineer; Senior since July 2025.</p>
         <ul>
-          <li><b>IR Meeting Assistant (2026):</b> built an AI platform for an investor relations team in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes with Claude, with Azure OpenAI as a fallback. Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.</li>
-          <li><b>Data Integration and Access Platform (2025–2026):</b> lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.</li>
-          <li><b>Patent Cost and Inventor Compensation System (2026–present):</b> make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.</li>
+          <li><b>IR Meeting Assistant, CEC (2026):</b> built an investor-relations GenAI platform in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes on a multi-provider LLM layer (Claude, Vertex AI, Azure OpenAI). Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.</li>
+          <li><b>CyberBridge System (CBS), Shin-Etsu Chemical (2025–2026):</b> lead backend developer on the web rebuild of a <span class="nb">270k-line</span> PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.</li>
+          <li><b>Patent Management System (PAT), Shin-Etsu Chemical (2026–present):</b> make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.</li>
           <li><b>Pocketalk Ventana (2022–2025):</b> core backend engineer on Sourcenext's device-management console: dashboards, groups, remote settings, reports and role-based access changed at runtime, on Spring Boot, GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (S3, SES, SQS) and Kubernetes.</li>
         </ul>
       </div>
@@ -243,6 +243,11 @@
         <p class="tech"><b>Tech:</b> Python, FastAPI, PyTorch, Electron, Claude, Z-Image-Turbo, DWPose, Playwright, ffmpeg</p>
       </div>
       <div class="entry project">
+        <div class="row"><b>Adit</b><span class="when">2025</span></div>
+        <p>Desktop app that finds every kill in hours of Valorant recordings with OCR and a vision model, cuts my own kills without <span class="nb">re-encoding</span>, and builds a montage with one kill on every beat of the music.</p>
+        <p class="tech"><b>Tech:</b> Python, PyTorch, ONNX Runtime, RapidOCR, OpenCV, PyAV, ffmpeg, librosa, Electron, SQLite</p>
+      </div>
+      <div class="entry project">
         <div class="row"><span><b>SyncBot</b>, <a href="https://fzarnob.com/syncbot">fzarnob.com/syncbot</a></span><span class="when">2025</span></div>
         <p>Portfolio assistant that answers anything, and answers about me only from my profile. Tracks every provider's daily and <span class="nb">per-minute</span> limits, cites live web sources, and falls back to a model running in the visitor's browser.</p>
         <p class="tech"><b>Tech:</b> Cloudflare Workers, Durable Objects, Gemini, Groq, OpenRouter, WebLLM, React, TypeScript</p>
@@ -252,12 +257,7 @@
         <p>Windows app that opens YouTube, Instagram, Facebook and TikTok with ads and trackers blocked, and saves a video, a playlist or a whole channel in one click.</p>
         <p class="tech"><b>Tech:</b> Python, WebView2, React, Vite, yt-dlp, adblock-rust, PyInstaller, GitHub Actions</p>
       </div>
-      <div class="entry project">
-        <div class="row"><b>Adit</b><span class="when">2025</span></div>
-        <p>Desktop app that finds every kill in hours of Valorant recordings with OCR and a vision model, cuts my own kills without <span class="nb">re-encoding</span>, and builds a montage with one kill on every beat of the music.</p>
-        <p class="tech"><b>Tech:</b> Python, PyTorch, ONNX Runtime, RapidOCR, OpenCV, PyAV, ffmpeg, librosa, Electron, SQLite</p>
-      </div>
-      <p class="more">All 24 projects, with full case studies: <a href="https://fzarnob.com/work">fzarnob.com/work</a></p>
+      <p class="more">All 24 projects, with full descriptions: <a href="https://fzarnob.com/work">fzarnob.com/work</a></p>
     </div>
   </section>
 
@@ -268,7 +268,7 @@
         <div class="row"><span><b>MBA, Operations Management</b>, BRAC University</span><span class="when">2022 – 2024</span></div>
       </div>
       <div class="entry">
-        <div class="row"><span><b>BSc in Computer Science and Engineering</b>, BRAC University; CGPA 3.76/4.00</span><span class="when">2017 – 2022</span></div>
+        <div class="row"><span><b>BSc in Computer Science and Engineering</b>, BRAC University; CGPA 3.76/4.00</span><span class="when">2017 – 2021</span></div>
       </div>
       <div class="entry">
         <div class="row"><span><b>HSC, Science</b>, Dhaka College; GPA 5.00/5.00</span><span class="when">2016</span></div>
@@ -282,7 +282,7 @@
   <section>
     <h2>Certifications</h2>
     <div class="body">
-      <p><a href="https://www.hackerrank.com/certificates/46b43016daff">SQL (Advanced)</a>, HackerRank, 2023 | <a href="https://www.testdome.com/certificates/550c055c41aa429a88d9ea52f93f2228">Java with Selenium</a>, TestDome, 2022 | IELTS, band 7.0, British Council, 2022 | <a href="https://www.hackerrank.com/certificates/ed1793e0e97a">JavaScript (Intermediate)</a>, HackerRank, 2022 | <a href="https://www.hackerrank.com/certificates/3859fe77dc98">Python (Basic)</a>, HackerRank, 2021 | <a href="https://www.hackerrank.com/certificates/62b3d263cda5">CSS</a>, HackerRank, 2021</p>
+      <p>Prompt Engineering with GitHub Copilot, Microsoft, 2026 | <a href="https://www.hackerrank.com/certificates/46b43016daff">SQL (Advanced)</a>, HackerRank, 2023 |<a href="https://www.testdome.com/certificates/550c055c41aa429a88d9ea52f93f2228">Java with Selenium</a>, TestDome, 2022 | IELTS, band 7.0, British Council, 2022 | <a href="https://www.hackerrank.com/certificates/ed1793e0e97a">JavaScript (Intermediate)</a>, HackerRank, 2022 | <a href="https://www.hackerrank.com/certificates/3859fe77dc98">Python (Basic)</a>, HackerRank, 2021 | <a href="https://www.hackerrank.com/certificates/62b3d263cda5">CSS</a>, HackerRank, 2021</p>
     </div>
   </section>
 
