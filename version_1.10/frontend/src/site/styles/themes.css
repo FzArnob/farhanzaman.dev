@@ -16,7 +16,12 @@
 .theme-button:hover {
   color: var(--signal);
   border-color: var(--signal);
-  transform: rotate(-12deg);
+}
+/* The tilt only with a pointer: on a phone a tap would leave it tilted. */
+@media (hover: hover) {
+  .theme-button:hover {
+    transform: rotate(-12deg);
+  }
 }
 
 html.theme-switching body {
