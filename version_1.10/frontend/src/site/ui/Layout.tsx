@@ -190,6 +190,9 @@ export function ThemeButton() {
                           color: look.fg,
                           border: look.border ?? '1px solid rgba(127,127,127,.25)',
                           fontFamily: look.font,
+                          // The logo in that look's colours.
+                          ['--mark-back' as string]: item.mark[0],
+                          ['--mark-front' as string]: item.mark[1],
                         }}
                       >
                         <span className="theme-card-logo">

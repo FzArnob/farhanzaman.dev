@@ -13,10 +13,11 @@
  * the CSS and code read), <html data-skin> the look itself. Switching waits for
  * the new fonts first (text is split by measured lines), then re-mounts the
  * page in place so every reveal runs in the new style. The logo, the photo and
- * SyncBot keep their shapes in every look.
+ * SyncBot keep their shapes in every look; the logo takes the look's colours.
  */
 
 import { useSyncExternalStore } from 'react';
+import { paintMark } from './mark';
 
 export type BaseTheme = 'dark' | 'classic' | 'retro';
 export type Theme = BaseTheme | 'blueprint' | 'neon' | 'pcb' | 'bauhaus' | 'aurora' | 'sumi' | 'brutal';
@@ -59,6 +60,8 @@ export interface ThemeInfo {
   preview: ThemePreview;
   /** The swatch in the picker: background, then accent. */
   swatch: [string, string];
+  /** The FZ mark's colours: its back stroke, then its front stroke (red, then teal, in the original). */
+  mark: [string, string];
   fonts: { href: string; families: string[] } | null;
   particles?: ParticleSkin;
 }
@@ -70,13 +73,14 @@ const rgb = (hex: string): [number, number, number] => {
 };
 
 export const THEMES: ThemeInfo[] = [
-  { id: 'dark', label: 'Dark', base: 'dark', preview: { bg: '#07090d', fg: '#e9edf3', accent: '#00d3b4', onAccent: '#07090d', font: "'Geist', system-ui, sans-serif", radius: '999px', deco: 'radial-gradient(80% 70% at 85% 30%, rgba(0,211,180,.28), transparent 60%), radial-gradient(60% 60% at 10% 100%, rgba(253,33,85,.18), transparent 60%)' }, swatch: ['#07090d', '#00d3b4'], fonts: null },
+  { id: 'dark', label: 'Dark', base: 'dark', preview: { bg: '#07090d', fg: '#e9edf3', accent: '#00d3b4', onAccent: '#07090d', font: "'Geist', system-ui, sans-serif", radius: '999px', deco: 'radial-gradient(80% 70% at 85% 30%, rgba(0,211,180,.28), transparent 60%), radial-gradient(60% 60% at 10% 100%, rgba(253,33,85,.18), transparent 60%)' }, swatch: ['#07090d', '#00d3b4'], mark: ['#fd2155', '#00d3b4'], fonts: null },
   {
     id: 'classic',
     label: 'Classic',
     base: 'classic',
     preview: { bg: '#f3eee4', fg: '#1b1916', accent: '#9b2335', onAccent: '#f3eee4', font: "'Fraunces', Georgia, serif", radius: '0', border: '1px solid #1b1916' },
     swatch: ['#f3eee4', '#9b2335'],
+    mark: ['#9b2335', '#0f6b63'],
     fonts: {
       href: `${GF}Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap`,
       families: ['400 1em Fraunces', 'italic 400 1em Fraunces', '400 1em Newsreader'],
@@ -88,6 +92,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'retro',
     preview: { bg: '#1a1c2c', fg: '#f4f4f4', accent: '#ffcd75', onAccent: '#12131f', font: "'JetBrains Mono', monospace", radius: '0', deco: 'repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px)' },
     swatch: ['#1a1c2c', '#ffcd75'],
+    mark: ['#ffcd75', '#73eff7'],
     fonts: { href: `${GF}JetBrains+Mono:ital,wght@0,400..800;1,400&display=swap`, families: ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'] },
   },
   {
@@ -96,6 +101,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'dark',
     preview: { bg: '#0d3b8a', fg: '#eaf3ff', accent: '#eaf3ff', onAccent: '#0d3b8a', font: "'Space Grotesk', sans-serif", radius: '0', deco: 'linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px) 0 0/12px 12px, linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px) 0 0/12px 12px', border: '1px dashed rgba(234,243,255,.7)' },
     swatch: ['#0d3b8a', '#ffd166'],
+    mark: ['#ffd166', '#ffffff'],
     fonts: {
       href: `${GF}Space+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap`,
       families: ['500 1em "Space Grotesk"', '700 1em "Space Grotesk"', '400 1em "JetBrains Mono"'],
@@ -108,6 +114,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'dark',
     preview: { bg: '#0a0420', fg: '#fdf2ff', accent: '#ff3df2', onAccent: '#ffffff', font: "'Orbitron', sans-serif", radius: '6px', deco: 'radial-gradient(70% 40% at 50% 70%, rgba(255,61,242,.45), transparent 70%), linear-gradient(transparent 65%, rgba(41,240,255,.35) 65% 66%, transparent 66% 80%, rgba(41,240,255,.35) 80% 81%, transparent 81%)' },
     swatch: ['#0a0420', '#ff3df2'],
+    mark: ['#ff3df2', '#29f0ff'],
     fonts: {
       href: `${GF}Orbitron:wght@500..800&family=Inter:wght@400..700&display=swap`,
       families: ['700 1em Orbitron', '400 1em Inter', '600 1em Inter'],
@@ -120,6 +127,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'dark',
     preview: { bg: '#0b3d24', fg: '#eafff1', accent: '#f2b544', onAccent: '#2a1a00', font: "'JetBrains Mono', monospace", radius: '4px', deco: 'linear-gradient(90deg, transparent 70%, rgba(201,141,46,.55) 70% 71.5%, transparent 71.5%), linear-gradient(transparent 55%, rgba(201,141,46,.55) 55% 57%, transparent 57%)' },
     swatch: ['#0b3d24', '#f2b544'],
+    mark: ['#c98d2e', '#4dff88'],
     fonts: {
       href: `${GF}JetBrains+Mono:wght@400..700&family=Inter:wght@400..700&display=swap`,
       families: ['600 1em "JetBrains Mono"', '400 1em Inter'],
@@ -132,6 +140,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'classic',
     preview: { bg: '#f2ebdc', fg: '#111111', accent: '#e1251b', onAccent: '#ffffff', font: "'Archivo Black', sans-serif", radius: '0', deco: 'radial-gradient(circle at 92% 18%, #f7c21a 0 22%, transparent 22.5%), linear-gradient(135deg, transparent 72%, #1f4bd1 72%)', border: '2px solid #111' },
     swatch: ['#f2ebdc', '#e1251b'],
+    mark: ['#e1251b', '#1f4bd1'],
     fonts: { href: `${GF}Archivo+Black&family=Inter:wght@400..800&display=swap`, families: ['400 1em "Archivo Black"', '400 1em Inter', '800 1em Inter'] },
     particles: { ink: rgb('#111111'), light: rgb('#1f4bd1'), hot: rgb('#1f4bd1'), cold: rgb('#e1251b'), square: true },
   },
@@ -141,6 +150,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'classic',
     preview: { bg: '#f5f6fb', fg: '#14161f', accent: '#14161f', onAccent: '#ffffff', font: "'Bricolage Grotesque', sans-serif", radius: '999px', deco: 'radial-gradient(60% 55% at 85% 15%, rgba(185,166,255,.85), transparent 70%), radial-gradient(55% 50% at 70% 95%, rgba(127,240,221,.75), transparent 70%)' },
     swatch: ['#f5f6fb', '#6d4aff'],
+    mark: ['#6d4aff', '#00a88f'],
     fonts: {
       href: `${GF}Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap`,
       families: ['700 1em "Bricolage Grotesque"', '400 1em Inter', '600 1em Inter'],
@@ -153,6 +163,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'classic',
     preview: { bg: '#f3ede2', fg: '#1a1714', accent: '#1a1714', onAccent: '#f3ede2', font: "'Shippori Mincho', serif", radius: '2px', deco: 'radial-gradient(40% 30% at 85% 30%, rgba(26,23,20,.18), transparent 70%), radial-gradient(circle at 88% 84%, #b32b22 0 7%, transparent 7.5%)' },
     swatch: ['#f3ede2', '#b32b22'],
+    mark: ['#b32b22', '#1a1714'],
     fonts: { href: `${GF}Shippori+Mincho:wght@500;700;800&display=swap`, families: ['500 1em "Shippori Mincho"', '800 1em "Shippori Mincho"'] },
     particles: { ink: rgb('#1a1714'), light: rgb('#3b352e'), hot: rgb('#1a1714'), cold: rgb('#b32b22') },
   },
@@ -162,6 +173,7 @@ export const THEMES: ThemeInfo[] = [
     base: 'classic',
     preview: { bg: '#fbfbf7', fg: '#000000', accent: '#e7ff3d', onAccent: '#000000', font: "'Archivo Black', sans-serif", radius: '0', border: '3px solid #000' },
     swatch: ['#fbfbf7', '#e7ff3d'],
+    mark: ['#ff4d00', '#000000'],
     fonts: {
       href: `${GF}Archivo+Black&family=JetBrains+Mono:wght@400..700&display=swap`,
       families: ['400 1em "Archivo Black"', '400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'],
@@ -192,6 +204,9 @@ let switching = false;
 /** Scroll position to restore after a theme switch re-mounts the page. */
 let keepScroll: number | null = null;
 const listeners = new Set<() => void>();
+
+// The boot script in index.html colours the logo before the first paint; this keeps it in step.
+if (typeof window !== 'undefined') paintMark(...themeInfo(theme).mark);
 
 export function currentTheme(): Theme {
   return theme;
@@ -234,6 +249,7 @@ export function applyTheme(next: Theme) {
   const root = document.documentElement;
   root.dataset.theme = baseOf(next);
   root.dataset.skin = next;
+  paintMark(...themeInfo(next).mark);
 }
 
 export async function setTheme(next: Theme): Promise<void> {
