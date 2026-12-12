@@ -243,6 +243,11 @@ h3 {
   padding-bottom: 0.06em;
   margin-bottom: -0.06em;
 }
+/* The hero's lines are masked tight to the line height: more room below, so tails (g, y) are never cut. */
+.hero-title .split-line {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
 
 /* ------------------------------------------------------------ buttons */
 

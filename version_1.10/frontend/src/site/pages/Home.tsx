@@ -697,7 +697,8 @@ export function HomePage() {
       ctx.add(() => {
         const title = hero.querySelector<HTMLElement>('.hero-title');
         if (!title) return;
-        split = SplitText.create(title, { type: 'lines,chars', mask: 'lines', aria: 'auto' });
+        // split-line gives each masked line room below for descenders (g, y), per look (base.css, skins.css).
+        split = SplitText.create(title, { type: 'lines,chars', mask: 'lines', linesClass: 'split-line', aria: 'auto' });
         const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
         // The tweens below hide everything first, so showing the block now cannot flash.
         // Both ends are given (fromTo), and the movement is cleared at the end: a

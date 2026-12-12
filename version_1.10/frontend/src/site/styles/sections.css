@@ -598,7 +598,7 @@
   top: 0;
   height: 18px;
   white-space: nowrap;
-  font: 300 14px/18px var(--sans);
+  font: 400 14px/18px var(--sans);
   letter-spacing: 0.06em;
   color: var(--agent, var(--signal));
   /* Just the name: thin letters, no outline. A wide soft glow in the page
@@ -637,6 +637,111 @@
 }
 [data-theme='classic'] .agent-tag.a3 {
   --agent: #9b2335;
+}
+/*
+ * Every look names its agents in its own colours, in its plain text face and
+ * never bold (the looks on the classic base would otherwise take its italic serif,
+ * which is a heavy display face in some of them).
+ */
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .agent-tag {
+  font: 400 14px/18px var(--sans);
+  letter-spacing: 0.04em;
+}
+html[data-skin='retro'] .agent-tag.a0 {
+  --agent: #73eff7;
+}
+html[data-skin='retro'] .agent-tag.a1 {
+  --agent: #ffcd75;
+}
+html[data-skin='retro'] .agent-tag.a2 {
+  --agent: #a7f070;
+}
+html[data-skin='retro'] .agent-tag.a3 {
+  --agent: #ef7d57;
+}
+html[data-skin='blueprint'] .agent-tag.a0 {
+  --agent: #ffffff;
+}
+html[data-skin='blueprint'] .agent-tag.a1 {
+  --agent: #ffd166;
+}
+html[data-skin='blueprint'] .agent-tag.a2 {
+  --agent: #9cc3ff;
+}
+html[data-skin='blueprint'] .agent-tag.a3 {
+  --agent: #ffe9a8;
+}
+html[data-skin='neon'] .agent-tag.a0 {
+  --agent: #29f0ff;
+}
+html[data-skin='neon'] .agent-tag.a1 {
+  --agent: #ff3df2;
+}
+html[data-skin='neon'] .agent-tag.a2 {
+  --agent: #b98aff;
+}
+html[data-skin='neon'] .agent-tag.a3 {
+  --agent: #fdf2ff;
+}
+html[data-skin='pcb'] .agent-tag.a0 {
+  --agent: #f2b544;
+}
+html[data-skin='pcb'] .agent-tag.a1 {
+  --agent: #4dff88;
+}
+html[data-skin='pcb'] .agent-tag.a2 {
+  --agent: #ffe9a8;
+}
+html[data-skin='pcb'] .agent-tag.a3 {
+  --agent: #9dffc0;
+}
+html[data-skin='bauhaus'] .agent-tag.a0 {
+  --agent: #e1251b;
+}
+html[data-skin='bauhaus'] .agent-tag.a1 {
+  --agent: #1f4bd1;
+}
+html[data-skin='bauhaus'] .agent-tag.a2 {
+  --agent: #111111;
+}
+html[data-skin='bauhaus'] .agent-tag.a3 {
+  --agent: #a87d00;
+}
+html[data-skin='aurora'] .agent-tag.a0 {
+  --agent: #6d4aff;
+}
+html[data-skin='aurora'] .agent-tag.a1 {
+  --agent: #00a88f;
+}
+html[data-skin='aurora'] .agent-tag.a2 {
+  --agent: #14161f;
+}
+html[data-skin='aurora'] .agent-tag.a3 {
+  --agent: #b13dd6;
+}
+html[data-skin='anime'] .agent-tag.a0 {
+  --agent: #ffcc1a;
+}
+html[data-skin='anime'] .agent-tag.a1 {
+  --agent: #ff7a1a;
+}
+html[data-skin='anime'] .agent-tag.a2 {
+  --agent: #fff8ea;
+}
+html[data-skin='anime'] .agent-tag.a3 {
+  --agent: #ff3b30;
+}
+html[data-skin='brutal'] .agent-tag.a0 {
+  --agent: #000000;
+}
+html[data-skin='brutal'] .agent-tag.a1 {
+  --agent: #ff4d00;
+}
+html[data-skin='brutal'] .agent-tag.a2 {
+  --agent: #262626;
+}
+html[data-skin='brutal'] .agent-tag.a3 {
+  --agent: #d13f00;
 }
 
 /* ---------------------------------------------------------------- loop */

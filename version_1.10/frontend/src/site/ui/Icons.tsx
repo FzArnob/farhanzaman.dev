@@ -84,11 +84,13 @@ const SKIN_ICONS: Partial<Record<Theme, JSX.Element>> = {
       <path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17" strokeWidth={1} />
     </>
   ),
-  // a neon sun over the horizon
+  // a lit LED bulb: the glass, its glowing filament, the screw base, and rays of light
   neon: (
     <>
-      <path d="M5.5 13a6.5 6.5 0 0113 0z" />
-      <path d="M3 16h18M5 19h14" />
+      <path d="M9.4 17v-1.3c0-.9-.4-1.5-1.1-2.2a5.2 5.2 0 1 1 7.4 0c-.7.7-1.1 1.3-1.1 2.2V17z" />
+      <path d="M10.2 12.8l.9-2.3.9 1.5.9-1.5.9 2.3" strokeWidth={1.3} />
+      <path d="M9.6 19.2h4.8M10.6 21.4h2.8" />
+      <path d="M12 1.4v1.3M5.5 4.2l.9.9M18.5 4.2l-.9.9M3.4 9.6h1.3M19.3 9.6h1.3" strokeWidth={1.3} />
     </>
   ),
   // a chip with its pins
@@ -107,8 +109,13 @@ const SKIN_ICONS: Partial<Record<Theme, JSX.Element>> = {
   ),
   // two bands of light
   aurora: <path d="M3 10c3-4 6 2 9-1s6-5 9-2M3 16c3-4 6 2 9-1s6-5 9-2" />,
-  // an ensō, the brush circle
-  sumi: <path d="M18.5 8.5A7.5 7.5 0 1 0 16 18.2" strokeWidth={2.4} />,
+  // a torii gate: the curved top beam, the lintel under it, the crossbar and two pillars
+  anime: (
+    <>
+      <path d="M2.5 5.5c3.2 1.4 15.8 1.4 19 0" strokeWidth={2.2} />
+      <path d="M5 9.5h14M3.8 13h16.4M7.5 7v14M16.5 7v14" />
+    </>
+  ),
   // a square with a hard shadow
   brutal: (
     <>

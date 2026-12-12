@@ -1621,7 +1621,7 @@
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
-  cursor: zoom-in;
+  cursor: var(--cur-zoom-in);
   transition:
     transform 0.4s var(--ease),
     border-color 0.3s;
@@ -1650,7 +1650,7 @@
   border-style: dashed;
   background: color-mix(in srgb, var(--surface) 50%, transparent);
   color: var(--faint);
-  cursor: default;
+  cursor: var(--cur-default);
 }
 .sw-slot .sw-shot:hover {
   transform: none;

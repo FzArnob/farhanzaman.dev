@@ -1,13 +1,10 @@
 /*
- * Themed cursors for fzarnob.com: small (20px), no outline, a soft or hard
- * shadow to lift them off the page, and a different idea for each look.
+ * Themed cursors for fzarnob.com: small (20px), clean and simple, one set for
+ * every look, coloured and styled to match it (see LOOKS below): a rounded or
+ * crisp arrowhead, a pointing hand on links, a ring for loading, with a soft
+ * lift, a flat offset or a glow, as the look itself does.
  *
- *   Dark     A neon arrowhead in the signal gradient. Links: a white
- *            pointing hand (white hands for grab, too).
- *   Classic  A fountain-pen nib in ink with an oxblood collar. Links: a
- *            manicule (the pointing hand from old books) with an oxblood cuff.
- *   Retro    A terminal caret in pixels. Links: a pixel pointing hand.
- *            [+] and [-] to zoom, dots for loading, gold instead of red.
+ *   Retro is the exception: the same set in pixels, gold and cyan.
  *
  * build-css.cjs turns these into src/site/styles/cursors.css (npm run cursors).
  */
@@ -71,72 +68,82 @@
   const hand = (parts, color, crease, creaseColor) =>
     group('scale(0.625)', parts.map((d) => fill(d, color)).join('') + line(crease, creaseColor, 1.2));
 
-  /* ================================================================ DARK */
+  /* ============================================================== VECTOR */
 
-  const DARK = (() => {
-    const cyan = 'url(#c)';
-    const signal = 'url(#cr)';
-    const red = '#fd2155';
-    // Hands are white, with soft creases.
-    const white = '#f4f7fb';
-    const crease = 'rgba(7, 9, 13, 0.45)';
+  /*
+   * One clean set, drawn once and coloured and styled per look:
+   *   fill     the arrow's colour, or [from, to] for a gradient
+   *   accent   the small marks: the loading arc, the zoom sign, the "no" slash
+   *   hand     the pointing / grabbing hand, and its crease colour
+   *   corners  'round' (a softly rounded arrowhead, curved I-beam) or
+   *            'sharp' (a crisp kite, straight I-beam), as the look's own corners
+   *   shadow   'soft' (a gentle lift), 'hard' (a flat offset copy, as the look's
+   *            buttons have) or 'glow'; in `shade`
+   *   on       the colour cut into the zoom badge (the look's background)
+ *   edge     an optional thin edge, only where the look itself draws them (Brutalist)
+   */
+  function vectorLook(p) {
+    const gradient = Array.isArray(p.fill);
+    const main = gradient ? 'url(#c)' : p.fill;
+    const accent = p.accent;
+    const sharp = p.corners === 'sharp';
+    const filter =
+      p.shadow === 'hard'
+        ? `<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="${p.offset || 1.2}" dy="${p.offset || 1.2}" stdDeviation="0" flood-color="${p.shade}" flood-opacity="1"/></filter>`
+        : p.shadow === 'glow'
+          ? `<filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="1.1" flood-color="${p.shade}" flood-opacity="0.9"/></filter>`
+          : `<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0.6" stdDeviation="0.8" flood-color="${p.shade}" flood-opacity="${p.shadeOpacity || 0.8}"/></filter>`;
     const defs =
-      '<linearGradient id="c" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="18" y2="18"><stop offset="0" stop-color="#7af7e3"/><stop offset="1" stop-color="#00d3b4"/></linearGradient>' +
-      '<linearGradient id="cr" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="18" y2="18"><stop offset="0" stop-color="#00d3b4"/><stop offset="1" stop-color="#fd2155"/></linearGradient>' +
-      '<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0.6" stdDeviation="0.8" flood-color="#000" flood-opacity="0.8"/></filter>';
-    // A rounded arrowhead, tip at 0,0, symmetric about the diagonal.
-    const HEAD = 'M0 0L13 5.1C13.7 5.4 13.7 6.3 13 6.6L8.1 8.2L6.6 13C6.3 13.7 5.4 13.7 5.1 13Z';
-    const head = (x, y, scale, color) => group(`translate(${x} ${y}) scale(${scale})`, fill(HEAD, color));
-    const resize = line('M5.5 10H14.5', cyan, 1.6) + fill('M2.5 10L6.2 7V13Z', cyan) + fill('M17.5 10L13.8 13V7Z', cyan);
-    const lens = (plus) =>
-      line(circle(8.5, 8.5, 4.6), cyan, 1.8) +
-      line('M12 12L16.6 16.6', cyan, 2.4) +
-      line(plus ? 'M8.5 6.5V10.5M6.5 8.5H10.5' : 'M6.5 8.5H10.5', red, 1.6);
+      (gradient
+        ? `<linearGradient id="c" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="18" y2="18"><stop offset="0" stop-color="${p.fill[0]}"/><stop offset="1" stop-color="${p.fill[1]}"/></linearGradient>`
+        : '') + filter;
+    const edge = p.edge ? ` stroke="${p.edge}" stroke-width="0.9" stroke-linejoin="round"` : '';
+
+    // The arrowhead, tip at 0,0.
+    const HEAD = sharp ? 'M0 0L13.6 5.4L7.9 7.9L5.4 13.6Z' : 'M0 0L13 5.1C13.7 5.4 13.7 6.3 13 6.6L8.1 8.2L6.6 13C6.3 13.7 5.4 13.7 5.1 13Z';
+    const head = (x, y, scale) => group(`translate(${x} ${y}) scale(${scale})`, fill(HEAD, main, edge));
+    const handArt = (parts, crease) =>
+      group('scale(0.625)', parts.map((d) => fill(d, p.hand, p.edge ? ` stroke="${p.edge}" stroke-width="1.4" stroke-linejoin="round"` : '')).join('') + line(crease, p.handCrease, 1.2));
+    const beam = sharp
+      ? 'M7 3.4H13M7 16.6H13M10 3.4V16.6'
+      : 'M7 3.2C8.6 3.2 10 3.7 10 5.3V14.7C10 16.3 8.6 16.8 7 16.8M13 3.2C11.4 3.2 10 3.7 10 5.3M10 14.7C10 16.3 11.4 16.8 13 16.8';
+    const track = p.track || 'rgba(127,127,127,0.3)';
+    const resize = line('M5.5 10H14.5', main, 1.6) + fill('M2.5 10L6.2 7V13Z', main) + fill('M17.5 10L13.8 13V7Z', main);
+    // Zoom: a solid round badge in the look's colour with a clean plus (or minus) cut in it.
+    const badge = (plus) =>
+      fill(sharp ? rrect(2.2, 2.2, 15.6, 15.6, 3) : circle(10, 10, 7.8), main, edge) +
+      line(plus ? 'M10 6.4V13.6M6.4 10H13.6' : 'M6.4 10H13.6', p.on, 1.8);
+    // Move: four small chevrons round a dot.
+    const chevrons =
+      line('M7.6 4.4L10 2L12.4 4.4M7.6 15.6L10 18L12.4 15.6M4.4 7.6L2 10L4.4 12.4M15.6 7.6L18 10L15.6 12.4', main, 1.7) +
+      fill(circle(10, 10, 2), accent);
     return {
       defs,
       shapes: {
-        default: { hot: [2, 2], art: head(2, 2, 1, cyan) },
-        pointer: { hot: [8, 2], art: hand(HAND.point, white, HAND.pointCrease, crease) },
-        text: {
-          hot: [10, 10],
-          art: line(
-            'M7 3.2C8.6 3.2 10 3.7 10 5.3V14.7C10 16.3 8.6 16.8 7 16.8M13 3.2C11.4 3.2 10 3.7 10 5.3M10 14.7C10 16.3 11.4 16.8 13 16.8',
-            cyan,
-            1.6
-          ),
-        },
-        wait: {
-          hot: [10, 10],
-          art: line(circle(10, 10, 6), 'rgba(95,240,217,0.25)', 2.4) + line('M10 4A6 6 0 0 1 16 10', signal, 2.4),
-        },
+        default: { hot: [2, 2], art: head(2, 2, 1) },
+        pointer: { hot: [8, 2], art: handArt(HAND.point, HAND.pointCrease) },
+        text: { hot: [10, 10], art: line(beam, main, 1.6) },
+        wait: { hot: [10, 10], art: line(circle(10, 10, 6), track, 2.4) + line('M10 4A6 6 0 0 1 16 10', accent, 2.4) },
         progress: {
           hot: [2, 2],
-          art: head(2, 2, 0.85, cyan) + line(circle(15.6, 15.6, 2.7), 'rgba(95,240,217,0.3)', 1.7) + line('M15.6 12.9A2.7 2.7 0 0 1 18.3 15.6', red, 1.7),
+          art: head(2, 2, 0.85) + line(circle(15.6, 15.6, 2.7), track, 1.7) + line('M15.6 12.9A2.7 2.7 0 0 1 18.3 15.6', accent, 1.7),
         },
-        'not-allowed': { hot: [10, 10], art: line(circle(10, 10, 6), red, 2) + line('M5.8 5.8L14.2 14.2', red, 2) },
+        'not-allowed': { hot: [10, 10], art: line(circle(10, 10, 6), accent, 2) + line('M5.8 5.8L14.2 14.2', accent, 2) },
         help: {
           hot: [2, 2],
           art:
-            head(2, 2, 0.85, cyan) +
-            line('M13.7 13.2C13.7 12.1 14.5 11.5 15.5 11.5C16.5 11.5 17.3 12.1 17.3 13C17.3 14.2 15.5 14.3 15.5 15.6', red, 1.5) +
-            fill(circle(15.5, 17.6, 0.9), red),
+            head(2, 2, 0.85) +
+            line('M13.7 13.2C13.7 12.1 14.5 11.5 15.5 11.5C16.5 11.5 17.3 12.1 17.3 13C17.3 14.2 15.5 14.3 15.5 15.6', accent, 1.5) +
+            fill(circle(15.5, 17.6, 0.9), accent),
         },
-        grab: { hot: [11, 10], art: hand(HAND.open, white, HAND.openCrease, crease) },
-        grabbing: { hot: [11, 11], art: hand(HAND.fist, white, HAND.fistCrease, crease) },
-        move: {
-          hot: [10, 10],
-          art:
-            line('M10 4.8V15.2M4.8 10H15.2', cyan, 1.6) +
-            fill('M10 1.8L12.8 5.2H7.2Z', cyan) +
-            fill('M10 18.2L7.2 14.8H12.8Z', cyan) +
-            fill('M1.8 10L5.2 7.2V12.8Z', cyan) +
-            fill('M18.2 10L14.8 12.8V7.2Z', cyan),
-        },
-        'zoom-in': { hot: [8, 8], art: lens(true) },
-        'zoom-out': { hot: [8, 8], art: lens(false) },
+        grab: { hot: [11, 10], art: handArt(HAND.open, HAND.openCrease) },
+        grabbing: { hot: [11, 11], art: handArt(HAND.fist, HAND.fistCrease) },
+        move: { hot: [10, 10], art: chevrons },
+        'zoom-in': { hot: [10, 10], art: badge(true) },
+        'zoom-out': { hot: [10, 10], art: badge(false) },
         crosshair: {
           hot: [10, 10],
-          art: line('M10 2.5V7.5M10 12.5V17.5M2.5 10H7.5M12.5 10H17.5', cyan, 1.4) + fill(circle(10, 10, 1.3), red),
+          art: line('M10 2.5V7.5M10 12.5V17.5M2.5 10H7.5M12.5 10H17.5', main, 1.4) + fill(circle(10, 10, 1.3), accent),
         },
         'ew-resize': { hot: [10, 10], art: resize },
         'ns-resize': { hot: [10, 10], art: group('rotate(90 10 10)', resize) },
@@ -144,89 +151,29 @@
         'nesw-resize': { hot: [10, 10], art: group('rotate(-45 10 10)', resize) },
       },
     };
-  })();
+  }
 
-  /* ============================================================= CLASSIC */
-
-  const CLASSIC = (() => {
-    const ink = '#1b1916';
-    const paper = '#f3eee4';
-    const ox = '#9b2335';
-    const defs =
-      '<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0.4" dy="0.7" stdDeviation="0.6" flood-color="#1b1916" flood-opacity="0.35"/></filter>';
-    // A fountain-pen nib, tip at 0,0, the pen running down +y; turned to point up and left.
-    const NIB =
-      fill('M0 0C0.9 2.6 3.4 5.6 3.9 8.6L4.1 10.4H-4.1L-3.9 8.6C-3.4 5.6-0.9 2.6 0 0Z', ink) +
-      fill('M-4.4 10.4H4.4V12.6H-4.4Z', ox) +
-      fill('M-3.6 12.6H3.6V14.4H-3.6Z', ink) +
-      line('M0 1.8V6.3', paper, 0.7) +
-      fill(circle(0, 7.2, 0.95), paper);
-    const nib = (x, y, scale) => group(`translate(${x} ${y}) rotate(-45) scale(${scale})`, NIB);
-    // Swallow-tail arrowheads, as on an engraved diagram.
-    const resize =
-      line('M5 10H15', ink, 1.3) + fill('M2.2 10L6.2 7.2L5.2 10L6.2 12.8Z', ink) + fill('M17.8 10L13.8 12.8L14.8 10L13.8 7.2Z', ink);
-    const lens = (plus) =>
-      line(circle(8.5, 8.5, 4.6), ink, 1.6) +
-      line('M12 12L16.8 16.8', ink, 2.6) +
-      line(plus ? 'M8.5 6.6V10.4M6.6 8.5H10.4' : 'M6.6 8.5H10.4', ox, 1.4);
-    const HOURGLASS =
-      line('M5 2.6H15M5 17.4H15', ink, 1.6) +
-      line('M6.3 3.3C6.3 7 9 8.6 9 10C9 11.4 6.3 13 6.3 16.7M13.7 3.3C13.7 7 11 8.6 11 10C11 11.4 13.7 13 13.7 16.7', ink, 1.1) +
-      fill('M7.5 5.5H12.5C12.1 7.3 10.6 8.4 10 9C9.4 8.4 7.9 7.3 7.5 5.5Z', ox) +
-      fill('M7.1 16.2C7.7 14.4 9 13.6 10 13.4C11 13.6 12.3 14.4 12.9 16.2Z', ox);
-    return {
-      defs,
-      shapes: {
-        default: { hot: [2, 2], art: nib(2, 2, 1.15) },
-        pointer: {
-          hot: [8, 2],
-          art:
-            hand(HAND.point, ink, HAND.pointCrease, paper) +
-            // The manicule's cuff.
-            group('scale(0.625)', fill('M12.3 25.4H24.6V29.6H12.3Z', ox) + line('M13.4 27.5H23.5', paper, 0.9, ' stroke-dasharray="1.4 1.2"')),
-        },
-        text: {
-          hot: [10, 10],
-          art: line(
-            'M7.2 3.4C8.8 3.4 10 4 10 5.4V14.6C10 16 8.8 16.6 7.2 16.6M12.8 3.4C11.2 3.4 10 4 10 5.4M10 14.6C10 16 11.2 16.6 12.8 16.6',
-            ink,
-            1.3
-          ),
-        },
-        wait: { hot: [10, 10], art: HOURGLASS },
-        progress: { hot: [2, 2], art: nib(2, 2, 0.95) + group('translate(11.2 10.8) scale(0.44)', HOURGLASS) },
-        'not-allowed': { hot: [10, 10], art: line(circle(10, 10, 6), ox, 1.8) + line('M5.8 5.8L14.2 14.2', ox, 1.8) },
-        help: {
-          hot: [2, 2],
-          art:
-            nib(2, 2, 0.95) +
-            line('M13.9 13C14 11.9 14.9 11.3 15.8 11.3C16.8 11.3 17.4 12 17.3 12.9C17.1 14.2 15.4 14.3 15.3 15.7', ox, 1.4) +
-            fill(circle(15.2, 17.6, 0.85), ox),
-        },
-        grab: { hot: [11, 10], art: hand(HAND.open, ink, HAND.openCrease, paper) },
-        grabbing: { hot: [11, 11], art: hand(HAND.fist, ink, HAND.fistCrease, paper) },
-        move: {
-          hot: [10, 10],
-          art:
-            line('M10 4.6V15.4M4.6 10H15.4', ink, 1.3) +
-            fill('M10 1.8L12.8 5.8L10 4.8L7.2 5.8Z', ink) +
-            fill('M10 18.2L7.2 14.2L10 15.2L12.8 14.2Z', ink) +
-            fill('M1.8 10L5.8 7.2L4.8 10L5.8 12.8Z', ink) +
-            fill('M18.2 10L14.2 12.8L15.2 10L14.2 7.2Z', ink),
-        },
-        'zoom-in': { hot: [8, 8], art: lens(true) },
-        'zoom-out': { hot: [8, 8], art: lens(false) },
-        crosshair: {
-          hot: [10, 10],
-          art: line('M10 2.5V7.6M10 12.4V17.5M2.5 10H7.6M12.4 10H17.5', ink, 1.1) + fill(circle(10, 10, 1.2), ox),
-        },
-        'ew-resize': { hot: [10, 10], art: resize },
-        'ns-resize': { hot: [10, 10], art: group('rotate(90 10 10)', resize) },
-        'nwse-resize': { hot: [10, 10], art: group('rotate(45 10 10)', resize) },
-        'nesw-resize': { hot: [10, 10], art: group('rotate(-45 10 10)', resize) },
-      },
-    };
-  })();
+  /* Each look's colours and style (palettes from src/site/theme.ts). */
+  const LOOKS = {
+    // the signal gradient, a white hand, a soft lift off the dark
+    dark: vectorLook({ on: '#07090d', fill: ['#7af7e3', '#00d3b4'], accent: '#fd2155', hand: '#f4f7fb', handCrease: 'rgba(7,9,13,0.45)', track: 'rgba(95,240,217,0.25)', corners: 'round', shadow: 'soft', shade: '#000' }),
+    // ink on paper, oxblood marks
+    classic: vectorLook({ on: '#f3eee4', fill: '#1b1916', accent: '#9b2335', hand: '#1b1916', handCrease: 'rgba(243,238,228,0.75)', track: 'rgba(27,25,22,0.2)', corners: 'round', shadow: 'soft', shade: '#1b1916', shadeOpacity: 0.3 }),
+    // white lines and drafting yellow on blue
+    blueprint: vectorLook({ on: '#0d3b8a', fill: '#ffffff', accent: '#ffd166', hand: '#eaf3ff', handCrease: 'rgba(13,59,138,0.55)', track: 'rgba(234,243,255,0.3)', corners: 'sharp', shadow: 'hard', shade: '#082a66', offset: 1 }),
+    // hot pink to violet, cyan marks, glowing
+    neon: vectorLook({ on: '#0a0420', fill: ['#ff7af6', '#ff3df2'], accent: '#29f0ff', hand: '#fdf2ff', handCrease: 'rgba(10,4,32,0.5)', track: 'rgba(255,61,242,0.3)', corners: 'round', shadow: 'glow', shade: '#ff3df2' }),
+    // solder gold, signal green
+    pcb: vectorLook({ on: '#0b3d24', fill: ['#ffd27a', '#f2b544'], accent: '#4dff88', hand: '#f2b544', handCrease: 'rgba(11,61,36,0.6)', track: 'rgba(242,181,68,0.3)', corners: 'round', shadow: 'soft', shade: '#031a0e' }),
+    // primary red, black hand, a flat blue offset
+    bauhaus: vectorLook({ on: '#ffffff', fill: '#e1251b', accent: '#1f4bd1', hand: '#111111', handCrease: 'rgba(242,235,220,0.8)', track: 'rgba(17,17,17,0.2)', corners: 'sharp', shadow: 'hard', shade: '#1f4bd1', offset: 1.3 }),
+    // violet to teal, soft
+    aurora: vectorLook({ on: '#ffffff', fill: ['#8b6dff', '#00b39a'], accent: '#6d4aff', hand: '#14161f', handCrease: 'rgba(245,246,251,0.75)', track: 'rgba(109,74,255,0.2)', corners: 'round', shadow: 'soft', shade: '#14161f', shadeOpacity: 0.3 }),
+    // hot yellow with a hard red offset, like the look's buttons
+    anime: vectorLook({ on: '#0e0b08', fill: '#ffcc1a', accent: '#ff3b30', hand: '#fff8ea', handCrease: 'rgba(14,11,8,0.5)', track: 'rgba(255,204,26,0.3)', corners: 'round', shadow: 'hard', shade: '#ff3b30', offset: 1.3 }),
+    // black with a thin edge and an acid offset, square
+    brutal: vectorLook({ on: '#e7ff3d', fill: '#000000', accent: '#ff4d00', hand: '#000000', handCrease: 'rgba(251,251,247,0.85)', track: 'rgba(0,0,0,0.2)', corners: 'sharp', shadow: 'hard', shade: '#c8e000', offset: 1.4 }),
+  };
 
   /* =============================================================== RETRO */
 
@@ -278,19 +225,30 @@
     text: { hot: [3, 9], g: grid(['ccc', '.c.', '.c.', '.c.', '.c.', '.c.', '.c.', '.c.', 'ccc']) },
     wait: { hot: [8, 2], g: DOTS },
     progress: { hot: [1, 1], g: place(CARET, SMALL_DOTS, 8, 5) },
+    // a pixel "no" sign: a ring with its slash
     'not-allowed': {
-      hot: [7, 7],
-      g: fromFn(7, 7, (r, c) => (r === c || r + c === 6 ? 'g' : '')),
+      hot: [11, 11],
+      g: fromFn(11, 11, (r, c) => {
+        const d = Math.hypot(r - 5, c - 5);
+        if ((d >= 4.3 && d <= 5.3) || (r === c && r >= 2 && r <= 8)) return 'g';
+      }),
     },
     help: { hot: [1, 1], g: place(CARET, QUESTION, 3, 6) },
-    grab: { hot: [5, 8], g: grid(['cc.cc', 'cc.cc', '.....', 'cc.cc', 'cc.cc', '.....', 'cc.cc', 'cc.cc']) },
-    grabbing: { hot: [5, 6], g: grid(['gg.gg', 'gg.gg', 'gg.gg', 'gg.gg', 'gg.gg', 'gg.gg']) },
+    // pixel hands: open to grab, closed while grabbing
+    grab: {
+      hot: [9, 9],
+      g: grid(['..w.w.w..', '..w.w.w.w', '..w.w.w.w', 'w.wwwwwww', 'wwwwwwwww', '.wwwwwwww', '.wwwwwwww', '..wwwwww.', '...wwww..']),
+    },
+    grabbing: {
+      hot: [10, 7],
+      g: grid(['..wwwwwww.', '.wwcwcwcww', '.wwwwwwwww', 'wwwwwwwwww', '.wwwwwwwww', '..wwwwwww.', '...wwwww..']),
+    },
     move: {
       hot: [9, 9],
       g: grid(['....c....', '...ccc...', '....c....', '.c..c..c.', 'ccccccccc', '.c..c..c.', '....c....', '...ccc...', '....c....']),
     },
-    'zoom-in': { hot: [7, 5], g: grid(['cc...cc', 'c..g..c', 'c.ggg.c', 'c..g..c', 'cc...cc']) },
-    'zoom-out': { hot: [7, 5], g: grid(['cc...cc', 'c.....c', 'c.ggg.c', 'c.....c', 'cc...cc']) },
+    'zoom-in': { hot: [7, 7], g: grid(['..ccc..', '.ccccc.', 'cccwccc', 'ccwwwcc', 'cccwccc', '.ccccc.', '..ccc..']) },
+    'zoom-out': { hot: [7, 7], g: grid(['..ccc..', '.ccccc.', 'ccccccc', 'ccwwwcc', 'ccccccc', '.ccccc.', '..ccc..']) },
     crosshair: {
       hot: [9, 9],
       g: fromFn(9, 9, (r, c) => {
@@ -337,7 +295,7 @@
         h: h * 2,
       };
     }
-    const look = theme === 'classic' ? CLASSIC : DARK;
+    const look = LOOKS[theme] || LOOKS.dark;
     return {
       svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}"><defs>${look.defs}</defs><g filter="url(#s)">${look.shapes[name].art}</g></svg>`,
       w: SIZE,
@@ -347,7 +305,7 @@
 
   function hotspot(theme, name) {
     if (theme === 'retro') return RETRO_PIXELS[name].hot;
-    return (theme === 'classic' ? CLASSIC : DARK).shapes[name].hot;
+    return (LOOKS[theme] || LOOKS.dark).shapes[name].hot;
   }
 
   function dataUri(markup) {
@@ -363,7 +321,7 @@
     return `url("${dataUri(svg(theme, name).svg)}") ${x} ${y}, ${name}`;
   }
 
-  const api = { NAMES, svg, hotspot, dataUri, css };
+  const api = { NAMES, LOOK_NAMES: ['dark', 'classic', 'retro', ...Object.keys(LOOKS).filter((k) => k !== 'dark' && k !== 'classic')], svg, hotspot, dataUri, css };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FZ_CURSORS = api;
 })(typeof window !== 'undefined' ? window : globalThis);

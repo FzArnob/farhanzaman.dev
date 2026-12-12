@@ -6,8 +6,8 @@
  * and seven build on one of them, keeping all its layout and component work
  * and adding their own colours, type, background, particle palette and details
  * (styles/skins.css):
- *   blueprint, neon, pcb            on dark
- *   bauhaus, aurora, sumi, brutal   on classic
+ *   blueprint, neon, pcb, anime     on dark
+ *   bauhaus, aurora, brutal         on classic
  *
  * The page carries both: <html data-theme> is the base look (what the rest of
  * the CSS and code read), <html data-skin> the look itself. Switching waits for
@@ -20,7 +20,7 @@ import { useSyncExternalStore } from 'react';
 import { paintMark } from './mark';
 
 export type BaseTheme = 'dark' | 'classic' | 'retro';
-export type Theme = BaseTheme | 'blueprint' | 'neon' | 'pcb' | 'bauhaus' | 'aurora' | 'sumi' | 'brutal';
+export type Theme = BaseTheme | 'blueprint' | 'neon' | 'pcb' | 'bauhaus' | 'aurora' | 'anime' | 'brutal';
 
 /** A skin's particle palette: what the stage recolours its points to. */
 export interface ParticleSkin {
@@ -36,6 +36,8 @@ export interface ParticleSkin {
   square?: boolean;
   /** Bigger, softer points that glow. */
   glow?: boolean;
+  /** Small leaves, each at its own slowly turning angle, a share of them orange. */
+  leaf?: boolean;
 }
 
 /** How the look's card in the picker is drawn: a mini page in that look. */
@@ -75,16 +77,40 @@ const rgb = (hex: string): [number, number, number] => {
 export const THEMES: ThemeInfo[] = [
   { id: 'dark', label: 'Dark', base: 'dark', preview: { bg: '#07090d', fg: '#e9edf3', accent: '#00d3b4', onAccent: '#07090d', font: "'Geist', system-ui, sans-serif", radius: '999px', deco: 'radial-gradient(80% 70% at 85% 30%, rgba(0,211,180,.28), transparent 60%), radial-gradient(60% 60% at 10% 100%, rgba(253,33,85,.18), transparent 60%)' }, swatch: ['#07090d', '#00d3b4'], mark: ['#fd2155', '#00d3b4'], fonts: null },
   {
-    id: 'classic',
-    label: 'Classic',
+    id: 'aurora',
+    label: 'Aurora',
     base: 'classic',
-    preview: { bg: '#f3eee4', fg: '#1b1916', accent: '#9b2335', onAccent: '#f3eee4', font: "'Fraunces', Georgia, serif", radius: '0', border: '1px solid #1b1916' },
-    swatch: ['#f3eee4', '#9b2335'],
-    mark: ['#9b2335', '#0f6b63'],
+    preview: { bg: '#f5f6fb', fg: '#14161f', accent: '#14161f', onAccent: '#ffffff', font: "'Bricolage Grotesque', sans-serif", radius: '999px', deco: 'radial-gradient(60% 55% at 85% 15%, rgba(185,166,255,.85), transparent 70%), radial-gradient(55% 50% at 70% 95%, rgba(127,240,221,.75), transparent 70%)' },
+    swatch: ['#f5f6fb', '#6d4aff'],
+    mark: ['#6d4aff', '#00a88f'],
     fonts: {
-      href: `${GF}Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap`,
-      families: ['400 1em Fraunces', 'italic 400 1em Fraunces', '400 1em Newsreader'],
+      href: `${GF}Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap`,
+      families: ['700 1em "Bricolage Grotesque"', '400 1em Inter', '600 1em Inter'],
     },
+    particles: { ink: rgb('#6d4aff'), light: rgb('#b9a6ff'), hot: rgb('#00b39a'), cold: rgb('#6d4aff'), glow: true },
+  },
+  {
+    id: 'anime',
+    label: 'Anime',
+    base: 'dark',
+    preview: {
+      bg: '#0e0b08',
+      fg: '#fff8ea',
+      accent: '#ffcc1a',
+      onAccent: '#0e0b08',
+      font: "'M PLUS Rounded 1c', sans-serif",
+      radius: '14px',
+      // A red sun rising behind the torii, over warm black.
+      deco: 'radial-gradient(circle at 50% 118%, #ff3b30 0 36%, transparent 37%)',
+      border: '2px solid #ffcc1a',
+    },
+    swatch: ['#0e0b08', '#ffcc1a'],
+    mark: ['#ff3b30', '#ffcc1a'],
+    fonts: {
+      href: `${GF}M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap`,
+      families: ['400 1em "M PLUS Rounded 1c"', '500 1em "M PLUS Rounded 1c"', '800 1em "M PLUS Rounded 1c"'],
+    },
+    particles: { ink: rgb('#ffcc1a'), light: rgb('#fff8ea'), hot: rgb('#ffcc1a'), cold: rgb('#ff3b30'), leaf: true },
   },
   {
     id: 'retro',
@@ -109,10 +135,35 @@ export const THEMES: ThemeInfo[] = [
     particles: { ink: rgb('#cfe2ff'), light: rgb('#ffffff'), hot: rgb('#ffffff'), cold: rgb('#ffd166') },
   },
   {
+    id: 'brutal',
+    label: 'Brutalist',
+    base: 'classic',
+    preview: { bg: '#fbfbf7', fg: '#000000', accent: '#e7ff3d', onAccent: '#000000', font: "'Archivo Black', sans-serif", radius: '0', border: '3px solid #000' },
+    swatch: ['#fbfbf7', '#e7ff3d'],
+    mark: ['#ff4d00', '#000000'],
+    fonts: {
+      href: `${GF}Archivo+Black&family=JetBrains+Mono:wght@400..700&display=swap`,
+      families: ['400 1em "Archivo Black"', '400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'],
+    },
+    particles: { ink: rgb('#000000'), light: rgb('#000000'), hot: rgb('#000000'), cold: rgb('#000000'), square: true },
+  },
+  {
+    id: 'classic',
+    label: 'Classic',
+    base: 'classic',
+    preview: { bg: '#f3eee4', fg: '#1b1916', accent: '#9b2335', onAccent: '#f3eee4', font: "'Fraunces', Georgia, serif", radius: '0', border: '1px solid #1b1916' },
+    swatch: ['#f3eee4', '#9b2335'],
+    mark: ['#9b2335', '#0f6b63'],
+    fonts: {
+      href: `${GF}Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap`,
+      families: ['400 1em Fraunces', 'italic 400 1em Fraunces', '400 1em Newsreader'],
+    },
+  },
+  {
     id: 'neon',
     label: 'Neon Noir',
     base: 'dark',
-    preview: { bg: '#0a0420', fg: '#fdf2ff', accent: '#ff3df2', onAccent: '#ffffff', font: "'Orbitron', sans-serif", radius: '6px', deco: 'radial-gradient(70% 40% at 50% 70%, rgba(255,61,242,.45), transparent 70%), linear-gradient(transparent 65%, rgba(41,240,255,.35) 65% 66%, transparent 66% 80%, rgba(41,240,255,.35) 80% 81%, transparent 81%)' },
+    preview: { bg: '#0a0420', fg: '#fdf2ff', accent: '#ff3df2', onAccent: '#ffffff', font: "'Orbitron', sans-serif", radius: '6px', deco: 'radial-gradient(circle at 50% 42%, rgba(255,61,242,.55), rgba(255,61,242,.12) 38%, transparent 64%)' },
     swatch: ['#0a0420', '#ff3df2'],
     mark: ['#ff3df2', '#29f0ff'],
     fonts: {
@@ -144,42 +195,6 @@ export const THEMES: ThemeInfo[] = [
     fonts: { href: `${GF}Archivo+Black&family=Inter:wght@400..800&display=swap`, families: ['400 1em "Archivo Black"', '400 1em Inter', '800 1em Inter'] },
     particles: { ink: rgb('#111111'), light: rgb('#1f4bd1'), hot: rgb('#1f4bd1'), cold: rgb('#e1251b'), square: true },
   },
-  {
-    id: 'aurora',
-    label: 'Aurora',
-    base: 'classic',
-    preview: { bg: '#f5f6fb', fg: '#14161f', accent: '#14161f', onAccent: '#ffffff', font: "'Bricolage Grotesque', sans-serif", radius: '999px', deco: 'radial-gradient(60% 55% at 85% 15%, rgba(185,166,255,.85), transparent 70%), radial-gradient(55% 50% at 70% 95%, rgba(127,240,221,.75), transparent 70%)' },
-    swatch: ['#f5f6fb', '#6d4aff'],
-    mark: ['#6d4aff', '#00a88f'],
-    fonts: {
-      href: `${GF}Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap`,
-      families: ['700 1em "Bricolage Grotesque"', '400 1em Inter', '600 1em Inter'],
-    },
-    particles: { ink: rgb('#6d4aff'), light: rgb('#b9a6ff'), hot: rgb('#00b39a'), cold: rgb('#6d4aff'), glow: true },
-  },
-  {
-    id: 'sumi',
-    label: 'Sumi',
-    base: 'classic',
-    preview: { bg: '#f3ede2', fg: '#1a1714', accent: '#1a1714', onAccent: '#f3ede2', font: "'Shippori Mincho', serif", radius: '2px', deco: 'radial-gradient(40% 30% at 85% 30%, rgba(26,23,20,.18), transparent 70%), radial-gradient(circle at 88% 84%, #b32b22 0 7%, transparent 7.5%)' },
-    swatch: ['#f3ede2', '#b32b22'],
-    mark: ['#b32b22', '#1a1714'],
-    fonts: { href: `${GF}Shippori+Mincho:wght@500;700;800&display=swap`, families: ['500 1em "Shippori Mincho"', '800 1em "Shippori Mincho"'] },
-    particles: { ink: rgb('#1a1714'), light: rgb('#3b352e'), hot: rgb('#1a1714'), cold: rgb('#b32b22') },
-  },
-  {
-    id: 'brutal',
-    label: 'Brutalist',
-    base: 'classic',
-    preview: { bg: '#fbfbf7', fg: '#000000', accent: '#e7ff3d', onAccent: '#000000', font: "'Archivo Black', sans-serif", radius: '0', border: '3px solid #000' },
-    swatch: ['#fbfbf7', '#e7ff3d'],
-    mark: ['#ff4d00', '#000000'],
-    fonts: {
-      href: `${GF}Archivo+Black&family=JetBrains+Mono:wght@400..700&display=swap`,
-      families: ['400 1em "Archivo Black"', '400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"'],
-    },
-    particles: { ink: rgb('#000000'), light: rgb('#000000'), hot: rgb('#000000'), cold: rgb('#000000'), square: true },
-  },
 ];
 
 const BY_ID = new Map(THEMES.map((item) => [item.id, item]));
@@ -191,7 +206,9 @@ const KEY = 'site.theme';
 
 function stored(): Theme {
   try {
-    const value = localStorage.getItem(KEY);
+    const saved = localStorage.getItem(KEY);
+    // Sumi became Anime: a visitor who chose it keeps the look in its place.
+    const value = saved === 'sumi' ? 'anime' : saved;
     return isTheme(value) ? value : 'dark';
   } catch {
     return 'dark';
@@ -205,8 +222,15 @@ let switching = false;
 let keepScroll: number | null = null;
 const listeners = new Set<() => void>();
 
-// The boot script in index.html colours the logo before the first paint; this keeps it in step.
-if (typeof window !== 'undefined') paintMark(...themeInfo(theme).mark);
+// The boot script in index.html sets the look before the first paint. If the page
+// says something else (a look that was renamed, or this module reloaded while a
+// stale look was on), the page takes the chosen look now, so the styles and the
+// code never disagree (a headline masked by one look and spaced by another clips).
+if (typeof window !== 'undefined') {
+  const root = document.documentElement;
+  if (root.dataset.skin !== theme || root.dataset.theme !== baseOf(theme)) applyTheme(theme);
+  else paintMark(...themeInfo(theme).mark);
+}
 
 export function currentTheme(): Theme {
   return theme;

@@ -19,7 +19,7 @@
   top: var(--menu-top, 76px);
   right: var(--menu-right, var(--pad));
   z-index: 65;
-  width: min(620px, calc(100vw - 2 * var(--pad)));
+  width: min(392px, calc(100vw - 2 * var(--pad)));
   padding: 14px;
   border: 1px solid var(--line-2);
   border-radius: 18px;
@@ -45,81 +45,61 @@
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px 6px;
 }
 .theme-grid button {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
   border: 0;
   background: none;
   color: var(--text);
-  text-align: left;
-  border-radius: 12px;
+  cursor: var(--cur-pointer);
 }
-/* The mini page. */
-.theme-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 92px;
-  padding: 9px;
-  border-radius: 10px;
+/* A look's button: its own background, shape and border (set inline), its icon in its accent. Flat. */
+.theme-swatch {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
   overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
   transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s;
+    transform 0.2s var(--ease),
+    outline-color 0.2s;
 }
-.theme-card-logo {
-  display: flex;
-  line-height: 0;
-}
-.theme-card b {
-  margin-top: 3px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.theme-card i {
-  display: block;
-  width: 70%;
-  height: 3px;
-  border-radius: 2px;
-  opacity: 0.35;
-}
-.theme-card i.short {
-  width: 45%;
-}
-.theme-card-btn {
-  margin-top: auto;
-  align-self: flex-start;
-  padding: 2px 7px;
-  font: 600 8.5px/1.5 system-ui, sans-serif;
+.theme-swatch svg {
+  width: 20px;
+  height: 20px;
 }
 .theme-name {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 2px;
-  font-size: 12.5px;
-  font-weight: 500;
+  gap: 3px;
+  font: 500 11.5px/1.2 var(--sans);
   color: var(--soft);
+  white-space: nowrap;
 }
-.theme-grid button:is(:hover, :focus-visible) .theme-card {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+.theme-name svg {
+  color: var(--signal);
+  flex: none;
+}
+.theme-grid button:hover .theme-swatch {
+  transform: scale(1.08);
 }
 .theme-grid button:focus-visible {
   outline: none;
 }
-.theme-grid button:focus-visible .theme-card {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
+.theme-grid button:focus-visible .theme-swatch {
+  outline-color: var(--faint);
 }
-.theme-grid button.is-on .theme-card {
-  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--signal);
+/* The current look: a flat ring in its own shape, its name bold and ticked. */
+.theme-grid button.is-on .theme-swatch {
+  outline-color: var(--signal);
 }
 .theme-grid button.is-on .theme-name {
   color: var(--text);
@@ -130,17 +110,15 @@
     position: fixed;
     top: calc(64px + env(safe-area-inset-top));
     right: var(--pad);
-    left: var(--pad);
-    width: auto;
+    left: auto;
     max-height: calc(100dvh - 64px - env(safe-area-inset-top) - 16px);
     overscroll-behavior: contain;
     overflow-y: auto;
   }
+}
+@media (max-width: 400px) {
   .theme-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .theme-card {
-    height: 84px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 html[data-theme='retro'] .theme-menu,
@@ -154,7 +132,7 @@ html[data-theme='classic'] .theme-menu {
 html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) * {
   font-style: normal !important;
 }
-/* Classic's drop cap belongs to its print look (Sumi keeps it, in red). */
+/* Classic's drop cap belongs to its print look. */
 html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-intro::first-letter,
 html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-copy .hero-intro::first-letter {
   float: none;
@@ -162,7 +140,7 @@ html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero
   padding: 0;
   color: inherit;
 }
-html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='sumi'], [data-skin='brutal']) body {
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) body {
   font-size: 17px;
 }
 
@@ -202,7 +180,7 @@ html[data-skin='blueprint'] .grain {
 html[data-skin='blueprint'] :is(h1, h2, .hero-title) {
   letter-spacing: -0.025em;
 }
-html[data-skin='blueprint'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .theme-card, .sw-spec, .sw-layer, .sw-problem, .sw-shot, .agent-hello, .agent-is-panel) {
+html[data-skin='blueprint'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-spec, .sw-layer, .sw-problem, .sw-shot, .agent-hello, .agent-is-panel) {
   border-radius: 0;
 }
 html[data-skin='blueprint'] .btn {
@@ -344,7 +322,7 @@ html[data-skin='pcb'] .hero .hero-title {
   max-width: 17ch;
   font-size: clamp(30px, 4.7vw, 72px);
 }
-html[data-skin='pcb'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-card, .sw-layer, .sw-problem, .sw-spec, .sw-shot) {
+html[data-skin='pcb'] :is(.btn, .chip, .theme-button, .nav-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot) {
   border-radius: 4px;
 }
 html[data-skin='pcb'] .btn {
@@ -503,61 +481,386 @@ html[data-skin='aurora'] :is(.sw-layer, .sw-problem, .sw-spec, .sw-shot, .theme-
   }
 }
 
-/* -------------------------------------------------------------- 9 Sumi */
+/* ------------------------------------------------------------- 9 Anime */
 
-html[data-skin='sumi'] {
-  --night: #f3ede2;
-  --surface: #ebe3d4;
-  --raise: #e4dac8;
-  --line: rgba(26, 23, 20, 0.16);
-  --line-2: rgba(26, 23, 20, 0.32);
-  --text: #1a1714;
-  --soft: #2e2924;
-  --dim: #564d44;
-  --faint: #776c60;
-  --signal: #1a1714;
-  --signal-2: #3b352e;
-  --signal-soft: rgba(26, 23, 20, 0.08);
-  --accent: #b32b22;
-  --accent-soft: rgba(179, 43, 34, 0.1);
-  --serif: 'Shippori Mincho', Georgia, serif;
-  --sans: 'Shippori Mincho', Georgia, serif;
-  --mono: 'Shippori Mincho', Georgia, serif;
+/*
+ * Warm black, hot yellow and red: a Japanese landscape behind the page (sun,
+ * seigaiha waves, peak, torii in still water, autumn branch) that turns
+ * from dusk to night as you scroll, with a fan and a festival lantern at the side.
+ * Rounded type throughout, headings at its heaviest with a soft warm glow, and
+ * rounded panels with comic-style hard shadows.
+ */
+html[data-skin='anime'] {
+  --night: #0e0b08;
+  --surface: #191410;
+  --raise: #231b15;
+  --line: rgba(255, 236, 200, 0.12);
+  --line-2: rgba(255, 236, 200, 0.24);
+  --text: #fff8ea;
+  --soft: #f4e8d2;
+  --dim: #d1bf9f;
+  --faint: #a9967b;
+  --signal: #ffcc1a;
+  --signal-2: #ffe066;
+  --signal-soft: rgba(255, 204, 26, 0.13);
+  --accent: #ff3b30;
+  --accent-soft: rgba(255, 59, 48, 0.14);
+  --sans: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  --anime-shadow: #ff3b30;
 }
-/* Ink washes on the paper, and 仕事 (work) as a faint vertical watermark. */
-html[data-skin='sumi'] body::before {
-  content: '仕事';
-  position: fixed;
-  right: 2vw;
-  top: 14vh;
-  z-index: 0;
-  pointer-events: none;
-  writing-mode: vertical-rl;
-  font: 800 clamp(70px, 10vw, 150px) / 1 'Shippori Mincho', serif;
-  letter-spacing: 0.25em;
-  color: rgba(26, 23, 20, 0.06);
+html[data-skin='anime'] ::selection {
+  background: #ffcc1a;
+  color: #0e0b08;
 }
-html[data-skin='sumi'] body {
+html[data-skin='anime'] body {
   background:
-    radial-gradient(40% 30% at 82% 26%, rgba(26, 23, 20, 0.08), transparent 70%),
-    radial-gradient(30% 22% at 20% 80%, rgba(26, 23, 20, 0.05), transparent 70%),
+    radial-gradient(50% 45% at 90% 30%, rgba(255, 59, 48, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 0% 100%, rgba(255, 204, 26, 0.1), transparent 70%),
     var(--night);
   background-attachment: fixed;
 }
-html[data-skin='sumi'] :is(h1, h2, .hero-title) {
-  font-family: 'Shippori Mincho', serif;
+/*
+ * The scene (ui/AnimeScene.tsx): fixed behind the page, under the particles.
+ * --p is how far down the page (0 to 1): each layer moves by its own depth,
+ * and evening falls.
+ */
+.anime-scene {
+  --p: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #120d0a 0%, #1e120e 48%, #33170f 70%, #120d0a 100%);
+}
+.anime-scene .as-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+/* Dusk to night. */
+.as-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #06050a 0%, #0c0910 60%, #0a0708 100%);
+  opacity: calc(var(--p) * 0.85);
+}
+.as-stars {
+  opacity: calc(0.1 + var(--p) * 0.9);
+}
+.as-waves {
+  transform: translateY(calc(var(--p) * -6vh));
+}
+/*
+ * The sun, on the screen itself (never cropped): whole at the top, it sets as you
+ * scroll, ending half-sunk into the water behind the peak, deeper red and dimmer.
+ */
+.as-sun {
+  position: absolute;
+  right: 6vw;
+  top: 4vh;
+  width: min(62vmin, 560px);
+  height: min(62vmin, 560px);
+  overflow: visible;
+  transform: translateY(calc(var(--p) * 44vh));
+  filter: saturate(calc(1 + var(--p) * 0.35)) brightness(calc(1 - var(--p) * 0.38));
+  will-change: transform;
+}
+.as-rays {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--p) * 40deg));
+  opacity: calc(0.09 - var(--p) * 0.08);
+}
+/* Evening over everything below the stars: the light goes as the sun does. */
+.as-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05040a 0%, #0a0710 55%, #070506 100%);
+  opacity: calc(var(--p) * 0.62);
+}
+.as-far {
+  transform: translateY(calc(var(--p) * -2vh));
+}
+.as-peak {
+  transform: translateY(calc(var(--p) * -4vh));
+}
+.as-water {
+  transform: translateY(calc(var(--p) * -6vh));
+}
+.as-reflection {
+  opacity: calc(1 - var(--p) * 0.6);
+}
+/* Some of the lines of light on the water come and go, as ripples pass. */
+.as-glint {
+  animation: as-shimmer 3s ease-in-out infinite alternate;
+}
+@keyframes as-shimmer {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.25;
+  }
+}
+/* The near branch moves most: it lifts away. */
+.as-branch {
+  position: absolute;
+  top: 62px;
+  right: 0;
+  width: min(44vw, 700px);
+  height: auto;
+  aspect-ratio: 640 / 300;
+  overflow: visible;
+  transform: translateY(calc(var(--p) * -24vh));
+  will-change: transform;
+}
+/* The page's text sits on the left: keep that side calm. */
+.as-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(14, 11, 8, 0.88) 0%, rgba(14, 11, 8, 0.62) 36%, rgba(14, 11, 8, 0.12) 62%, transparent 78%);
+}
+/* Gold leaves and petals, falling and turning, across the scene's side; each flutters as it tumbles. */
+.as-petals i {
+  position: absolute;
+  top: -4vh;
+  opacity: 0.88;
+  animation: as-fall linear infinite;
+}
+.as-petals svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: as-flutter ease-in-out infinite alternate;
+}
+@keyframes as-flutter {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.25) skewY(12deg);
+  }
+}
+@keyframes as-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(calc(var(--drift) * 0.5 + 2vw), 55vh) rotate(200deg);
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(400deg);
+  }
+}
+/* A red folding fan in the bottom left corner. */
+.as-fan {
+  position: absolute;
+  left: -2vmin;
+  bottom: -2vmin;
+  width: min(34vmin, 300px);
+  height: min(34vmin, 300px);
+  transform: translateY(calc(var(--p) * 3vh));
+}
+/* A festival lantern over the fan: swaying, and glowing brighter as night falls. */
+.as-lantern {
+  position: absolute;
+  left: clamp(40px, 6vw, 120px);
+  top: 0;
+  width: clamp(54px, 5.4vw, 92px);
+  transform-origin: 50% 0;
+  animation: as-sway 6s ease-in-out infinite alternate;
+}
+.as-lantern svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 18vh;
+}
+.as-lantern::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 18vh;
+  background: #3a2a20;
+}
+.as-lantern-glow {
+  position: absolute;
+  left: 50%;
+  top: 18vh;
+  width: 420%;
+  aspect-ratio: 1;
+  /* Centred on the lantern's body (a little below the top of its 120 by 220 drawing). */
+  translate: -50% -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 204, 26, 0.5), rgba(255, 140, 30, 0.18) 35%, transparent 65%);
+  opacity: calc(0.2 + var(--p) * 0.8);
+}
+@keyframes as-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+/* 未来を創る ("creating the future") and its seal, beside the lantern, in the margin. */
+.as-words {
+  position: absolute;
+  left: calc(clamp(40px, 6vw, 120px) + clamp(54px, 5.4vw, 92px) + 16px);
+  top: calc(18vh + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.as-line {
+  writing-mode: vertical-rl;
+  font: 400 clamp(13px, 1.1vw, 18px) / 1 'M PLUS Rounded 1c', sans-serif;
+  letter-spacing: 0.4em;
+  color: rgba(255, 248, 234, 0.75);
+  padding-bottom: 6px;
+}
+.as-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #ff3b30;
+  color: #fff8ea;
+  font: 400 20px/1 'M PLUS Rounded 1c', sans-serif;
+  transform: rotate(-4deg);
+}
+/*
+ * Night, on every page but the home page: the sun, the branch, the peak, the torii,
+ * the sun's light on the water and the falling leaves fade away, the sky goes dark and
+ * the stars and the lantern come up, so the shapes the particles draw stand out.
+ */
+.anime-scene :is(.as-sun, .as-branch, .as-peak, .as-torii, .as-sunlit, .as-petals) {
+  transition: opacity 0.8s ease;
+}
+.anime-scene.is-night :is(.as-sun, .as-branch, .as-peak, .as-torii, .as-sunlit, .as-petals) {
+  opacity: 0;
+}
+.anime-scene.is-night .as-night {
+  opacity: 1;
+}
+.anime-scene.is-night .as-dusk {
+  opacity: 0.72;
+}
+.anime-scene.is-night .as-stars {
+  opacity: 1;
+}
+.anime-scene.is-night .as-waves {
+  opacity: 0.35;
+}
+.anime-scene.is-night .as-lantern-glow {
+  opacity: 1;
+}
+/* A phone: the text spans the screen, so the scene sits further back. */
+@media (max-width: 760px) {
+  .as-scrim {
+    background: rgba(14, 11, 8, 0.62);
+  }
+  .as-words,
+  .as-lantern {
+    opacity: 0.5;
+  }
+  .as-sun {
+    right: -6vw;
+    width: 70vmin;
+    height: 70vmin;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .as-petals {
+    display: none;
+  }
+  .as-glint {
+    animation: none;
+  }
+  .as-lantern {
+    animation: none;
+  }
+}
+html[data-skin='anime'] .grain {
+  opacity: 0.5;
+}
+/* Headings: the look's rounded face at its heaviest, tight and clean, with a soft warm glow
+   (the sunset behind them) instead of a hard offset. */
+html[data-skin='anime'] :is(h1, h2, .hero-title, .nav-brand-name) {
+  font-family: var(--sans);
   font-weight: 800;
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
 }
-html[data-skin='sumi'] .hero .hero-intro::first-letter {
-  color: #b32b22;
+html[data-skin='anime'] :is(h1, .hero-title) {
+  text-shadow: 0 0.04em 0.5em rgba(255, 90, 31, 0.35);
 }
-html[data-skin='sumi'] :is(.kicker, .sw-num, .sw-problem-n) {
-  color: #b32b22;
+html[data-skin='anime'] h2 {
+  text-shadow: 0 0.04em 0.45em rgba(255, 90, 31, 0.3);
 }
-html[data-skin='sumi'] .btn-solid {
-  background: #1a1714;
-  color: #f3ede2;
+/* The reveal masks each line: room below for the gothic's tails (g, y) and the red offset. */
+html[data-skin='anime'] .split-line,
+html[data-skin='anime'] .hero-title .split-line {
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
+  padding-right: 0.06em;
+}
+/* A heavy face runs wide: a smaller headline, so the buttons stay on the first screen. */
+html[data-skin='anime'] .hero .hero-title {
+  max-width: 16ch;
+  font-size: clamp(32px, 5vw, 76px);
+  line-height: 1.12;
+}
+html[data-skin='anime'] :is(.kicker, .sw-num, .sw-problem-n) {
+  color: var(--signal);
+  font-weight: 800;
+}
+/* Rounded everywhere. */
+html[data-skin='anime'] :is(.btn, .chip, .theme-button) {
+  border-radius: 14px;
+}
+html[data-skin='anime'] :is(.nav-menu, .theme-menu, .agent-hello) {
+  border-radius: 20px;
+}
+html[data-skin='anime'] .btn {
+  font: 800 14px var(--sans);
+  letter-spacing: 0.02em;
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    background 0.2s;
+}
+/* The main button: yellow, with a hard red shadow that it lifts off on hover. */
+html[data-skin='anime'] .btn-solid {
+  background: #ffcc1a;
+  color: #0e0b08;
+  box-shadow: 4px 4px 0 var(--anime-shadow);
+}
+html[data-skin='anime'] .btn-solid:hover {
+  background: #ffe066;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--anime-shadow);
+}
+html[data-skin='anime'] .btn-ghost {
+  border: 2px solid rgba(255, 204, 26, 0.55);
+}
+html[data-skin='anime'] .btn-ghost:hover {
+  border-color: #ffcc1a;
+  background: rgba(255, 204, 26, 0.08);
+}
+/* Panels: rounded frames with a hard red shadow. */
+html[data-skin='anime'] :is(.sw-layer, .sw-problem, .sw-spec, .sw-shot) {
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 204, 26, 0.3);
+  box-shadow: 5px 5px 0 rgba(255, 59, 48, 0.6);
 }
 
 /* --------------------------------------------------------- 10 Brutalist */
@@ -590,7 +893,7 @@ html[data-skin='brutal'] :is(h1, h2, .hero-title) {
   font-weight: 400;
   letter-spacing: -0.035em;
 }
-html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-card, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel) {
+html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel) {
   border-radius: 0;
 }
 html[data-skin='brutal'] .btn {
@@ -700,13 +1003,15 @@ html[data-skin='aurora'] .preview-rate {
   color: var(--signal);
 }
 
-html[data-skin='sumi'] .preview-ctl {
-  --ring-a: #b32b22;
-  --ring-b: #1a1714;
+/* Anime: rounded like its buttons, the progress in yellow and red. */
+html[data-skin='anime'] .preview-ctl {
+  --ring-a: #ffcc1a;
+  --ring-b: #ff3b30;
+  border-radius: 14px;
 }
-html[data-skin='sumi'] .preview-rate {
-  font-style: normal;
-  color: #b32b22;
+html[data-skin='anime'] .preview-rate {
+  font: 800 13px var(--sans);
+  color: #ffcc1a;
 }
 
 html[data-skin='brutal'] .preview-ctl {

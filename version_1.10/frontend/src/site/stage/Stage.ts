@@ -116,6 +116,7 @@ const VERTEX = /* glsl */ `
   uniform vec3 uHot;
   uniform vec3 uCold;
   uniform float uGlow;
+  uniform float uLeaf;
   uniform float uTwist;
   uniform vec3 uTwistAxis;
   attribute vec3 aFrom;
@@ -127,6 +128,8 @@ const VERTEX = /* glsl */ `
   attribute float aTwist;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSpin;
+  varying float vPx;
 
   float ease(float t) { return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5; }
 
@@ -200,7 +203,16 @@ const VERTEX = /* glsl */ `
       vec3 base = mix(uInk, uLight, smoothstep(0.45, 0.85, light));
       vColor = mix(mix(base, uHot, teal), uCold, crimson);
       if (uGlow > 0.5) gl_PointSize *= 1.7;
+      if (uLeaf > 0.5) {
+        // A leaf has less area than a round dot: drawn a little larger. A third of them
+        // turn orange, so they read red, orange and yellow like the look's branch.
+        gl_PointSize *= 1.55;
+        vColor = mix(vColor, vec3(1.0, 0.48, 0.1), step(0.66, fract(aSeed * 17.3)) * 0.85);
+      }
     }
+    // Each leaf lies at its own angle and turns slowly, one way or the other.
+    vSpin = aSeed * 40.0 + uTime * uDrift * (0.25 + fract(aSeed * 5.3) * 0.5) * (fract(aSeed * 2.1) > 0.5 ? 1.0 : -1.0);
+    vPx = gl_PointSize;
   }
 `;
 
@@ -210,10 +222,32 @@ const FRAGMENT = /* glsl */ `
   uniform float uSkin;
   uniform float uSquare;
   uniform float uGlow;
+  uniform float uLeaf;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSpin;
+  varying float vPx;
   void main() {
     if (uSkin > 0.5 && uStyle < 1.5) {
+      if (uLeaf > 0.5) {
+        // A small leaf: the shape of the Anime look's branch (ui/AnimeScene.tsx).
+        vec2 q = (gl_PointCoord - 0.5) * 2.0;
+        float cs = cos(vSpin);
+        float sn = sin(vSpin);
+        q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
+        float hw = 0.38;
+        float hl = 0.92;
+        // Two arcs that meet in points: their circles' centres and radius.
+        float c = (hl * hl - hw * hw) / (2.0 * hw);
+        float d = max(length(q - vec2(c, 0.0)), length(q + vec2(c, 0.0))) - (c + hw);
+        float aa = 2.0 / max(vPx, 1.0);
+        float a = smoothstep(aa, -aa, d);
+        if (a <= 0.0) discard;
+        // Folded along its midrib, as the scene's leaves: one half a shade darker.
+        float shade = (q.x > 0.0 ? 0.8 : 1.0) * mix(0.75, 1.0, smoothstep(0.02, 0.1, abs(q.x)));
+        gl_FragColor = vec4(vColor * shade, a * vAlpha * uOpacity);
+        return;
+      }
       if (uSquare > 0.5) {
         // Square points with hard edges.
         vec2 q = abs(gl_PointCoord - 0.5);
@@ -268,6 +302,7 @@ export interface StageSkin {
   cold: [number, number, number];
   square?: boolean;
   glow?: boolean;
+  leaf?: boolean;
 }
 const STYLE_INDEX: Record<StageStyle, number> = { dark: 0, classic: 1, retro: 2 };
 
@@ -389,6 +424,7 @@ export class Stage {
         uCold: { value: new Vector3(1, 1, 1) },
         uSquare: { value: 0 },
         uGlow: { value: 0 },
+        uLeaf: { value: 0 },
         uRes: { value: new Vector2(1, 1) },
         uGrid: { value: 6 },
         uTwist: { value: 0 },
@@ -507,6 +543,7 @@ export class Stage {
     (u.uCold.value as Vector3).set(...skin.cold);
     u.uSquare.value = skin.square ? 1 : 0;
     u.uGlow.value = skin.glow ? 1 : 0;
+    u.uLeaf.value = skin.leaf ? 1 : 0;
   }
 
   /** Glow, ink or pixels. */

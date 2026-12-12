@@ -9,6 +9,7 @@ import { AboutPage, HobbiesPage, NotFoundPage, SyncBotPage } from './site/pages/
 import { CaseStudyPage, WorkPage } from './site/pages/Work';
 import { stage } from './site/stage/director';
 import { baseOf, currentTheme, ensureFonts, themeInfo, useTheme } from './site/theme';
+import { AnimeScene } from './site/ui/AnimeScene';
 import { Footer, Nav, PageTransition, ScrollTopButton, StageCanvas } from './site/ui/Layout';
 
 /** "/#contact" and friends: scroll there once the page has rendered. */
@@ -59,6 +60,8 @@ export function App() {
 
   return (
     <PortfolioContext.Provider value={data}>
+      {/* The Anime look's landscape, under the particles. */}
+      {theme === 'anime' && <AnimeScene />}
       <StageCanvas />
       <div className="grain" aria-hidden="true" />
       <Nav />

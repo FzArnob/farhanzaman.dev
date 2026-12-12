@@ -27,11 +27,12 @@
           pcb: ['dark', G + 'JetBrains+Mono:wght@400..700&family=Inter:wght@400..700&display=swap', ['#c98d2e', '#4dff88']],
           bauhaus: ['classic', G + 'Archivo+Black&family=Inter:wght@400..800&display=swap', ['#e1251b', '#1f4bd1']],
           aurora: ['classic', G + 'Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap', ['#6d4aff', '#00a88f']],
-          sumi: ['classic', G + 'Shippori+Mincho:wght@500;700;800&display=swap', ['#b32b22', '#1a1714']],
+          anime: ['dark', G + 'M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap', ['#ff3b30', '#ffcc1a']],
           brutal: ['classic', G + 'Archivo+Black&family=JetBrains+Mono:wght@400..700&display=swap', ['#ff4d00', '#000000']]
         };
         var t = null;
         try { t = localStorage.getItem('site.theme'); } catch (e) {}
+        if (t === 'sumi') t = 'anime'; // the look was renamed
         if (!looks.hasOwnProperty(t)) t = 'dark';
         var base = looks[t][0];
         document.documentElement.dataset.theme = base;
@@ -59,7 +60,7 @@
       html[data-skin='pcb'], html[data-skin='pcb'] body, html[data-skin='pcb'] #boot { background: #0b3d24; }
       html[data-skin='bauhaus'], html[data-skin='bauhaus'] body, html[data-skin='bauhaus'] #boot { background: #f2ebdc; }
       html[data-skin='aurora'], html[data-skin='aurora'] body, html[data-skin='aurora'] #boot { background: #f5f6fb; }
-      html[data-skin='sumi'], html[data-skin='sumi'] body, html[data-skin='sumi'] #boot { background: #f3ede2; }
+      html[data-skin='anime'], html[data-skin='anime'] body, html[data-skin='anime'] #boot { background: #0e0b08; }
       html[data-skin='brutal'], html[data-skin='brutal'] body, html[data-skin='brutal'] #boot { background: #fbfbf7; }
       #boot { position: fixed; inset: 0; display: grid; place-items: center; z-index: 100; background: #07090d; transition: opacity .7s ease .1s, visibility .8s; }
       #boot.is-gone { opacity: 0; visibility: hidden; }

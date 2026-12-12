@@ -17,7 +17,7 @@ import {
 } from '../motion/motion';
 import { mountStage, stage } from '../stage/director';
 import type { Pose } from '../stage/Stage';
-import { baseOf, ensureFonts, setTheme, takeKeptScroll, THEMES, themeInfo, useTheme, type Theme } from '../theme';
+import { baseOf, setTheme, takeKeptScroll, THEMES, themeInfo, useTheme, type Theme } from '../theme';
 import { track, trackPage, trackSections, type PageTag } from '../track';
 import { Icon, Mark, ThemeIcon } from './Icons';
 import { useResumeDownload } from '../resume/useResume';
@@ -78,9 +78,40 @@ const LINKS = [
 ];
 
 /**
+ * Each look's own icon-button shape (.theme-button in themes.css and skins.css),
+ * so its swatch in the picker is the button that look really draws.
+ */
+const BUTTON_SHAPE: Record<Theme, string> = {
+  dark: '12px',
+  classic: '0',
+  retro: '0',
+  blueprint: '0',
+  neon: '12px',
+  pcb: '4px',
+  bauhaus: '0',
+  aurora: '50%',
+  anime: '14px',
+  brutal: '0',
+};
+
+/** Whether a colour stands out enough on a background to draw an icon with (contrast 3:1). */
+function readable(color: string, background: string): boolean {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+    const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [a, b] = [lum(color), lum(background)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05) >= 3;
+}
+
+/**
  * The look picker: the button shows the current look's icon; a click opens a
- * panel of all ten looks, each as a mini page in that look (its background,
- * type, accent and signature decoration, with the real logo). Any one can be
+ * small panel of all ten looks, each a round button in that look's colour with
+ * its icon and its name, the current one ringed and ticked. Any one can be
  * chosen from any other; choosing, clicking outside or Escape closes it.
  */
 export function ThemeButton() {
@@ -125,8 +156,6 @@ export function ThemeButton() {
     };
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
-    // Every look's own type in its preview: fetch the fonts now, without waiting.
-    THEMES.forEach((item) => void ensureFonts(item.id));
     // Start on the current look, so the arrow keys and Enter work at once.
     menu.current?.querySelector<HTMLButtonElement>('.is-on')?.focus({ preventScroll: true });
     return () => {
@@ -172,42 +201,32 @@ export function ThemeButton() {
               <div className="theme-grid">
                 {THEMES.map((item) => {
                   const look = item.preview;
+                  const on = item.id === theme;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={item.id === theme}
-                      className={item.id === theme ? 'is-on' : ''}
+                      aria-checked={on}
+                      className={on ? 'is-on' : ''}
                       onClick={() => choose(item.id)}
                     >
-                      {/* A mini page in that look: the real logo, a headline in its type, its accent. */}
+                      {/* The look's own background (gradients and patterns too), shape and border; its icon in its accent, or its text colour where the accent would not show. */}
                       <span
-                        className="theme-card"
+                        className="theme-swatch"
                         aria-hidden="true"
                         style={{
                           background: look.deco ? `${look.deco}, ${look.bg}` : look.bg,
-                          color: look.fg,
-                          border: look.border ?? '1px solid rgba(127,127,127,.25)',
-                          fontFamily: look.font,
-                          // The logo in that look's colours.
-                          ['--mark-back' as string]: item.mark[0],
-                          ['--mark-front' as string]: item.mark[1],
+                          color: readable(look.accent, look.bg) ? look.accent : look.fg,
+                          borderRadius: BUTTON_SHAPE[item.id],
+                          border: look.border ?? '1px solid rgba(127,127,127,.3)',
                         }}
                       >
-                        <span className="theme-card-logo">
-                          <Mark size={13} />
-                        </span>
-                        <b>Living tools</b>
-                        <i style={{ background: look.fg }} />
-                        <i style={{ background: look.fg }} className="short" />
-                        <span className="theme-card-btn" style={{ background: look.accent, color: look.onAccent, borderRadius: look.radius }}>
-                          Work
-                        </span>
+                        <ThemeIcon theme={item.id} />
                       </span>
                       <span className="theme-name">
                         {item.label}
-                        {item.id === theme && <Icon name="check" size={13} />}
+                        {on && <Icon name="check" size={12} />}
                       </span>
                     </button>
                   );

@@ -72,7 +72,7 @@ const LOOKS: Record<Theme, Look> = {
   pcb: { body: 'Helvetica', head: 'Courier', size: 9.2, name: '#0b3d24', heading: '#0b5e36', link: '#9a6a1c', rule: '#c5dfcf', band: '#edf6f0', muted: '#4b6253' },
   bauhaus: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#111111', heading: '#c81e16', link: '#1f4bd1', rule: '#e3dccb', band: '#fdf3cf', muted: '#555048' },
   aurora: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#14161f', heading: '#5a3ae0', link: '#00876f', rule: '#ddd6fb', band: '#f2eeff', muted: '#5f6578' },
-  sumi: { body: 'Times', head: 'Times', size: 10.1, name: '#1a1714', heading: '#1a1714', link: '#b32b22', rule: '#ddd3c3', band: '#f6f1e7', muted: '#6b6156' },
+  anime: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#0e0b08', heading: '#d92b21', link: '#a15c00', rule: '#f2d98a', band: '#fff6d6', muted: '#5c5145' },
   brutal: { body: 'Helvetica', head: 'Helvetica', size: 9.2, name: '#000000', heading: '#000000', link: '#000000', rule: '#000000', band: '#f2ffb0', muted: '#333333' },
 };
 

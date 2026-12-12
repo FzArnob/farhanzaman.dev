@@ -11,14 +11,21 @@ const fs = require('fs');
 const path = require('path');
 const { NAMES, css } = require('./cursors.cjs');
 
+// The three base looks, then the looks built on them (after, so they win).
 const LOOKS = [
   ['dark', ':root'],
   ['classic', "html[data-theme='classic']"],
   ['retro', "html[data-theme='retro']"],
+  ...['blueprint', 'neon', 'pcb', 'bauhaus', 'aurora', 'anime', 'brutal'].map((look) => [look, `html[data-skin='${look}']`]),
 ];
 
+// Only the cursors the site's styles use (cursor: var(--cur-...)), to keep the file small;
+// add a name here when a rule starts using it.
+const USED = ['default', 'pointer', 'text', 'progress', 'not-allowed', 'grab', 'grabbing', 'move', 'zoom-in'];
+for (const name of USED) if (!NAMES.includes(name)) throw new Error(`no cursor named ${name}`);
+
 const blocks = LOOKS.map(
-  ([look, selector]) => `${selector} {\n${NAMES.map((name) => `  --cur-${name}: ${css(look, name)};`).join('\n')}\n}`
+  ([look, selector]) => `${selector} {\n${USED.map((name) => `  --cur-${name}: ${css(look, name)};`).join('\n')}\n}`
 );
 
 const out = `/*
