@@ -11,7 +11,7 @@ version_1.10/
 ├── frontend/         React + TypeScript + Vite; three.js, GSAP, Lenis
 ├── syncbot-worker/   Cloudflare Worker: SyncBot's answers (Groq) and its knowledge of the profile
 ├── backend/          PHP: visitor tracking, contact messages, gaming refresh
-├── admin/            PHP: Insights, Content editor for portfolio.json, Messages
+├── admin/            PHP: Overview, Conversations, Content editor for portfolio.json, Messages
 └── build/            build.bat -> release_<timestamp>/
 ```
 
@@ -114,8 +114,15 @@ npm run tail     # live logs
 
 ## Tracking and the admin
 
-The site writes one row per event to `visitor_tracking` through
-`backend/api/track-visitor.php`:
+The site queues every event in the browser (`frontend/src/lib/collect.ts`) and
+sends them in batches to `backend/api/collect.php`: when 30 are waiting, when
+the oldest has waited 30 seconds, and with `navigator.sendBeacon` when the tab
+is hidden or closed. The queue is mirrored to localStorage, so a crashed tab's
+events go with the next visit; failed sends are retried with backoff; every
+event has an id made in the browser, so a batch sent twice is stored once.
+SyncBot's finished questions and answers travel in the same batches, into
+`syncbot_chats` and `syncbot_messages`. Each event is one row in
+`visitor_tracking`:
 
 | Tag | Values |
 | --- | --- |
@@ -124,17 +131,43 @@ The site writes one row per event to `visitor_tracking` through
 | activity | PAGE_VIEW, VIEW, CLICK, SUBMIT, ASK, SCROLL, LEAVE |
 | action | the detail: section id, project slug, question, model, scroll %, time bucket |
 
-Each request also sends `referrer` (where the visitor came from) and
-`visitor_id` (kept in localStorage, used when the cookie can't travel).
+Each event also carries the visit (session) it belongs to, the page's path, a
+number (seconds on screen, percent scrolled) and a little JSON (the page view's
+id; on a visit's first page, the referrer and any `utm_` tags). Each batch
+carries `visitor_id` (kept in localStorage, used when the old cookie is absent).
 
 **admin/** (`/admin/`, one password):
 
-- **Insights**: visitors, page views, pages per visitor, SyncBot questions and
-  messages against the previous period; visitors and page views per day (per
-  hour for today); pages; case studies opened; how far down the home page
-  visitors get; scroll depth and time on page; SyncBot questions, models and
-  actions; looks switched to; buttons; referrers; countries and cities;
-  devices; a live feed of the latest events.
+- **Overview**: visitors, sessions, engaged sessions, engaged time and
+  visitors who reached out, against the previous period; visitors and page
+  views per day (per hour for today); the steps from arriving to reaching
+  out; goals; channels (direct, LinkedIn, search, GitHub, social, sites,
+  campaigns); pages and case studies (views, time, read to the end, exits);
+  how far down the home page people read; when they come; SyncBot (topics,
+  most asked, models, how answers ended); new and returning visitors,
+  devices, countries, browsers, screens; recent sessions as paths, each
+  opening into every step of the visit.
+- **Conversations**: every SyncBot chat in full, searchable, filtered by web
+  search, errors or returning visitors, linked to the visit it happened in.
+
+The Overview never reads the raw events. `admin/lib/Rollup.php` summarises
+them into `stats_daily`, `stats_visitor_days` and `stats_sessions`. Every visit
+to the admin brings them up to date: it looks for raw rows newer than the last
+one summarised (and for new messages) and summarises again only the days they
+belong to, late arrivals included. The work runs in small steps planned from
+row counts (a busy day is split by visitor), each far inside a host's 30 second
+limit. An ordinary visit finishes in a few seconds and shows the latest data; a
+large backlog (the first run after the migration) is built by the page's
+script, one step after another with a progress bar, and the data appears when
+it is done. Days are cut at midnight in `ANALYTICS_UTC_OFFSET`
+(`backend/config/configApp.php`, `+06:00`), not by the host's clock; changing
+it rebuilds the summaries. Bots are left out of the numbers.
+
+Local test data: `php backend/sql/testdata/generate.php` writes three years of
+made-up visits, conversations and messages (about 1.3 million events) to
+`backend/sql/testdata/portfolio_testdata.sql`; `php import.php` in the same
+folder loads it into the local `if0_34434817_portfolio` database (it replaces
+that database: never point it at production). Neither is part of a release.
 - **Content**: every section of `portfolio.json`; list sections edit item by
   item (add, duplicate, reorder, delete) with JSON checked as you type and
   again on the server (slugs, groups, dates) before anything is written.

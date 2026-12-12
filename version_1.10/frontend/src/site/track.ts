@@ -1,18 +1,21 @@
 /**
- * Visitor tracking for the 1.10 site. Every event is one row in
- * visitor_tracking through the existing API; the admin dashboard reads them back.
+ * Visitor tracking for the 1.10 site. Every action is queued by lib/collect.ts
+ * and sent in batches; each becomes one row in visitor_tracking, and the
+ * admin's daily summaries are built from them.
  *
  *   page      HOME, WORK, CASE_STUDY, ABOUT, HOBBIES, SYNCBOT, NOT_FOUND
  *   feature   what was used: SECTION, NAV, CTA, PROJECT, PROJECT_LINK, AGENT,
  *             CONTACT_FORM, SOCIAL, RESUME, ART_ITEM, GAMING_VIDEO, SCROLL_DEPTH,
- *             SESSION, FILTER
+ *             SESSION, FILTER, THEME
  *   activity  PAGE_VIEW, VIEW, CLICK, SUBMIT, ASK, SCROLL, LEAVE
  *   action    the detail: a section id, a project slug, a model, "50" (% scrolled)…
+ *   value     a number that goes with it: percent scrolled, seconds on screen
+ *   data      small extras: the page view's id (pv), so its scrolls and time join it
  *
  * Fire and forget: tracking never slows or breaks the page.
  */
 
-import { synchronizeInfo } from '../lib/sync';
+import { collect, uid } from '../lib/collect';
 
 export type PageTag = 'HOME' | 'WORK' | 'CASE_STUDY' | 'ABOUT' | 'HOBBIES' | 'SYNCBOT' | 'NOT_FOUND';
 export type Feature =
@@ -40,16 +43,38 @@ export function setPage(next: PageTag) {
   page = next;
 }
 
-export function track(feature: Feature, activity: Activity, action: string, keepalive = false) {
-  synchronizeInfo(page, feature, activity, action.slice(0, 250), keepalive);
+export function track(
+  feature: Feature,
+  activity: Activity,
+  action: string,
+  extra: { value?: number; data?: Record<string, unknown>; path?: string } = {}
+) {
+  collect({
+    pg: page,
+    f: feature,
+    a: activity,
+    x: action.slice(0, 250),
+    path: (extra.path ?? window.location.pathname).slice(0, 255),
+    v: extra.value,
+    d: extra.data,
+  });
 }
 
-/** Page view, scroll depth in quarters, and time spent when the visitor leaves. */
+/**
+ * A page view, how far down it was read (in quarters), and how long it was on
+ * screen: reported each time the tab is hidden (the last moment a phone gives)
+ * and when the visitor moves on. Hidden time is not counted; the summaries
+ * keep the longest report of each page view.
+ */
 export function trackPage(next: PageTag, detail = 'VISIT'): () => void {
   setPage(next);
-  track('FULL_PAGE', 'PAGE_VIEW', detail);
-  const started = Date.now();
+  const pv = uid();
+  // This page's own address: the last report runs after the router has moved on.
+  const path = window.location.pathname;
+  track('FULL_PAGE', 'PAGE_VIEW', detail, { data: { pv, vw: window.innerWidth, vh: window.innerHeight }, path });
   const reached = new Set<number>();
+  let shownMs = 0;
+  let visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
 
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -58,25 +83,38 @@ export function trackPage(next: PageTag, detail = 'VISIT'): () => void {
     for (const mark of [25, 50, 75, 100]) {
       if (quarter >= mark && !reached.has(mark)) {
         reached.add(mark);
-        track('SCROLL_DEPTH', 'SCROLL', String(mark));
+        track('SCROLL_DEPTH', 'SCROLL', String(mark), { value: mark, data: { pv }, path });
       }
     }
   };
-  const leave = () => {
-    const seconds = Math.round((Date.now() - started) / 1000);
-    const bucket = seconds < 10 ? '<10s' : seconds < 30 ? '10-30s' : seconds < 60 ? '30-60s' : seconds < 180 ? '1-3m' : '3m+';
-    track('SESSION', 'LEAVE', bucket, true);
+  const settle = () => {
+    if (visibleSince) {
+      shownMs += Date.now() - visibleSince;
+      visibleSince = 0;
+    }
   };
-  const onHide = () => {
-    if (document.visibilityState === 'hidden') leave();
+  const report = () => {
+    const seconds = Math.round(shownMs / 1000);
+    const bucket = seconds < 10 ? '<10s' : seconds < 30 ? '10-30s' : seconds < 60 ? '30-60s' : seconds < 180 ? '1-3m' : '3m+';
+    track('SESSION', 'LEAVE', bucket, { value: seconds, data: { pv }, path });
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') {
+      settle();
+      report();
+    } else if (!visibleSince) {
+      visibleSince = Date.now();
+    }
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  document.addEventListener('visibilitychange', onHide);
+  // On document: runs before the collector's own listener on window sends the queue.
+  document.addEventListener('visibilitychange', onVisibility);
   return () => {
     window.removeEventListener('scroll', onScroll);
-    document.removeEventListener('visibilitychange', onHide);
-    leave();
+    document.removeEventListener('visibilitychange', onVisibility);
+    settle();
+    report();
   };
 }
 

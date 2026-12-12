@@ -64,13 +64,6 @@ export async function sendDirectMessage(payload: DirectMessagePayload): Promise<
   return result;
 }
 
-export interface VisitorTags {
-  page_tag: string;
-  feature_tag: string;
-  activity_tag: string;
-  action_tag: string;
-}
-
 /** A random id kept in this browser, so one visitor counts once even without the cookie. */
 export function visitorId(): string {
   try {
@@ -83,39 +76,4 @@ export function visitorId(): string {
   } catch {
     return '';
   }
-}
-
-/** Posts one visitor action to the tracking API. */
-export function postVisitorAction(tags: VisitorTags, keepalive = false): Promise<unknown> {
-  const screen_resolution = window.screen.width + 'x' + window.screen.height;
-  const color_depth = window.screen.colorDepth ? String(window.screen.colorDepth) : 'None';
-  const timezone_offset = String(new Date().getTimezoneOffset());
-  const language = navigator.language || 'None';
-
-  const myHeaders = new Headers();
-  myHeaders.append('Content-Type', 'application/json');
-
-  const raw = JSON.stringify({
-    profile_id: profileId,
-    ...tags,
-    referrer: document.referrer || 'direct',
-    visitor_id: visitorId(),
-    screen_resolution,
-    color_depth,
-    timezone_offset,
-    language,
-  });
-
-  return fetch(apiHost + '/track-visitor.php', {
-    method: 'POST',
-    headers: myHeaders,
-    body: raw,
-    redirect: 'follow',
-    keepalive,
-  }).then((response) => {
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    return response.json();
-  });
 }

@@ -153,8 +153,9 @@ echo.
 
 rem --------------------------------------------------------- 7. backend, admin
 echo [7/9] Copying backend and admin
+rem sql\testdata holds the local test data generator and its (large) dump: never shipped.
 robocopy "%ROOT%\backend" "%RELEASE%\backend" /E /NFL /NDL /NJH /NJS /NP ^
-  /XD node_modules .git /XF .env .env.* *.log Thumbs.db .DS_Store *.tmp >nul
+  /XD node_modules .git testdata /XF .env .env.* *.log Thumbs.db .DS_Store *.tmp >nul
 if errorlevel 8 (
   echo   [ERROR] Could not copy backend.
   goto :fail
@@ -197,11 +198,15 @@ for %%F in (
   "index.html"
   ".htaccess"
   "data\portfolio.json"
-  "backend\api\track-visitor.php"
+  "backend\api\collect.php"
+  "backend\models\CollectModel.php"
   "backend\api\send-direct-message.php"
   "backend\api\update-gaming-videos.php"
   "backend\sql\ddl\schema.sql"
   "admin\index.php"
+  "admin\lib\Rollup.php"
+  "admin\lib\Dashboard.php"
+  "admin\lib\Conversations.php"
   "admin\assets\admin.css"
   "admin\assets\admin.js"
 ) do (
@@ -276,7 +281,9 @@ if not defined SITE_URL set "SITE_URL=see data/portfolio.json"
   echo    and keeps copies under data/backups/.
   echo 3. Database: a new one, run backend/sql/ddl/schema.sql once. The
   echo    existing production one, run backend/sql/migrations/2026-12-09_align_1.10.sql
-  echo    once ^(back it up first^); it is safe to run again.
+  echo    and then 2026-12-11_batched_tracking.sql, once each ^(back it up first^);
+  echo    both are safe to run again. The first admin visit after that builds the
+  echo    daily summaries in small steps, with a progress bar.
   echo 4. The API host comes from site.base_url inside data/portfolio.json -
   echo    change it there only.
   echo 5. SyncBot reads data/portfolio.json at deploy time: after editing the

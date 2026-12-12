@@ -1,0 +1,3 @@
+# Generated dumps are large; make one with generate.php.
+*.sql
+*.sql.gz

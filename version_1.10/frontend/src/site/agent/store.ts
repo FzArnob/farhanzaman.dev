@@ -1,5 +1,6 @@
 /**
- * SyncBot's conversations, kept in this browser only. A tiny external store:
+ * SyncBot's conversations, as this browser keeps them (each finished message is
+ * also sent to the site's owner, see Agent's send and lib/collect.ts). A tiny external store:
  * the agent subscribes with useSyncExternalStore, and anything on the page
  * (the nav, an "Ask SyncBot" button on a project) can open it with openAgent().
  *

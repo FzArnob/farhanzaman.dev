@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../config/configApp.php';
 
 /**
- * Everything that writes to visitor_locations and visitor_tracking.
+ * Who a request comes from: the parsed user agent, the device id, and the IP's
+ * row in visitor_locations. CollectModel uses it once per batch.
  * The user agent parsing is carried over unchanged from the 1.06 ProfileModel.
  */
 class VisitorModel
@@ -211,11 +212,12 @@ class VisitorModel
         );
     }
 
-    /** Calls Geoapify for an IP. Returns null when the lookup fails. */
+    /** Calls Geoapify for an IP. Returns null when the lookup fails or takes over 3 seconds. */
     private function fetchLocation($ip)
     {
         $api_url = 'https://api.geoapify.com/v1/ipinfo?ip=' . urlencode($ip) . '&apiKey=' . GEOAPIFY_API_KEY;
-        $response = @file_get_contents($api_url);
+        $context = stream_context_create(array('http' => array('timeout' => 3), 'https' => array('timeout' => 3)));
+        $response = @file_get_contents($api_url, false, $context);
         if ($response === false) {
             return null;
         }
@@ -319,7 +321,7 @@ class VisitorModel
     {
         $cookieName = 'device_fingerprint';
 
-        if (isset($_COOKIE[$cookieName])) {
+        if (isset($_COOKIE[$cookieName]) && is_string($_COOKIE[$cookieName]) && preg_match('/^[a-f0-9-]{16,64}$/i', $_COOKIE[$cookieName])) {
             return $_COOKIE[$cookieName];
         }
 
@@ -332,78 +334,5 @@ class VisitorModel
             || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
         setcookie($cookieName, $newFingerprint, time() + (10 * 365 * 24 * 60 * 60), '/', '', $secure, true);
         return $newFingerprint;
-    }
-
-    /** Records one visitor action. */
-    public function saveVisitorData($profile_id, $page_tag, $feature_tag, $activity_tag, $action_tag, $additionalData = array())
-    {
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
-        // The page's own document.referrer (where the visitor came from) when the site sends it;
-        // the request's Referer header is only the page making the call.
-        $referrer_url = !empty($additionalData['referrer'])
-            ? substr((string)$additionalData['referrer'], 0, 500)
-            : (isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : 'N/A');
-
-        // Ensure visitor location exists
-        $this->checkAndInsertVisitorLocation($ip);
-
-        // Get user agent data
-        $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
-        $userAgentData = $this->parseUserAgent($userAgent);
-
-        // Get device fingerprint from cookie
-        $device_fingerprint = $this->getDeviceFingerprint(isset($additionalData['visitor_id']) ? $additionalData['visitor_id'] : '');
-
-        // Extract additional data from frontend
-        $screen_resolution = isset($additionalData['screen_resolution']) ? $additionalData['screen_resolution'] : 'N/A';
-        $color_depth = isset($additionalData['color_depth']) ? intval($additionalData['color_depth']) : 0;
-        $timezone_offset = isset($additionalData['timezone_offset']) ? intval($additionalData['timezone_offset']) : 0;
-        $language = isset($additionalData['language']) ? $additionalData['language'] : 'N/A';
-
-        $trackingQuery = 'INSERT INTO visitor_tracking (
-            device_fingerprint, fk_visitor_ip, browser_name, browser_version,
-            operating_system, device_type, screen_resolution, color_depth,
-            timezone_offset, language, rendering_engine, page_tag, feature_tag,
-            activity_tag, action_tag, referrer_url, fk_profile_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-
-        $stmt = $this->conn->prepare($trackingQuery);
-        $stmt->bind_param(
-            'ssssssssissssssss',
-            $device_fingerprint,
-            $ip,
-            $userAgentData['browser_name'],
-            $userAgentData['browser_version'],
-            $userAgentData['operating_system'],
-            $userAgentData['device_type'],
-            $screen_resolution,
-            $color_depth,
-            $timezone_offset,
-            $language,
-            $userAgentData['rendering_engine'],
-            $page_tag,
-            $feature_tag,
-            $activity_tag,
-            $action_tag,
-            $referrer_url,
-            $profile_id
-        );
-
-        $ok = $stmt->execute();
-        $stmt->close();
-        return $ok;
-    }
-
-    /** Unique visitors by IP, kept from the previous version. */
-    public function getVisitorCount($profile_id)
-    {
-        $query = 'SELECT COUNT(DISTINCT fk_visitor_ip) as count FROM visitor_tracking WHERE fk_profile_id = ?';
-        $stmt = $this->conn->prepare($query);
-        $stmt->bind_param('s', $profile_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
-        return strval($row['count']);
     }
 }

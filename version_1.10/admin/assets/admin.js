@@ -1,4 +1,4 @@
-/* Admin behaviour: the Insights charts and the content editor. No dependencies. */
+/* Admin behaviour: the Overview's chart and tooltips, and the content editor. No dependencies. */
 (function () {
   'use strict';
 
@@ -14,269 +14,269 @@
     return document.getElementById(id);
   };
 
-  /* ============================================================ insights */
+  /* ============================================================ tooltips */
 
-  var source = $('insights-data');
-  if (source) insights(JSON.parse(source.textContent));
-
-  function insights(payload) {
-    var d = payload.data;
-    var names = payload.names || {};
-    var period = payload.days === 1 ? 'yesterday' : 'previous ' + payload.days + ' days';
-
-    // ---- headline numbers, each against the previous window
-    var tiles = [
-      ['Visitors', d.kpis.visitors],
-      ['Page views', d.kpis.views],
-      ['Pages per visitor', d.kpis.depth],
-      ['SyncBot questions', d.kpis.questions],
-      ['Messages', d.kpis.messages],
-    ];
-    $('kpis').innerHTML = tiles
-      .map(function (t) {
-        var now = Number(t[1][0]);
-        var before = Number(t[1][1]);
-        var delta;
-        if (!before && !now) delta = 'no change';
-        else if (!before) delta = 'new';
-        else {
-          var pct = Math.round(((now - before) / before) * 100);
-          delta = (pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : '') + pct + '%';
-        }
-        return (
-          '<div class="kpi"><span>' + esc(t[0]) + '</span><b>' + fmt(now) + '</b><small><i>' + esc(delta) + '</i> vs ' + esc(period) + '</small></div>'
-        );
-      })
-      .join('');
-
-    trend($('trend'), $('trend-legend'), d.daily);
-
-    bars($('pages'), d.pages.map(pretty));
-    bars(
-      $('projects'),
-      d.projects.map(function (r) {
-        return { label: names[r.label] || r.label, value: r.value };
-      })
-    );
-
-    $('home-visits').textContent = fmt(d.sections.visits) + ' home visits';
-    bars(
-      $('sections'),
-      d.sections.steps.map(function (r) {
-        return { label: title(r.label), value: r.value, note: r.share + '%' };
-      }),
-      { keepZero: true }
-    );
-    bars($('scroll'), d.scroll, { keepZero: true, ordinal: true });
-    bars($('time'), d.time, { keepZero: true, ordinal: true });
-
-    var kinds = d.agent.kinds;
-    var total = kinds.ASK + kinds.WEB + kinds.FOLLOWUP;
-    $('agent-total').textContent = fmt(total) + ' questions';
-    $('agent-kinds').innerHTML = [
-      ['Asked', kinds.ASK],
-      ['With web search', kinds.WEB],
-      ['Follow-ups', kinds.FOLLOWUP],
-    ]
-      .map(function (k) {
-        return '<div><b>' + fmt(k[1]) + '</b><span>' + esc(k[0]) + '</span></div>';
-      })
-      .join('');
-    $('questions').innerHTML = d.agent.questions.length
-      ? d.agent.questions
-          .map(function (q) {
-            return '<li><span><small>' + esc(q.kind) + '</small>' + esc(q.label) + '</span><em>' + fmt(q.value) + '×</em></li>';
-          })
-          .join('')
-      : '<li class="muted">No questions in this period.</li>';
-    bars(
-      $('models'),
-      d.agent.models.map(function (r) {
-        return { label: r.label.replace('groq:', '').replace(/^auto$/, 'Auto'), value: r.value };
-      })
-    );
-    bars($('agent-actions'), d.agent.actions.map(pretty));
-    themes($('themes'), d.themes);
-
-    bars($('ctas'), d.ctas.map(pretty));
-    bars($('referrers'), d.referrers);
-    bars($('countries'), d.countries);
-    bars($('cities'), d.cities);
-    bars($('devices'), d.devices);
-    bars($('browsers'), d.browsers);
-    bars($('systems'), d.systems);
-
-    $('recent').querySelector('tbody').innerHTML = d.recent.length
-      ? d.recent
-          .map(function (r) {
-            return (
-              '<tr><td>' + esc(when(r.at)) + '</td><td>' + esc(r.visitor) + '</td><td><span class="tag">' + esc(r.page) + '</span></td><td>' +
-              esc(title(r.feature) + ' · ' + title(r.activity)) + '</td><td title="' + esc(r.action) + '">' + esc(names[r.action] || r.action) +
-              '</td><td>' + esc([r.country, r.device, r.browser].filter(Boolean).join(' · ')) + '</td></tr>'
-            );
-          })
-          .join('')
-      : '<tr><td colspan="6" class="muted">Nothing yet in this period.</td></tr>';
+  // One tooltip for the page. Values lead, labels follow.
+  var tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  function showTip(x, y, html) {
+    tip.innerHTML = html;
+    tip.hidden = false;
+    var w = tip.offsetWidth;
+    var h = tip.offsetHeight;
+    var left = x + 14 + w > window.innerWidth - 8 ? x - w - 14 : x + 14;
+    var top = y + 14 + h > window.innerHeight - 8 ? y - h - 14 : y + 14;
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  }
+  function hideTip() {
+    tip.hidden = true;
   }
 
-  function title(tag) {
-    var s = String(tag || '').replace(/_/g, ' ').toLowerCase();
-    return s.charAt(0).toUpperCase() + s.slice(1);
+  // Parts of a segmented bar and cells of the heat grid: name, value and share.
+  function markTip(el) {
+    var share = el.dataset.s ? '<em>' + esc(el.dataset.s) + '%</em>' : '';
+    return '<b>' + esc(el.dataset.tip) + '</b><div>' + fmt(el.dataset.v) + share + '</div>';
   }
-  function pretty(r) {
-    return { label: title(r.label), value: r.value };
-  }
-  function when(at) {
-    var t = new Date(String(at).replace(' ', 'T'));
-    var s = (Date.now() - t.getTime()) / 1000;
-    if (s < 60) return 'just now';
-    if (s < 3600) return Math.floor(s / 60) + 'm ago';
-    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-    return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + t.toTimeString().slice(0, 5);
-  }
-
-  /** Horizontal bars: label and value as text, the bar as the mark. */
-  function bars(el, rows, opts) {
-    opts = opts || {};
+  document.addEventListener('pointermove', function (event) {
+    var el = event.target.closest && event.target.closest('[data-tip]');
+    if (el) showTip(event.clientX, event.clientY, markTip(el));
+    else if (!event.target.closest || !event.target.closest('.trend')) hideTip();
+  });
+  document.addEventListener('focusin', function (event) {
+    var el = event.target.closest && event.target.closest('[data-tip]');
     if (!el) return;
-    rows = (rows || []).filter(function (r) {
-      return opts.keepZero || Number(r.value) > 0;
+    var box = el.getBoundingClientRect();
+    showTip(box.left + box.width / 2, box.bottom, markTip(el));
+  });
+  document.addEventListener('focusout', hideTip);
+
+  // A table row that opens a visit: the whole row is the target.
+  document.addEventListener('click', function (event) {
+    var row = event.target.closest && event.target.closest('tr.row-link');
+    if (row && !event.target.closest('a')) window.location.href = row.dataset.href;
+  });
+
+  /* ===================================================== summary build */
+
+  // The first run after an update: one build step after another (each a short
+  // POST answered with a little JSON), the progress shown as it goes, and the
+  // page loaded once more when it is done. A step starts only when the last
+  // one has answered, so the server is never asked for two at once.
+  var build = $('build');
+  if (build) buildSummaries(build);
+
+  function buildSummaries(box) {
+    var fails = 0;
+    var show = function (s) {
+      var pct = Math.max(0, Math.min(100, Number(s.percent) || 0));
+      $('build-bar').style.width = pct + '%';
+      $('build-percent').textContent = pct + '%';
+      var days = fmt(s.total - s.left) + ' of ' + fmt(s.total) + ' days';
+      $('build-text').textContent = s.wiping
+        ? 'Clearing the old summaries first…'
+        : s.rows_total > 0
+          ? fmt(s.rows_done) + ' of ' + fmt(s.rows_total) + ' events summarised · ' + days
+          : days + ' summarised';
+    };
+    var step = function () {
+      var body = new URLSearchParams();
+      body.set('action', 'build_summaries');
+      body.set('csrf', box.dataset.csrf);
+      fetch(box.dataset.url, { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            if (!response.ok) throw new Error(data && data.error ? data.error : 'HTTP ' + response.status);
+            return data;
+          });
+        })
+        .then(function (s) {
+          fails = 0;
+          show(s);
+          if (s.ready) {
+            $('build-title').textContent = 'Summaries ready';
+            if (box.dataset.reload === '1') window.location.reload();
+            else box.hidden = true;
+            return;
+          }
+          // Another admin tab holds the build: look again in a while.
+          setTimeout(step, s.busy ? 4000 : 250);
+        })
+        .catch(function (error) {
+          fails++;
+          $('build-text').textContent = 'Paused: ' + error.message + (fails < 5 ? ' Trying again…' : ' Reload the page to try again.');
+          if (fails < 5) setTimeout(step, 3000 * fails);
+        });
+    };
+    show(JSON.parse(box.dataset.status));
+    step();
+  }
+
+  /* ============================================================ overview */
+
+  var source = $('overview-data');
+  if (source) overview(JSON.parse(source.textContent));
+
+  function overview(data) {
+    var t = data.trend;
+    spark($('spark'), t.points.slice(-14).map(function (p) { return p.visitors; }));
+    var draw = function () {
+      trend($('trend'), t);
+    };
+    draw();
+    var timer = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(draw, 120);
     });
-    if (!rows.length) {
-      el.innerHTML = '<div class="bars-empty">No data in this period.</div>';
-      return;
-    }
-    var max = Math.max.apply(null, rows.map(function (r) { return Number(r.value); })) || 1;
-    var ramp = ['var(--o1)', 'var(--o2)', 'var(--o3)', 'var(--o4)', 'var(--o4)'];
-    el.innerHTML = rows
-      .map(function (r, i) {
-        var v = Number(r.value);
-        var color = opts.ordinal ? ramp[Math.min(i, ramp.length - 1)] : 'var(--s1)';
-        return (
-          '<div class="bar' + (v === 0 ? ' is-zero' : '') + '" title="' + esc(r.label) + ': ' + fmt(v) + (r.note ? ' (' + esc(r.note) + ')' : '') + '">' +
-          '<span class="bar-label">' + esc(r.label) + '</span>' +
-          '<span class="bar-value">' + fmt(v) + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span>' +
-          '<div class="bar-track"><div class="bar-fill" style="width:' + (v ? Math.max(2, (100 * v) / max) : 0) + '%;background:' + color + '"></div></div></div>'
-        );
-      })
-      .join('');
+    var toggle = $('trend-toggle');
+    toggle.addEventListener('click', function () {
+      var table = $('trend-table');
+      var showTable = table.hidden;
+      table.hidden = !showTable;
+      $('trend').hidden = showTable;
+      toggle.textContent = showTable ? 'Chart' : 'Table';
+      toggle.setAttribute('aria-pressed', String(showTable));
+      if (!showTable) draw();
+    });
   }
 
-  /** Share of switches per look: one bar split three ways, each part labelled. */
-  function themes(el, rows) {
-    var total = rows.reduce(function (s, r) { return s + Number(r.value); }, 0);
-    if (!total) {
-      el.outerHTML = '<div class="bars-empty">Nobody switched looks in this period.</div>';
-      return;
-    }
-    var colors = ['var(--s1)', 'var(--s2)', 'var(--s3)'];
-    el.innerHTML = rows
-      .map(function (r, i) {
-        var share = (100 * Number(r.value)) / total;
-        return share
-          ? '<div style="flex:' + share + ';background:' + colors[i] + '" title="' + esc(r.label) + ': ' + fmt(r.value) + '">' + (share > 14 ? esc(r.label) + ' ' + Math.round(share) + '%' : '') + '</div>'
-          : '';
+  /** The hero tile's trend line: the last 14 points, no axes. */
+  function spark(svg, values) {
+    if (!svg || values.length < 2) return;
+    var max = Math.max.apply(null, values);
+    var min = Math.min.apply(null, values);
+    var span = max - min || 1;
+    var points = values
+      .map(function (v, i) {
+        return ((i / (values.length - 1)) * 100).toFixed(1) + ',' + (52 - ((v - min) / span) * 46).toFixed(1);
       })
-      .join('');
+      .join(' ');
+    svg.innerHTML = '<polyline points="' + points + '" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>';
   }
 
-  /** Two series on one count axis, with a crosshair and a tooltip. */
-  function trend(el, legendEl, days) {
+  /** Three series on one count axis, with a crosshair and one tooltip for all three. */
+  function trend(el, t) {
+    var points = t.points;
+    if (!points.length) {
+      el.innerHTML = '<p class="bars-empty">Nothing in this period.</p>';
+      return;
+    }
     var series = [
-      { key: 'visitors', name: 'Visitors', color: 'var(--s1)' },
-      { key: 'views', name: 'Page views', color: 'var(--s2)' },
+      { key: 'prev', name: t.series[2], short: 'Previous', color: 'var(--faint)', ink: 'var(--muted)' },
+      { key: 'views', name: t.series[1], short: t.series[1], color: 'var(--s2)', ink: 'var(--soft)' },
+      { key: 'visitors', name: t.series[0], short: t.series[0], color: 'var(--s1)', ink: 'var(--soft)' },
     ];
-    legendEl.innerHTML = series
-      .map(function (s) {
-        return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>';
-      })
-      .join('');
-
+    var hourly = t.unit === 'hour';
     var W = el.clientWidth || 800;
-    var H = el.clientHeight || 260;
-    var pad = { l: 40, r: 86, t: 12, b: 26 };
+    var H = 270;
+    var pad = { l: 44, r: 130, t: 12, b: 28 };
     var max = 1;
-    days.forEach(function (d) {
-      max = Math.max(max, d.visitors, d.views);
+    points.forEach(function (p) {
+      max = Math.max(max, p.visitors, p.views, p.prev);
     });
     // A round top that divides into four clean ticks.
-    var top = 4;
-    while (top < max) top = top < 20 ? top + 4 : top < 100 ? top + 20 : Math.ceil(top * 1.25 / 100) * 100;
+    var step = Math.pow(10, Math.floor(Math.log10(max / 4)));
+    var nice = [1, 2, 2.5, 5, 10].map(function (m) { return m * step; }).filter(function (s) { return s * 4 >= max; })[0] || step * 10;
+    var top = Math.max(4, nice * 4);
+    var n = points.length;
     var x = function (i) {
-      return pad.l + (days.length < 2 ? 0 : (i * (W - pad.l - pad.r)) / (days.length - 1));
+      return pad.l + (n < 2 ? (W - pad.l - pad.r) / 2 : (i * (W - pad.l - pad.r)) / (n - 1));
     };
     var y = function (v) {
       return pad.t + (H - pad.t - pad.b) * (1 - v / top);
     };
+    var dayLabel = function (p, long) {
+      var last = p === points[n - 1];
+      if (hourly) return long ? 'Today, ' + p.label + (last ? ' (so far)' : '') : p.label;
+      var d = new Date(p.label + 'T00:00');
+      var text = d.toLocaleDateString('en-GB', long ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+      // Today is still filling up.
+      return long && last ? text + ' (so far)' : text;
+    };
 
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visitors and page views per day">';
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="' + esc(series[2].name + ', ' + series[1].name + ' and ' + series[0].name) + '">';
     for (var g = 0; g <= 4; g++) {
       var v = (top / 4) * g;
-      svg += '<line class="grid-line" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
-      svg += '<text class="axis-text" x="' + (pad.l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(Math.round(v)) + '</text>';
+      svg += '<line class="gl" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
+      svg += '<text class="ax" x="' + (pad.l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(Math.round(v)) + '</text>';
     }
-    var every = Math.max(1, Math.ceil(days.length / 8));
-    days.forEach(function (d, i) {
-      if (i % every === 0 || i === days.length - 1) {
-        var label = d.day.length > 10 ? d.day.slice(11) : new Date(d.day + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-        svg += '<text class="axis-text" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + label + '</text>';
+    // About eight dates along the bottom, the last one always.
+    var every = Math.max(1, Math.ceil(n / 8));
+    points.forEach(function (p, i) {
+      if ((i % every === 0 && n - 1 - i >= every / 2) || i === n - 1) {
+        svg += '<text class="ax" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(dayLabel(p, false)) + '</text>';
       }
     });
-    // End labels: nudged apart when the two lines finish close together.
-    var last = days[days.length - 1];
-    var ends = series.map(function (s) {
-      return last ? y(last[s.key]) + 4 : 0;
-    });
-    if (Math.abs(ends[0] - ends[1]) < 15) {
-      var mid = (ends[0] + ends[1]) / 2;
-      var upFirst = last && last[series[0].key] >= last[series[1].key];
-      ends[0] = mid + (upFirst ? -8 : 8);
-      ends[1] = mid + (upFirst ? 8 : -8);
-    }
-    series.forEach(function (s, k) {
-      var path = days
-        .map(function (d, i) {
-          return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d[s.key]).toFixed(1);
+    series.forEach(function (s) {
+      var d = points
+        .map(function (p, i) {
+          return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p[s.key]).toFixed(1);
         })
         .join(' ');
-      svg += '<path class="series" d="' + path + '" stroke="' + s.color + '"/>';
-      if (last) svg += '<text class="end-label" x="' + (x(days.length - 1) + 8) + '" y="' + ends[k] + '">' + esc(s.name) + '</text>';
+      svg += n > 1 ? '<path class="series" d="' + d + '" stroke="' + s.color + '"/>' : '';
     });
-    svg += '<line class="cross" id="cross" y1="' + pad.t + '" y2="' + (H - pad.b) + '" x1="-10" x2="-10"/>';
-    series.forEach(function (s, k) {
-      svg += '<circle class="dot" id="dot' + k + '" r="4.5" cx="-10" cy="-10" fill="' + s.color + '"/>';
-    });
-    svg += '<rect x="' + pad.l + '" y="0" width="' + (W - pad.l - pad.r) + '" height="' + H + '" fill="transparent" id="hit"/></svg>';
-    el.innerHTML = svg + '<div class="tip hidden" id="tip"></div>';
-
-    var tip = $('tip');
-    $('hit').addEventListener('mousemove', function (event) {
-      var box = el.getBoundingClientRect();
-      var px = ((event.clientX - box.left) / box.width) * W;
-      var i = Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (days.length - 1));
-      i = Math.max(0, Math.min(days.length - 1, i));
-      var d = days[i];
-      $('cross').setAttribute('x1', x(i));
-      $('cross').setAttribute('x2', x(i));
-      series.forEach(function (s, k) {
-        $('dot' + k).setAttribute('cx', x(i));
-        $('dot' + k).setAttribute('cy', y(d[s.key]));
+    // End labels: value and name, nudged apart (at least 15px) when lines finish close together.
+    var last = points[n - 1];
+    var ends = series
+      .map(function (s) {
+        return { s: s, y: y(last[s.key]) };
+      })
+      .sort(function (a, b) {
+        return a.y - b.y;
       });
-      tip.innerHTML =
-        '<b>' + (d.day.length > 10 ? 'Today ' + d.day.slice(11) : new Date(d.day + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) + '</b>' +
-        series.map(function (s) { return '<div><i style="background:' + s.color + '"></i>' + esc(s.name) + '<em>' + fmt(d[s.key]) + '</em></div>'; }).join('');
-      tip.classList.remove('hidden');
-      var left = (x(i) / W) * box.width + 14;
-      if (left + 170 > box.width) left -= 190;
-      tip.style.left = left + 'px';
-      tip.style.top = '10px';
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+    // Pushed below the baseline (lines ending together near 0): move the stack back up.
+    var over = ends[ends.length - 1].y - (H - pad.b - 4);
+    if (over > 0) ends.forEach(function (e) { e.y -= over; });
+    ends.forEach(function (e) {
+      svg += '<text class="endlab" x="' + (x(n - 1) + 10) + '" y="' + (e.y + 4) + '" style="fill:' + e.s.ink + '">' + esc(e.s.short) + ' ' + fmt(last[e.s.key]) + '</text>';
     });
-    $('hit').addEventListener('mouseleave', function () {
-      tip.classList.add('hidden');
-      $('cross').setAttribute('x1', -10);
-      $('cross').setAttribute('x2', -10);
-      [0, 1].forEach(function (k) {
-        $('dot' + k).setAttribute('cx', -10);
+    series.forEach(function (s) {
+      if (s.key !== 'prev') svg += '<circle class="dot" r="4.5" cx="' + x(n - 1) + '" cy="' + y(last[s.key]) + '" fill="' + s.color + '"/>';
+    });
+    svg += '<line class="cross" y1="' + pad.t + '" y2="' + (H - pad.b) + '" x1="0" x2="0" visibility="hidden"/>';
+    series.forEach(function (s, i) {
+      svg += '<circle class="dot hover-dot" data-i="' + i + '" r="4.5" cx="0" cy="0" fill="' + s.color + '" visibility="hidden"/>';
+    });
+    svg += '<rect class="hit" x="' + (pad.l - 10) + '" y="0" width="' + (W - pad.l - pad.r + 20) + '" height="' + H + '" fill="transparent"/></svg>';
+    el.innerHTML = svg;
+
+    var cross = el.querySelector('.cross');
+    var dots = el.querySelectorAll('.hover-dot');
+    var hit = el.querySelector('.hit');
+    var at = function (clientX) {
+      var box = el.getBoundingClientRect();
+      var px = ((clientX - box.left) / box.width) * W;
+      return Math.max(0, Math.min(n - 1, Math.round(((px - pad.l) / Math.max(1, W - pad.l - pad.r)) * (n - 1))));
+    };
+    hit.addEventListener('pointermove', function (event) {
+      var i = at(event.clientX);
+      var p = points[i];
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      cross.setAttribute('visibility', 'visible');
+      series.forEach(function (s, k) {
+        dots[k].setAttribute('cx', x(i));
+        dots[k].setAttribute('cy', y(p[s.key]));
+        dots[k].setAttribute('visibility', 'visible');
+      });
+      var rows = series
+        .slice()
+        .reverse()
+        .map(function (s) {
+          return '<div><i style="background:' + s.color + '"></i>' + esc(s.name) + '<em>' + fmt(p[s.key]) + '</em></div>';
+        })
+        .join('');
+      showTip(event.clientX, event.clientY, '<b>' + esc(dayLabel(p, true)) + '</b>' + rows);
+    });
+    hit.addEventListener('pointerleave', function () {
+      hideTip();
+      cross.setAttribute('visibility', 'hidden');
+      dots.forEach(function (dot) {
+        dot.setAttribute('visibility', 'hidden');
       });
     });
   }

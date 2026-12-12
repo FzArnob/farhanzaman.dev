@@ -27,6 +27,36 @@ class Http
         exit;
     }
 
+    /**
+     * Sends a JSON answer and closes the response, but lets the script carry on
+     * (with slower work the client need not wait for, like a notification).
+     * The caller exits when that work is done.
+     */
+    public static function jsonAndContinue($payload, $statusCode = 200)
+    {
+        ignore_user_abort(true);
+        $body = json_encode($payload);
+        http_response_code($statusCode);
+        header('Content-Length: ' . strlen($body));
+        header('Connection: close');
+        echo $body;
+        // PHP-FPM and LiteSpeed close the response here; elsewhere (PHP's own
+        // test server) the client may wait for the rest, which is at most the
+        // notifier's 3 second limit.
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+            return;
+        }
+        if (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+            return;
+        }
+        while (ob_get_level() > 0) {
+            ob_end_flush();
+        }
+        flush();
+    }
+
     public static function error($message, $statusCode = 400)
     {
         self::json(array('success' => false, 'message' => $message), $statusCode);
