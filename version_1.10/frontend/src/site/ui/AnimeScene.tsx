@@ -3,8 +3,9 @@
  * colours (warm black, yellow, red, orange), in layers that move at their own
  * depth as the page scrolls. Scrolling is evening falling: the sun sets into the
  * water behind the peak, the light goes and the stars come out, and the autumn
- * branch lifts away, while a festival lantern by the red fan in the corner glows
- * brighter. 未来を創る ("creating the future") and its seal stand beside the lantern.
+ * branch lifts away, while a festival lantern hanging in the top right (top left
+ * on a phone) glows brighter. 未来を創る ("creating the future") and its seal
+ * stand beside the lantern.
  *
  * Shapes are shaded (a lit side and a shade side) but never outlined.
  *

@@ -665,7 +665,7 @@ html[data-skin='anime'] body {
   height: min(34vmin, 300px);
   transform: translateY(calc(var(--p) * 3vh));
 }
-/* A festival lantern over the fan: swaying, and glowing brighter as night falls. */
+/* A festival lantern, hanging from the top: swaying, and glowing brighter as night falls. */
 .as-lantern {
   position: absolute;
   left: clamp(40px, 6vw, 120px);
@@ -737,6 +737,22 @@ html[data-skin='anime'] body {
   color: #fff8ea;
   font: 400 20px/1 'M PLUS Rounded 1c', sans-serif;
   transform: rotate(-4deg);
+}
+/*
+ * Wider than a phone, the page's text starts where the lantern would hang on
+ * the left: it hangs in the top right instead, in the sky between the nav and
+ * the torii, with 未来を創る and its seal on its outer side, by the edge, clear
+ * of the branch and of the shapes the particles draw.
+ */
+@media (min-width: 761px) {
+  .as-lantern {
+    left: auto;
+    right: calc(clamp(12px, 1.2vw, 24px) + 34px + 14px);
+  }
+  .as-words {
+    left: auto;
+    right: clamp(12px, 1.2vw, 24px);
+  }
 }
 /*
  * Night, on every page but the home page: the sun, the branch, the peak, the torii,
