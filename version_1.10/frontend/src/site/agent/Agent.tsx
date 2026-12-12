@@ -21,6 +21,8 @@ import {
   type Limits,
   type LimitRow,
 } from '../../lib/syncbot/cloud';
+import { collectMessage, type CollectMessage } from '../../lib/collect';
+import { pickFollowups } from '../../lib/syncbot/followups';
 import type { ChatTurn } from '../../lib/syncbot/prompt';
 import { detectVoiceSupport, startListening, type ListenSession } from '../../lib/syncbot/voice';
 import { usePortfolio } from '../data/portfolio';
@@ -567,13 +569,20 @@ export function Agent() {
       const chatId = ensureChat(question);
       const current = getChat(chatId);
       const turns = history(current);
+      const title = current?.title ?? question.slice(0, 60);
+      const kind = options.followup ? 'FOLLOWUP' : web ? 'WEB' : 'ASK';
       addMessage(chatId, { id: uid(), role: 'user', text: question });
       const botId = uid();
       addMessage(chatId, { id: botId, role: 'bot', text: '', pending: true, activity: web ? 'searching' : 'connecting' });
       stickRef.current = true;
       setBusy(true);
       stage.burst();
-      track('AGENT', 'ASK', `${options.followup ? 'FOLLOWUP' : web ? 'WEB' : 'ASK'}:${question.slice(0, 120)}`);
+      track('AGENT', 'ASK', `${kind}:${question.slice(0, 120)}`, { data: { chat: chatId } });
+      // The conversation is kept for the site's owner too (the chat list says so).
+      collectMessage({ chat: chatId, title, role: 'user', text: question, kind });
+      const logAnswer = (answer: Omit<CollectMessage, 'chat' | 'title' | 'role'>) => {
+        if (answer.text.trim()) collectMessage({ chat: chatId, title, role: 'bot', ...answer });
+      };
 
       if (!cloudConfigured()) {
         updateMessage(chatId, botId, { pending: false, error: true, text: `I'm not connected on this copy of the site. Reach ${first} at ${data.contact.email}.` });
@@ -595,19 +604,43 @@ export function Agent() {
           });
           if (update.limits) showLimits(update.limits);
         });
+        // Always two suggestions under a finished answer: one about the owner, one curiosity hook.
+        const seen = (getChat(chatId)?.messages ?? []).flatMap((m) => (m.role === 'user' ? [m.text] : m.followups ?? []));
+        const followups =
+          !controller.signal.aborted && reply.text.trim()
+            ? pickFollowups(reply.followups, {
+                question,
+                answer: reply.text,
+                firstName: first,
+                projects: data.projects.map((p) => ({ name: p.name, slug: p.slug })),
+                seen,
+              })
+            : [];
         updateMessage(chatId, botId, {
           text: reply.text || (controller.signal.aborted ? '_Stopped._' : ''),
           label: reply.label && modelName(reply.label),
           sources: reply.sources,
-          followups: reply.followups.slice(0, 3),
+          followups,
           pending: false,
+        });
+        logAnswer({
+          text: reply.text || (controller.signal.aborted ? '_Stopped._' : ''),
+          model: reply.label ? modelName(reply.label) : undefined,
+          web: !!reply.searchedWith,
+          src: reply.sources.slice(0, 10).map((source) => ({ title: source.title, url: source.url })),
+          fu: followups,
+          stop: controller.signal.aborted,
         });
         if (reply.limits) showLimits(reply.limits);
       } catch (error) {
         if (controller.signal.aborted) {
+          // What had streamed before the stop, as the visitor saw it.
+          const partial = getChat(chatId)?.messages.find((m) => m.id === botId)?.text;
           updateMessage(chatId, botId, { pending: false, text: '_Stopped._' });
+          logAnswer({ text: partial?.trim() ? partial : '_Stopped._', stop: true });
         } else {
           updateMessage(chatId, botId, { pending: false, error: true, text: errorText(error, first) });
+          logAnswer({ text: errorText(error, first), err: true });
           if (error instanceof QuotaError || error instanceof DailyLimitError || error instanceof NetworkLimitError || error instanceof BusyError) {
             if (error.limits) showLimits(error.limits);
           }
@@ -617,7 +650,7 @@ export function Agent() {
         setBusy(false);
       }
     },
-    [busy, spent, web, model, first, data.contact.email]
+    [busy, spent, web, model, first, data.contact.email, data.projects]
   );
 
   // The day's count starts again at midnight UTC: ask for it fresh then.
@@ -801,7 +834,9 @@ export function Agent() {
           <div className="agent-side-scroll" data-lenis-prevent>
             <p className="agent-history-label">Recent</p>
             <div className="agent-history">
-              {chats.length === 0 && <p className="agent-history-empty">Your chats stay in this browser.</p>}
+              {chats.length === 0 && (
+                <p className="agent-history-empty">Your chats are private. They're used only to answer you and to improve SyncBot.</p>
+              )}
               {chats.map((item) => (
                 <div key={item.id} className={`agent-history-item${item.id === activeId ? ' is-on' : ''}`}>
                   <button
